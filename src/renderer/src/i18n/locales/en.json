@@ -2481,6 +2481,14 @@
         "configureServerUrlPromptSuffix": ") for private repositories."
       }
     },
+    "groupMemberDisplay": {
+      "title": "Projects in the sidebar",
+      "label": "Show this group as",
+      "separate": "Separate projects",
+      "groupOnly": "One project",
+      "separateDescription": "Each project in this folder is its own entry in the sidebar, next to the group.",
+      "groupOnlyDescription": "This group is one entry in the sidebar. Its projects are hidden from the list, project pickers and Hidden projects, and show up only inside its workspaces."
+    },
     "groupRepoWorkspaces": {
       "title": "Multi-repo workspaces",
       "description": "A new workspace gets its own folder with a worktree of each picked project, all on one branch. Deleting it removes the worktrees, branches and folder, and refuses while any checkout has work not in its base branch.",

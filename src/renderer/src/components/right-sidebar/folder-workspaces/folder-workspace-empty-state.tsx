@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { recomputeOn } from '@/lib/recompute-on'
+import { cn } from '@/lib/class-names'
 import { findIndexedProjectGroupOwner } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
 import {
   getRepoExecutionHostId,
@@ -33,6 +34,29 @@ export const FolderWorkspaceEmptyState = memo(function FolderWorkspaceEmptyState
   copy,
   showRepoActions = true
 }: FolderWorkspaceEmptyStateProps): React.JSX.Element {
+  return (
+    <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-4 text-center">
+      <div className="m-auto flex w-full flex-col items-center">
+        <div className="px-4 text-sm font-medium text-foreground">{title}</div>
+        <div className="mt-2 max-w-64 px-4 text-xs leading-5 text-muted-foreground">{copy}</div>
+        {showRepoActions && folderWorkspace ? (
+          <FolderRepoCreateRows folderWorkspace={folderWorkspace} className="mt-4" />
+        ) : null}
+      </div>
+    </div>
+  )
+})
+
+/** One create row per group repository, minus the ones the workspace already holds. */
+export function FolderRepoCreateRows({
+  folderWorkspace: folder,
+  excludeRepoIds,
+  className
+}: {
+  folderWorkspace: FolderWorkspace
+  excludeRepoIds?: ReadonlySet<string>
+  className?: string
+}): React.JSX.Element | null {
   const t = useTranslate()
   const repos = useAppStore((s) => s.repos)
   const projectGroups = useAppStore((s) => s.projectGroups)
@@ -40,10 +64,8 @@ export const FolderWorkspaceEmptyState = memo(function FolderWorkspaceEmptyState
     subscribeFolderRepoCreates,
     getFolderRepoCreatesVersion
   )
-
-  const folder = showRepoActions ? folderWorkspace : null
-  const projectGroupId = folder?.projectGroupId
-  const folderHostId = folder?.executionHostId ?? undefined
+  const projectGroupId = folder.projectGroupId
+  const folderHostId = folder.executionHostId ?? undefined
   // The panels re-render on every worktree catalog write; rescan only when the repo catalog moves.
   const folderRepos = useMemo(() => {
     const projectGroup = projectGroupId
@@ -51,53 +73,46 @@ export const FolderWorkspaceEmptyState = memo(function FolderWorkspaceEmptyState
       : null
     // Direct SSH hosts can't create worktrees from this app (managed hosts route as runtimes).
     return getFolderSourceRepos(repos, projectGroups, projectGroup).filter(
-      (repo) => !getSshTargetIdForExecutionHost(getRepoExecutionHostId(repo))
+      (repo) =>
+        !getSshTargetIdForExecutionHost(getRepoExecutionHostId(repo)) &&
+        !excludeRepoIds?.has(repo.id)
     )
-  }, [projectGroupId, folderHostId, projectGroups, repos])
-
+  }, [projectGroupId, folderHostId, projectGroups, repos, excludeRepoIds])
+  if (folderRepos.length === 0) {
+    return null
+  }
   return (
-    <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-4 text-center">
-      <div className="m-auto flex w-full flex-col items-center">
-        <div className="px-4 text-sm font-medium text-foreground">{title}</div>
-        <div className="mt-2 max-w-64 px-4 text-xs leading-5 text-muted-foreground">{copy}</div>
-        {folder && folderRepos.length > 0 ? (
-          <ul className="mt-4 flex w-full max-w-72 flex-col gap-1 text-left">
-            {folderRepos.map((repo) => {
-              const creating = recomputeOn([createsVersion], () =>
-                isFolderRepoCreatePending(folder, repo)
-              )
-              return (
-                <li
-                  key={repo.id}
-                  className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 hover:bg-accent/50"
-                >
-                  <span className="flex min-w-16 flex-1 items-center gap-2">
-                    <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span
-                      className="min-w-0 flex-1 truncate text-xs text-foreground"
-                      title={repo.path}
-                    >
-                      {repo.displayName}
-                    </span>
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    disabled={creating}
-                    onClick={() => void createFolderRepoWorktree(folder, repo)}
-                  >
-                    {creating ? <LoaderCircle className="animate-spin" /> : null}
-                    {t(
-                      'auto.components.rightSidebar.FolderWorkspaceEmptyState.createWorktree',
-                      'Create worktree'
-                    )}
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
-        ) : null}
-      </div>
-    </div>
+    <ul className={cn('flex w-full max-w-72 flex-col gap-1 text-left', className)}>
+      {folderRepos.map((repo) => {
+        const creating = recomputeOn([createsVersion], () =>
+          isFolderRepoCreatePending(folder, repo)
+        )
+        return (
+          <li
+            key={repo.id}
+            className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 hover:bg-accent/50"
+          >
+            <span className="flex min-w-16 flex-1 items-center gap-2">
+              <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate text-xs text-foreground" title={repo.path}>
+                {repo.displayName}
+              </span>
+            </span>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={creating}
+              onClick={() => void createFolderRepoWorktree(folder, repo)}
+            >
+              {creating ? <LoaderCircle className="animate-spin" /> : null}
+              {t(
+                'auto.components.rightSidebar.FolderWorkspaceEmptyState.createWorktree',
+                'Create worktree'
+              )}
+            </Button>
+          </li>
+        )
+      })}
+    </ul>
   )
-})
+}

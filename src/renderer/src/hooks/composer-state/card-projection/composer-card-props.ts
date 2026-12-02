@@ -11,6 +11,7 @@ import { worktreeOwnerHostIds } from '@/lib/workspace/ownership/workspace-catalo
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useAppStore } from '@/store/index'
 import { composerPickerRepos } from '../workspace-target/composer-picker-repos'
+import { repoWorkspacesEnabled } from '@/components/new-workspace/composer/repo-workspace-selection'
 
 export function buildComposerCardProps(state: ComposerModel) {
   const attachmentTarget = resolveComposerAttachmentTarget(state)
@@ -278,7 +279,12 @@ export function buildComposerCardProps(state: ComposerModel) {
     onSparseSelectPreset: isProjectGroupTarget ? () => {} : handleSparseSelectPreset,
     branchesEnabled: !isProjectGroupTarget,
     setupControlsEnabled: !isProjectGroupTarget || state.groupSetup.support === 'supported',
-    sparseControlsEnabled: !isProjectGroupTarget
+    sparseControlsEnabled: !isProjectGroupTarget,
+    repoWorkspaceGroup:
+      isProjectGroupTarget && repoWorkspacesEnabled(state.selectedProjectGroup)
+        ? state.selectedProjectGroup
+        : null,
+    repoWorkspaceRepos: folderSourceRepos
   }
 
   return { cardProps, createDisabled }

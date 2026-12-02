@@ -2480,6 +2480,22 @@
         "configureServerUrlPrompt": "and enter your Gitea server URL below (or set",
         "configureServerUrlPromptSuffix": ") for private repositories."
       }
+    },
+    "groupRepoWorkspaces": {
+      "title": "Multi-repo workspaces",
+      "description": "A new workspace gets its own folder with a worktree of each picked project, all on one branch. Deleting it removes the worktrees, branches and folder, and refuses while any checkout has work not in its base branch.",
+      "enable": "Create multi-repo workspaces in this group",
+      "folderTemplate": "Folder ({parent}: group folder, {group}: its name, {name}: workspace name)",
+      "branchPrefix": "Branch prefix",
+      "defaultRepos": "Picked by default",
+      "hooksNote": "Orca makes the folder, worktrees and branch. Anything else your project needs (ports, databases, .env files) goes in the Setup and Archive scripts above: they run for each workspace, and for each project added or removed, with the variables listed there.",
+      "readMore": "Read more",
+      "env": {
+        "dir": "Multi-repo workspaces: the workspace folder. Unset for plain folder workspaces of the group.",
+        "repos": "Multi-repo workspaces: JSON list of the projects, each with repo, path, branch and base.",
+        "added": "Setup only: the project just added to the workspace. Unset when the workspace was just created.",
+        "removed": "Archive only: the project about to be removed. Unset when the whole workspace is deleted."
+      }
     }
   },
   "menu": {
@@ -20514,6 +20530,11 @@
           "createWorktree": "Create worktree",
           "created": "Created worktree {{name}} in {{repo}}",
           "createFailed": "Could not create a worktree in {{repo}}."
+        },
+        "FolderRepoRemoveRows": {
+          "remove": "Remove from workspace",
+          "removed": "Removed {{repo}} from {{name}}",
+          "removeFailed": "Could not remove {{repo}} from this workspace."
         }
       },
       "link": {
@@ -32111,6 +32132,13 @@
     "progressNote": {
       "earlierSuffix": "(earlier note)",
       "fromSuffix": "(note from {{clock}})"
+    }
+  },
+  "newWorkspaceComposer": {
+    "repoWorkspace": {
+      "label": "Projects",
+      "hintSelected": "Each picked project gets a worktree on one shared branch, inside a new folder for this workspace.",
+      "hintNone": "No project picked: this creates a plain folder workspace in the group folder."
     }
   }
 }

@@ -53,6 +53,7 @@ export class FolderWorkspacePersistenceOperations {
     projectGroupId: string
     name?: string
     folderPath?: string | null
+    repoWorkspace?: FolderWorkspace['repoWorkspace']
     linkedTask?: FolderWorkspace['linkedTask']
     linkedItems?: FolderWorkspace['linkedItems']
     linkedTaskSourceContext?: FolderWorkspace['linkedTaskSourceContext']
@@ -88,6 +89,7 @@ export class FolderWorkspacePersistenceOperations {
       projectGroupId: group.id,
       name: normalizeFolderWorkspaceName(input.name, `${group.name} workspace`),
       folderPath,
+      ...(input.repoWorkspace ? { repoWorkspace: input.repoWorkspace } : {}),
       connectionId: input.connectionId ?? group.connectionId ?? null,
       ...(input.creatorProvenance ? { creatorProvenance: input.creatorProvenance } : {}),
       linkedTask: attachmentUpdates ? (attachmentUpdates.linkedWorkItem ?? null) : linkedTask,

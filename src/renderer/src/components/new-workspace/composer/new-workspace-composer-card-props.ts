@@ -23,6 +23,8 @@ import type { TaskSourceContext } from '../../../../../shared/work-items/task-so
 import type { AddRepoDialogEntryRequest } from '@/components/sidebar/project-admission/dialog/add-repo-dialog-types'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { Repo } from '../../../../../shared/repository/repo-types'
 
 import type { EphemeralVmRecipeOption } from '../run-target/run-target-options'
 
@@ -89,6 +91,9 @@ export type NewWorkspaceComposerCardProps = {
   selectedRepoExecutionHostId?: ExecutionHostId | null
   selectedRepoProjectId?: string | null
   activeFolderWorkspaceId?: string | null
+  /** Set when the target group makes multi-repo workspaces; picks its projects. */
+  repoWorkspaceGroup?: ProjectGroup | null
+  repoWorkspaceRepos?: readonly Repo[]
   onSmartGitHubItemSelect: (item: GitHubWorkItem) => void
   onSmartGitLabItemSelect: (item: GitLabWorkItem) => void
   onSmartBranchSelect: (refName: string, localBranchName: string) => void

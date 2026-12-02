@@ -115,11 +115,22 @@ export const ProjectGroupCreate = lazyZodSchema(() =>
   })
 )
 
+/** Shared by the RPC and IPC group updates, so neither drops the multi-repo workspace settings. */
+export const ProjectGroupRepoWorkspacesSchema = lazyZodSchema(() =>
+  z.object({
+    enabled: z.boolean(),
+    folderTemplate: z.string(),
+    branchPrefix: z.string(),
+    defaultRepoIds: z.array(z.string())
+  })
+)
+
 export const ProjectGroupUpdate = lazyZodSchema(() =>
   z.object({
     groupId: requiredString('Missing group id'),
     updates: z.object({
       hookSettings: WorkspaceHookSettingsSchema.optional(),
+      repoWorkspaces: ProjectGroupRepoWorkspacesSchema.optional(),
       name: OptionalString,
       isCollapsed: z.boolean().optional(),
       tabOrder: OptionalFiniteNumber,

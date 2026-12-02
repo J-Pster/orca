@@ -7,5 +7,7 @@ export const folderWorkspacesApi = {
   getPathStatus: (args) => ipcRenderer.invoke('folderWorkspaces:getPathStatus', args),
   create: (args) => ipcRenderer.invoke('folderWorkspaces:create', args),
   update: (args) => ipcRenderer.invoke('folderWorkspaces:update', args),
-  delete: (args) => ipcRenderer.invoke('folderWorkspaces:delete', args)
+  delete: (args) => ipcRenderer.invoke('folderWorkspaces:delete', args),
+  addRepo: (args) => ipcRenderer.invoke('folderWorkspaces:addRepo', args),
+  removeRepo: (args) => ipcRenderer.invoke('folderWorkspaces:removeRepo', args)
 } satisfies PreloadApi['folderWorkspaces']

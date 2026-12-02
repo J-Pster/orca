@@ -12,6 +12,8 @@ import { WORKTREE_CREATE_EXACT_NAME_RUNTIME_CAPABILITY } from '../../../../../sh
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
+import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
+import { ensureHooksConfirmed } from '@/runtime/repo-hooks/ensure-hooks-confirmed'
 
 const SETUP_DECISION_REQUIRED = 'Setup decision required for this repository'
 
@@ -61,9 +63,56 @@ export async function createFolderRepoWorktree(
   }
   setPending(key, true)
   try {
-    await createWhileStillInFolder(folderWorkspace, repo)
+    await (folderWorkspace.repoWorkspace
+      ? addToRepoWorkspace(folderWorkspace, repo)
+      : createWhileStillInFolder(folderWorkspace, repo))
   } finally {
     setPending(key, false)
+  }
+}
+
+/**
+ * A multi-repo workspace adds the project on its shared branch inside its folder, then runs the
+ * group's setup again (once its trust is confirmed) so it can wire the new checkout in.
+ */
+async function addToRepoWorkspace(folderWorkspace: FolderWorkspace, repo: Repo): Promise<void> {
+  const state = useAppStore.getState()
+  const group = state.projectGroups.find((entry) => entry.id === folderWorkspace.projectGroupId)
+  const owner = group ? projectGroupHookOwner(group) : null
+  try {
+    const runSetup =
+      owner && group
+        ? (await ensureHooksConfirmed(
+            useAppStore.getState,
+            owner.id,
+            'setup',
+            getRepoExecutionHostId(group)
+          )) === 'run'
+        : false
+    const { warning } = await window.api.folderWorkspaces.addRepo({
+      folderWorkspaceId: folderWorkspace.id,
+      repoId: repo.id,
+      runSetup
+    })
+    toast.success(
+      translate(
+        'auto.components.rightSidebar.FolderWorkspaceEmptyState.created',
+        'Created worktree {{name}} in {{repo}}',
+        { name: folderWorkspace.name, repo: repo.displayName }
+      )
+    )
+    if (warning) {
+      toast.warning(warning)
+    }
+  } catch (error) {
+    toast.error(
+      readIpcErrorDetail(error) ??
+        translate(
+          'auto.components.rightSidebar.FolderWorkspaceEmptyState.createFailed',
+          'Could not create a worktree in {{repo}}.',
+          { repo: repo.displayName }
+        )
+    )
   }
 }
 

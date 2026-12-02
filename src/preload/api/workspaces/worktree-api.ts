@@ -1,3 +1,4 @@
+import type { RepoWorkspaceMember } from '../../../shared/project/groups/project-group-repo-workspaces'
 import type { DiffCommentBaseMutation } from '../../../shared/file-review/diff-comment-mutation'
 import type {
   FolderWorkspaceCreateInput,
@@ -238,6 +239,17 @@ export type FolderWorkspacesApi = {
     runHooks?: boolean
     allowFailedArchiveHook?: boolean
   }) => Promise<boolean>
+  addRepo: (args: {
+    folderWorkspaceId: string
+    repoId: string
+    runSetup?: boolean
+  }) => Promise<{ member: RepoWorkspaceMember; warning?: string }>
+  /** Refused while the project's checkout holds work not in its base branch. */
+  removeRepo: (args: {
+    folderWorkspaceId: string
+    repoId: string
+    runHooks?: boolean
+  }) => Promise<{ member: RepoWorkspaceMember }>
 }
 
 export type SparsePresetsApi = {

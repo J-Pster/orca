@@ -8,6 +8,7 @@ import type {
   LocalCommandSourcePolicyNotice,
   LocalHookField
 } from './repository-hook-settings-draft'
+import type { HookEnvVar } from './repo-workspace-hook-env-vars'
 
 function getEnvVars(t: Translate = translate): { name: string; description: string }[] {
   return [
@@ -35,9 +36,13 @@ function getEnvVars(t: Translate = translate): { name: string; description: stri
   ]
 }
 
-function EnvironmentVariableReference(): React.JSX.Element {
+function EnvironmentVariableReference({
+  extraEnvVars
+}: {
+  extraEnvVars?: readonly HookEnvVar[]
+}): React.JSX.Element {
   const t = useTranslate()
-  const envVars = getEnvVars(t)
+  const envVars = [...getEnvVars(t), ...(extraEnvVars ?? [])]
   return (
     <details className="group space-y-1.5 text-xs text-muted-foreground">
       <summary className="flex w-full cursor-pointer list-none items-center gap-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
@@ -90,7 +95,8 @@ export function RepositoryHookScriptSetting({
   sharedScript,
   onChange,
   onCommit,
-  sectionId
+  sectionId,
+  extraEnvVars
 }: {
   field: LocalHookField
   value: string
@@ -99,6 +105,8 @@ export function RepositoryHookScriptSetting({
   onChange: (next: string) => void
   onCommit: () => void
   sectionId?: string
+  /** Variables beyond the usual ones, such as a project group's multi-repo workspace ones. */
+  extraEnvVars?: readonly HookEnvVar[]
 }): React.JSX.Element {
   const t = useTranslate()
   const [showLocal, setShowLocal] = useState(value.length > 0)
@@ -136,7 +144,7 @@ export function RepositoryHookScriptSetting({
         <h5 className="text-sm font-semibold">{field.label}</h5>
         <p className="text-xs text-muted-foreground">{field.description}</p>
       </div>
-      <EnvironmentVariableReference />
+      <EnvironmentVariableReference extraEnvVars={extraEnvVars} />
       {hasShared ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">

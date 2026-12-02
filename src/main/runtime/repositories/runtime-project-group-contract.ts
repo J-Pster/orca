@@ -7,6 +7,14 @@ import type { ProjectGroup } from '../../../shared/project/groups/project-group-
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 import type { RuntimeWorktreeLifecycleEvent } from '../workspaces/lifecycle/worktree-lifecycle-event'
+import type { RuntimeManagedWorktreeCreateArgs } from '../workspaces/creation/runtime-managed-worktree-create-types'
+import type { CreateWorktreeResult } from '../../../shared/worktree/create-types'
+import type { RemoveManagedWorktreeOptions } from '../workspaces/catalog/runtime-worktree-selection'
+
+export type RepoWorkspaceWorktrees = {
+  createManagedWorktree(args: RuntimeManagedWorktreeCreateArgs): Promise<CreateWorktreeResult>
+  removeManagedWorktree(selector: string, options: RemoveManagedWorktreeOptions): Promise<unknown>
+}
 
 export type RuntimeProjectGroupDependencies = {
   getStore: () => RuntimeStore | null
@@ -22,6 +30,8 @@ export type RuntimeProjectGroupDependencies = {
   cleanupRemovedFolderWorkspaceState: (worktreeId: string) => void | Promise<void>
   emitWorktreeLifecycle: (event: RuntimeWorktreeLifecycleEvent) => void
   isBotGroupHome?: (folderWorkspaceId: string) => boolean | Promise<boolean>
+  /** Multi-repo workspaces create and roll back their projects' worktrees through these. */
+  managedWorktrees?: RepoWorkspaceWorktrees
   finishFolderCreation?: (
     input: RuntimeGroupFolderCreateInput,
     group: ProjectGroup,

@@ -162,7 +162,11 @@ ORCA worktree set --worktree id:<repoId>::<worktreePath> --parent-worktree folde
 ORCA worktree set --worktree active --gitlab-issue '#42' --gitlab-mr '!77' --json
 ORCA worktree set --worktree active --pr null --gitlab-mr null --json
 ORCA worktree rm --worktree id:<repoId>::<worktreePath> --force --json
+ORCA worktree add-repo --worktree current --repo <repo> --run-hooks --json
+ORCA worktree remove-repo --worktree current --repo <repo> --run-hooks --json
 ```
+
+Multi-repo workspaces: `worktree add-repo` adds a project of the group (its worktree goes in the workspace folder, on the workspace branch) and `worktree remove-repo` takes one out (its worktree and workspace branch go; the other projects stay). `--worktree` takes the workspace (`folder:<id>`) or any project worktree inside it, so `current` works from a checkout. `remove-repo` refuses, and removes nothing, while that checkout has uncommitted changes or commits not in its base branch. `--run-hooks` runs the group's setup (add) or archive (remove) script for that project, named in `ORCA_WORKSPACE_ADDED_REPO` or `ORCA_WORKSPACE_REMOVED_REPO`; pass it when the group's `orca.yaml` wires the workspace in (ports, links, services).
 
 `repo add` defaults to Git. Use `--kind folder` for an ordinary directory or a parent of separate Git repositories; worktrees attached to a folder workspace appear in its Source Control panel, one section each. With `--environment`, pass an absolute path on that server.
 
@@ -178,7 +182,7 @@ Use `repo set --browser-profile <id>` (ids from `tab profile list`, `default` fo
 Selectors:
 
 - `id:<repoId>::<worktreePath>`, `name:<displayName>`, `path:<absolutePath>`, `branch:<branchName>`, `issue:<number>`, `identity:<identityKey>`
-- `folder:<folderId>` names a folder workspace, for commands that take one (`worktree activate` doesn't yet). On a folder workspace, `worktree set` changes `--display-name`, `--comment`, `--workspace-status` and `--unread`/`--read` (links go through `reference add`), and `worktree rm` makes Orca forget it while the folder stays on disk. `path:` and `name:` also match folder workspaces, so `--worktree path:<folderPath>` reaches the folder; `branch:`, `issue:` and `identity:` match worktrees only. `ORCA worktree ps --json` lists folder workspaces; `worktree list` does not.
+- `folder:<folderId>` names a folder workspace, for commands that take one (`worktree activate` doesn't yet). On a folder workspace, `worktree set` changes `--display-name`, `--comment`, `--workspace-status` and `--unread`/`--read` (links go through `reference add`), and `worktree rm` makes Orca forget it while the folder stays on disk (a multi-repo workspace instead loses its worktrees, branches and folder, and is refused while any checkout holds work not in its base branch). `path:` and `name:` also match folder workspaces, so `--worktree path:<folderPath>` reaches the folder; `branch:`, `issue:` and `identity:` match worktrees only. `ORCA worktree ps --json` lists folder workspaces; `worktree list` does not.
 - Older Orca versions match `path:` and `name:` against worktrees only, and may pick a worktree at the folder's path. If a folder is meant, pass `folder:<folderId>`.
 - When several workspaces match, the error usually lists each choice's kind, host, path and exact selector; pass one of those. If it lists none, find the row with `ORCA worktree ps --json` (if `truncated`, repeat with `--limit <totalCount>`) and pass `identity:<identity.key>`, `folder:<folderId>`, or `id:<worktreeId>` when no other row has that id. A folder id that two folder workspaces share can't be selected; the error says how to repair it.
 - For a workspace in another environment, add `--environment <id>` to the command, as with any other selector.

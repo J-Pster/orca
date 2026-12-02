@@ -3,6 +3,7 @@ import { normalizeExecutionHostId } from '../../execution-host/execution-host'
 import type { ProjectGroup, ProjectGroupCreatedFrom } from './project-group-types'
 import type { Repo } from '../../repository/repo-types'
 import { createNonSecureContextUuid } from '../../identifiers/non-secure-context-uuid'
+import { normalizeProjectGroupRepoWorkspaces } from './project-group-repo-workspaces'
 
 export const UNGROUPED_PROJECT_GROUP_KEY = 'project-group:ungrouped'
 
@@ -64,6 +65,9 @@ export function normalizeProjectGroups(value: unknown): ProjectGroup[] {
               scripts: { ...getDefaultRepoHookSettings().scripts, ...raw.hookSettings.scripts }
             }
           }
+        : {}),
+      ...(raw.repoWorkspaces
+        ? { repoWorkspaces: normalizeProjectGroupRepoWorkspaces(raw.repoWorkspaces) }
         : {}),
       parentPath: typeof raw.parentPath === 'string' ? raw.parentPath : null,
       connectionId:

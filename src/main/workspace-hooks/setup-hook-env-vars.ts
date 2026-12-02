@@ -9,6 +9,8 @@ export type HookWorkspaceIdentity = {
   /** Names a folder workspace; a worktree's name is its directory's. */
   displayName?: string
   workspacePath?: string
+  /** Extra variables for this workspace's hooks, such as a multi-repo workspace's projects. */
+  extraEnv?: Record<string, string>
 }
 
 // Path-valued keys only, so WSL and posix-shell launches translate them; names are not paths.
@@ -42,7 +44,8 @@ export function getSetupEnvVars(
     CONDUCTOR_ROOT_PATH: repo.path,
     CONDUCTOR_WORKSPACE_PATH: worktreePath,
     CONDUCTOR_WORKSPACE_NAME: workspaceName,
-    GHOSTX_ROOT_PATH: repo.path
+    GHOSTX_ROOT_PATH: repo.path,
+    ...identity?.extraEnv
   }
 }
 

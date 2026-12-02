@@ -65,6 +65,9 @@ export function normalizeFolderWorkspaces(
       projectGroupId: raw.projectGroupId,
       name: normalizeFolderWorkspaceName(raw.name),
       folderPath,
+      ...(typeof raw.repoWorkspace?.branch === 'string' && raw.repoWorkspace.branch.trim()
+        ? { repoWorkspace: { branch: raw.repoWorkspace.branch } }
+        : {}),
       connectionId:
         typeof raw.connectionId === 'string'
           ? raw.connectionId

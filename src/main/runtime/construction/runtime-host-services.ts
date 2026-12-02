@@ -38,6 +38,8 @@ import { countRepoTerminalsNotKnownExited } from '../workspaces/removal/project-
 
 export abstract class OrcaRuntimeWithPreservedBranchCleanup extends RuntimeAgentStatusSources {
   protected abstract finishGroupFolderCreation: Calls.FinishGroupFolderCreation
+  abstract createManagedWorktree(...a: Parameters<Calls.CreateWt>): ReturnType<Calls.CreateWt>
+  abstract removeManagedWorktree(...a: Parameters<Calls.RemoveWt>): ReturnType<Calls.RemoveWt>
   declare acquireFileWatcherRemoval: Calls.AcquireFileWatcherRemoval
   protected abstract tryGetWorkspaceSessionHostIdForWorktree(
     worktreeId: string
@@ -274,6 +276,7 @@ export abstract class OrcaRuntimeWithPreservedBranchCleanup extends RuntimeAgent
 
   protected readonly projectGroups = new RuntimeProjectGroupController({
     finishFolderCreation: (...args) => this.finishGroupFolderCreation(...args),
+    managedWorktrees: this,
     getStore: () => this.store,
     resolveRepo: (...args) => this.managedWorktreeQueries.resolveRepoForConnection(...args),
     notifyReposChanged: () => this.notifyReposChanged(),

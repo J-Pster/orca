@@ -19301,6 +19301,11 @@
           "createWorktree": "ワークツリーを作成",
           "created": "{{repo}} にワークツリー {{name}} を作成しました",
           "createFailed": "{{repo}} にワークツリーを作成できませんでした。"
+        },
+        "FolderRepoRemoveRows": {
+          "remove": "ワークスペースから削除",
+          "removed": "{{name}} から {{repo}} を削除しました",
+          "removeFailed": "このワークスペースから {{repo}} を削除できませんでした。"
         }
       },
       "link": {

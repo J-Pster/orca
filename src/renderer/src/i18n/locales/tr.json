@@ -20271,6 +20271,11 @@
           "createWorktree": "Worktree oluştur",
           "created": "{{repo}} içinde {{name}} worktree'si oluşturuldu",
           "createFailed": "{{repo}} içinde worktree oluşturulamadı."
+        },
+        "FolderRepoRemoveRows": {
+          "remove": "Çalışma alanından kaldır",
+          "removed": "{{repo}}, {{name}} içinden kaldırıldı",
+          "removeFailed": "{{repo}} bu çalışma alanından kaldırılamadı."
         }
       },
       "link": {

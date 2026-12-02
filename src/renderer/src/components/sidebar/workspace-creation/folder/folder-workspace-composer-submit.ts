@@ -40,6 +40,7 @@ import type { SubmitFolderWorkspaceCreateParams } from './folder-workspace-compo
 
 export async function submitFolderWorkspaceCreate({
   projectGroup,
+  repoIds,
   setupSupported = false,
   setupApproval,
   isCancelled = () => false,
@@ -204,6 +205,7 @@ export async function submitFolderWorkspaceCreate({
       : {}),
     projectGroupId: projectGroup.id,
     name: workspaceName,
+    ...(repoIds?.length ? { repoIds } : {}),
     // Retain the SSH target even when another host owns the focused runtime.
     connectionId: projectGroup.connectionId ?? null,
     linkedTask: toFolderWorkspaceLinkedTask(linkedWorkItem),

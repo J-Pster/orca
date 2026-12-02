@@ -10,6 +10,7 @@ import {
 } from '../../../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
 import { getFolderSourceRepos } from '../../../../../../shared/folder-workspaces/folder-workspace-source-repos'
 import { projectGroupSetupExample } from '../../../../../../shared/project/groups/project-group-setup-example'
+import { repoWorkspaceHookEnvVars } from './repo-workspace-hook-env-vars'
 import { useFolderSetupSupport } from '@/lib/workspace/creation/setup/folder-setup-support'
 import { checkRuntimeGroupHooks } from '@/runtime/repo-hooks/runtime-hooks-client'
 import { useAppStore } from '@/store'
@@ -179,6 +180,7 @@ function GroupHooksEditor({
         copiedTemplate={false}
         onCopyTemplate={() => void window.api.ui.writeClipboardText(yamlPresentation.template)}
         setupExample={example}
+        extraEnvVars={group.repoWorkspaces?.enabled ? repoWorkspaceHookEnvVars(t) : undefined}
         onUpdateHookSettings={updateHookSettings}
       />
     </fieldset>

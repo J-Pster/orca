@@ -22,6 +22,10 @@ import {
 } from '../startup/runtime-local-worktree-terminal-startup'
 import { resolveManagedWorktreeCreateStartup } from '../startup/managed-worktree-create-startup'
 import { waitForStructuredSetup } from '../../rpc/methods/agent-launch/agent-launch-worktree-creation'
+import {
+  repoWorkspaceHookEnv,
+  type RepoWorkspaceMember
+} from '../../../../shared/project/groups/project-group-repo-workspaces'
 
 export type RuntimeGroupFolderCreateInput = FolderWorkspaceCreateInput &
   Pick<
@@ -37,6 +41,10 @@ export type RuntimeGroupFolderCreateInput = FolderWorkspaceCreateInput &
     creatorProvenance?: FolderWorkspace['creatorProvenance']
     rendererOwnsSetup?: boolean
     signal?: AbortSignal
+    /** Main-internal: a multi-repo workspace's projects, passed to the group's setup hook. */
+    repoWorkspaceMembers?: RepoWorkspaceMember[]
+    /** Main-internal: the project just added to an existing multi-repo workspace. */
+    repoWorkspaceAddedRepo?: string
   }
 
 export function groupFolderCreationIsUserAct(input: RuntimeGroupFolderCreateInput): boolean {
@@ -79,14 +87,25 @@ export async function prepareGroupFolderCreation(args: {
         identity: {
           worktreeId: folderWorkspaceKey(workspace.id),
           displayName: workspace.name,
-          workspacePath: workspace.folderPath
+          workspacePath: workspace.folderPath,
+          ...(workspace.repoWorkspace
+            ? {
+                extraEnv: repoWorkspaceHookEnv(
+                  workspace.folderPath,
+                  input.repoWorkspaceMembers ?? [],
+                  input.repoWorkspaceAddedRepo ? { added: input.repoWorkspaceAddedRepo } : undefined
+                )
+              }
+            : {})
         },
         settings: args.settings,
         runtimeTarget: undefined,
         shouldUseSetupRunner: true
       })
       if (prepared.setup) {
-        prepared.setup = { ...prepared.setup, cwd: owner.path }
+        // A multi-repo workspace's setup works on its own folder; other folders share the group's.
+        const cwd = workspace.repoWorkspace ? workspace.folderPath : owner.path
+        prepared.setup = { ...prepared.setup, cwd }
       }
       result.warning = prepared.warning
       result.setupTrustMismatch = prepared.setupTrustMismatch

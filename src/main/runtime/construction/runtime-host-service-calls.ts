@@ -1,4 +1,7 @@
-import type { RuntimeProjectGroupDependencies } from '../repositories/runtime-project-group-contract'
+import type {
+  RepoWorkspaceWorktrees,
+  RuntimeProjectGroupDependencies
+} from '../repositories/runtime-project-group-contract'
 import type {
   WorkspaceSelectorCandidate,
   WorkspaceSelectorOptions
@@ -120,3 +123,5 @@ export type FinishGroupFolderCreation = NonNullable<
   RuntimeProjectGroupDependencies['finishFolderCreation']
 >
 export type AcquireFileWatcherRemoval = RuntimeProjectGroupDependencies['acquireFileWatcherRemoval']
+export type CreateWt = RepoWorkspaceWorktrees['createManagedWorktree']
+export type RemoveWt = RepoWorkspaceWorktrees['removeManagedWorktree']

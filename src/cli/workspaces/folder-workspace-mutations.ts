@@ -148,7 +148,10 @@ async function setFolderWorkspace(
   return showFolderWorkspace(client, folderId)
 }
 
-/** `worktree rm` on a folder workspace: Orca forgets it; the folder stays on disk. False for any other selector. */
+/**
+ * `worktree rm` on a folder workspace: Orca forgets it, and a multi-repo workspace also loses its
+ * worktrees, branches and folder (refused while any holds unmerged work). False for any other selector.
+ */
 export async function removeIfFolderWorkspace(
   client: RuntimeClient,
   flags: Flags,
@@ -164,7 +167,8 @@ export async function removeIfFolderWorkspace(
   printResult(
     result,
     json,
-    () => 'removed: true\nOrca no longer lists this folder workspace; the folder stays on disk.'
+    () =>
+      'removed: true\nOrca no longer lists this folder workspace. A plain folder stays on disk; a multi-repo workspace had its worktrees, branches and folder removed.'
   )
   return true
 }

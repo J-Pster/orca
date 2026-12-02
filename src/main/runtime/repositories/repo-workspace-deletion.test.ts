@@ -1,0 +1,108 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import {
+  assertRepoWorkspaceRemovable,
+  findUnsavedWork,
+  removeRepoWorkspaceFolder,
+  unlinkDirectoryLinksIn,
+  type RepoWorkspaceCheckout
+} from './repo-workspace-deletion'
+
+let root: string
+let checkout: RepoWorkspaceCheckout
+
+function git(cwd: string, ...args: string[]): void {
+  execFileSync('git', args, { cwd, stdio: 'ignore' })
+}
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'repo-ws-'))
+  const repo = join(root, 'api')
+  mkdirSync(repo)
+  git(repo, 'init', '-q', '-b', 'main')
+  git(
+    repo,
+    '-c',
+    'user.name=t',
+    '-c',
+    'user.email=t@t',
+    'commit',
+    '-q',
+    '--allow-empty',
+    '-m',
+    'init'
+  )
+  const path = join(root, 'g-ws-a', 'api')
+  git(repo, 'worktree', 'add', '-q', '-b', 'ws/a', path, 'main')
+  checkout = {
+    worktreeId: `r::${path}`,
+    repoId: 'r',
+    repo: 'api',
+    repoPath: repo,
+    path,
+    branch: 'ws/a',
+    base: 'main'
+  }
+})
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true })
+})
+
+describe('repo workspace removal preflight', () => {
+  it('passes a clean checkout whose branch is in its base', async () => {
+    expect(await findUnsavedWork(checkout)).toEqual([])
+  })
+
+  it('refuses untracked files and unmerged commits', async () => {
+    writeFileSync(join(checkout.path, 'new.txt'), 'x')
+    expect(await findUnsavedWork(checkout)).toEqual(['1 uncommitted or untracked file'])
+    git(checkout.path, 'add', '.')
+    git(checkout.path, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'work')
+    expect(await findUnsavedWork(checkout)).toEqual(['1 commit not in main'])
+    await expect(assertRepoWorkspaceRemovable(join(root, 'g-ws-a'), [checkout])).rejects.toThrow(
+      /Nothing was deleted.*api: 1 commit not in main/
+    )
+  })
+
+  it('refuses a checkout in the folder whose project left the group', async () => {
+    const folder = join(root, 'g-ws-a')
+    await expect(assertRepoWorkspaceRemovable(folder, [checkout])).resolves.toBeUndefined()
+    await expect(assertRepoWorkspaceRemovable(folder, [])).rejects.toThrow(
+      /Nothing was deleted.*api: a git checkout of a project no longer in this group/
+    )
+  })
+
+  it('refuses a checkout without a recorded base', async () => {
+    expect(await findUnsavedWork({ ...checkout, base: '' })).toEqual(['no recorded base for ws/a'])
+  })
+})
+
+describe('removeRepoWorkspaceFolder', () => {
+  it('deletes the folder without deleting what a link inside points to', async () => {
+    const outside = join(root, 'outside')
+    mkdirSync(outside)
+    writeFileSync(join(outside, 'keep.txt'), 'x')
+    const folder = join(root, 'g-ws-b')
+    mkdirSync(join(folder, 'web'), { recursive: true })
+    symlinkSync(outside, join(folder, 'web', 'node_modules'), 'dir')
+    await removeRepoWorkspaceFolder(folder)
+    expect(existsSync(folder)).toBe(false)
+    expect(existsSync(join(outside, 'keep.txt'))).toBe(true)
+  })
+})
+
+describe('unlinkDirectoryLinksIn', () => {
+  it('drops directory links in a checkout and keeps what they point to', async () => {
+    const outside = join(root, 'shared-modules')
+    mkdirSync(join(outside, 'pkg'), { recursive: true })
+    symlinkSync(outside, join(checkout.path, 'node_modules'), 'dir')
+    await unlinkDirectoryLinksIn(checkout.path)
+    expect(existsSync(join(checkout.path, 'node_modules'))).toBe(false)
+    expect(existsSync(join(outside, 'pkg'))).toBe(true)
+    expect(existsSync(join(checkout.path, '.git'))).toBe(true)
+  })
+})

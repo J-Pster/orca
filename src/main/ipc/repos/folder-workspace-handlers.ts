@@ -5,10 +5,12 @@ import type { FolderWorkspacePathStatusRequest } from '../../../shared/folder-wo
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { notifyReposChanged } from './repos-changed-notification'
 import {
+  FolderWorkspaceAddRepoArgs,
   FolderWorkspaceCreateArgs,
   FolderWorkspacePathStatusArgs,
   FolderWorkspaceDeleteArgs,
   FolderWorkspaceGetArgs,
+  FolderWorkspaceRemoveRepoArgs,
   FolderWorkspaceUpdateArgs,
   parseProjectGroupIpcArgs
 } from './repo-ipc-arg-schemas'
@@ -24,7 +26,13 @@ import {
 export function registerFolderWorkspaceHandlers(
   mainWindow: BrowserWindow,
   store: Store,
-  runtime: Pick<OrcaRuntimeService, 'deleteFolderWorkspace' | 'createFolderWorkspace'> &
+  runtime: Pick<
+    OrcaRuntimeService,
+    | 'deleteFolderWorkspace'
+    | 'createFolderWorkspace'
+    | 'addRepoToFolderWorkspace'
+    | 'removeRepoFromFolderWorkspace'
+  > &
     Partial<Pick<OrcaRuntimeService, 'getExistingOrchestrationDb'>>
 ): void {
   ipcMain.handle('folderWorkspaces:list', (): FolderWorkspace[] => visibleFolderWorkspaces(store))
@@ -109,6 +117,28 @@ export function registerFolderWorkspaceHandlers(
       return updated
     }
   )
+
+  ipcMain.handle('folderWorkspaces:addRepo', async (_event, rawArgs: unknown) => {
+    const args = parseProjectGroupIpcArgs(
+      FolderWorkspaceAddRepoArgs,
+      rawArgs,
+      'invalid_folder_workspace_add_repo_args'
+    )
+    return runtime.addRepoToFolderWorkspace(args.folderWorkspaceId, args.repoId, {
+      runSetup: args.runSetup
+    })
+  })
+
+  ipcMain.handle('folderWorkspaces:removeRepo', async (_event, rawArgs: unknown) => {
+    const args = parseProjectGroupIpcArgs(
+      FolderWorkspaceRemoveRepoArgs,
+      rawArgs,
+      'invalid_folder_workspace_remove_repo_args'
+    )
+    return runtime.removeRepoFromFolderWorkspace(args.folderWorkspaceId, args.repoId, {
+      runHooks: args.runHooks
+    })
+  })
 
   ipcMain.handle('folderWorkspaces:delete', async (_event, rawArgs: unknown): Promise<boolean> => {
     const args = parseProjectGroupIpcArgs(

@@ -8,6 +8,9 @@ export type FolderWorkspaceCreateInput = {
   projectGroupId: string
   name?: string
   folderPath?: string | null
+  /** Makes a multi-repo workspace: a new folder from the group's template holding one worktree per
+   * project. Requires the group's repoWorkspaces to be enabled; refuses folderPath. */
+  repoIds?: string[]
   connectionId?: string | null
   linkedTask?: FolderWorkspace['linkedTask']
   linkedItems?: FolderWorkspace['linkedItems']

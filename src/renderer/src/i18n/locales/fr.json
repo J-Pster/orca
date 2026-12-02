@@ -20163,6 +20163,11 @@
           "createWorktree": "Créer un worktree",
           "created": "Worktree {{name}} créé dans {{repo}}",
           "createFailed": "Impossible de créer un worktree dans {{repo}}."
+        },
+        "FolderRepoRemoveRows": {
+          "remove": "Retirer de l’espace de travail",
+          "removed": "{{repo}} retiré de {{name}}",
+          "removeFailed": "Impossible de retirer {{repo}} de cet espace de travail."
         }
       },
       "link": {

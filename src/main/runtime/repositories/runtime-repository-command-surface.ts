@@ -42,6 +42,8 @@ export type RuntimeRepositoryCommandSurface = {
   getFolderWorkspacePathStatus: RuntimeProjectGroupController['getFolderPathStatus']
   updateFolderWorkspace: RuntimeProjectGroupController['updateFolderWorkspace']
   deleteFolderWorkspace: RuntimeProjectGroupController['deleteFolderWorkspace']
+  addRepoToFolderWorkspace: RuntimeProjectGroupController['addRepoToFolderWorkspace']
+  removeRepoFromFolderWorkspace: RuntimeProjectGroupController['removeRepoFromFolderWorkspace']
   scanNestedRepos: RuntimeNestedRepoImport['scan']
   importNestedRepos: RuntimeNestedRepoImport['import']
   browseServerDir: RuntimeServerEnvironmentCommands['browseDirectory']
@@ -141,6 +143,8 @@ export function installRuntimeRepositoryCommandSurface(
     getFolderWorkspacePathStatus: groups.getFolderPathStatus.bind(groups),
     updateFolderWorkspace: groups.updateFolderWorkspace.bind(groups),
     deleteFolderWorkspace: groups.deleteFolderWorkspace.bind(groups),
+    addRepoToFolderWorkspace: groups.addRepoToFolderWorkspace.bind(groups),
+    removeRepoFromFolderWorkspace: groups.removeRepoFromFolderWorkspace.bind(groups),
     scanNestedRepos: nested.scan.bind(nested),
     importNestedRepos: nested.import.bind(nested),
     browseServerDir: server.browseDirectory.bind(server),

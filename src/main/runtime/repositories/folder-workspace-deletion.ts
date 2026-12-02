@@ -12,6 +12,39 @@ import {
   type FolderWorkspaceMutationOptions
 } from './folder-workspace-unique-id-mutation'
 import type { RuntimeProjectGroupDependencies } from './runtime-project-group-controller'
+import { repoWorkspaceHookEnv } from '../../../shared/project/groups/project-group-repo-workspaces'
+import type { RepoWorkspaceCheckout } from './repo-workspace-deletion'
+
+/**
+ * Removes each worktree and its branch; throws when any stays, so the folder and row stay too.
+ * Runs before the folder's watcher gate: that gate fences every removal under the folder.
+ */
+async function removeRepoWorkspaceCheckouts(
+  deps: RuntimeProjectGroupDependencies,
+  checkouts: readonly RepoWorkspaceCheckout[]
+): Promise<void> {
+  if (!deps.managedWorktrees) {
+    throw new Error('runtime_unavailable')
+  }
+  const { unlinkDirectoryLinksIn } = await import('./repo-workspace-deletion')
+  const kept: string[] = []
+  for (const checkout of checkouts) {
+    try {
+      await unlinkDirectoryLinksIn(checkout.path)
+      await deps.managedWorktrees.removeManagedWorktree(`id:${checkout.worktreeId}`, {
+        deleteBranch: true,
+        waitForBackgroundRemoval: true
+      })
+    } catch (error) {
+      kept.push(`${checkout.repo} (${error instanceof Error ? error.message : String(error)})`)
+    }
+  }
+  if (kept.length > 0) {
+    throw new Error(
+      `The workspace and its folder were kept because these worktrees could not be removed: ${kept.join('; ')}.`
+    )
+  }
+}
 
 export type FolderWorkspaceDeleteOptions = FolderWorkspaceMutationOptions & {
   runHooks?: boolean
@@ -83,6 +116,15 @@ export async function deleteFolderWorkspaceRow(
     }
   }
   refuseUnsavedDrafts()
+  // A multi-repo workspace owns the worktrees in its folder: refuse before anything runs when any
+  // holds work that is not in its base branch yet.
+  const repoWorkspace = workspace?.repoWorkspace ? workspace : undefined
+  let checkouts: RepoWorkspaceCheckout[] = []
+  if (repoWorkspace) {
+    const deletion = await import('./repo-workspace-deletion')
+    checkouts = await deletion.listRepoWorkspaceCheckouts(store, repoWorkspace)
+    await deletion.assertRepoWorkspaceRemovable(repoWorkspace.folderPath, checkouts)
+  }
   let gate:
     | Awaited<ReturnType<RuntimeProjectGroupDependencies['acquireFileWatcherRemoval']>>
     | undefined
@@ -101,6 +143,15 @@ export async function deleteFolderWorkspaceRow(
           worktreeId,
           displayName: workspace.name,
           workspacePath: workspace.folderPath,
+          ...(repoWorkspace
+            ? {
+                cwd: repoWorkspace.folderPath,
+                extraEnv: repoWorkspaceHookEnv(
+                  repoWorkspace.folderPath,
+                  checkouts.map(({ repo, path, branch, base }) => ({ repo, path, branch, base }))
+                )
+              }
+            : {}),
           runArchive: options.runHooks === true,
           allowFailure: options.allowFailedArchiveHook === true,
           runtimeTarget: () => undefined
@@ -112,6 +163,14 @@ export async function deleteFolderWorkspaceRow(
         connectionId = deps.resolveFolderConnectionId(workspace)
       } catch (error) {
         console.warn(`[folder-workspace] skipping PTY teardown for ${worktreeId}:`, error)
+      }
+      if (repoWorkspace) {
+        // Folder terminals may sit inside a checkout; stop them before its worktree goes.
+        if (connectionId !== undefined) {
+          await deps.teardownFolderWorkspacePtys(worktreeId, connectionId)
+        }
+        refuseUnsavedDrafts()
+        await removeRepoWorkspaceCheckouts(deps, checkouts)
       }
       if (connectionId !== undefined) {
         gate = await deps.acquireFileWatcherRemoval(workspace.folderPath, connectionId ?? undefined)
@@ -125,6 +184,10 @@ export async function deleteFolderWorkspaceRow(
         'Its terminals may already be stopped; nothing else was changed.'
       )
       refuseUnsavedDrafts()
+      if (repoWorkspace) {
+        const { removeRepoWorkspaceFolder } = await import('./repo-workspace-deletion')
+        await removeRepoWorkspaceFolder(repoWorkspace.folderPath)
+      }
       // Fired here (timing unchanged) but awaited at the end: the delete may
       // only resolve after the purge has landed. `folder:<uuid>` ids parse to
       // no filesystem path, so the pretrust drop inside the purge skips here —

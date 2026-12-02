@@ -36,6 +36,7 @@ import { RepositoryIssueCommandSetting } from './RepositoryIssueCommandSetting'
 import { useRepositoryHookSettingsDraft } from './use-repository-hook-settings-draft'
 import { useRepositoryIssueCommand } from './use-repository-issue-command'
 import { getRepositoryHookScriptDescription } from './repository-git-hooks-search-entries'
+import type { HookEnvVar } from './repo-workspace-hook-env-vars'
 
 type RepositoryHooksSectionProps = {
   repo: WorkspaceHookOwner
@@ -43,6 +44,7 @@ type RepositoryHooksSectionProps = {
   showArchive?: boolean
   yamlPresentation?: HookYamlPresentation
   setupExample?: string
+  extraEnvVars?: readonly HookEnvVar[]
   yamlHooks: OrcaHooks | null
   hasHooksFile: boolean
   hooksInspectionReady: boolean
@@ -57,6 +59,7 @@ export function RepositoryHooksSection({
   repo,
   gitRepo,
   setupExample,
+  extraEnvVars,
   showArchive = true,
   yamlPresentation,
   yamlHooks,
@@ -168,6 +171,7 @@ export function RepositoryHooksSection({
             onChange={(next) => updateScriptDraft('setup', next)}
             onCommit={commitScriptDraft}
             sectionId={getRepositoryLocalCommandsSectionId(repo.id)}
+            extraEnvVars={extraEnvVars}
           />
           {setupExample ? (
             <div className="mt-3 space-y-2">
@@ -271,6 +275,7 @@ export function RepositoryHooksSection({
               sharedScript={sharedArchiveScript}
               onChange={(next) => updateScriptDraft('archive', next)}
               onCommit={commitScriptDraft}
+              extraEnvVars={extraEnvVars}
             />
           </SearchableSetting>
         ) : null}

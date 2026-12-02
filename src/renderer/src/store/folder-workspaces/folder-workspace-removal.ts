@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { selectFolderWorkspaces } from '../workspaces/catalog/workspace-record-fields'
 import { removeWorkspaceUnreadState } from '../slices/workspace-attention/workspace-unread-removal'
 import { retireWorkspaceActivityStamps } from '../slices/worktrees/session/workspace-activity-stamps'
@@ -125,6 +126,9 @@ export function createFolderWorkspaceDeleteAction(
                 getFolderWorkspaceHostId(workspace, state.projectGroups) === ownerHostId
             )?.name ?? folderWorkspaceId
         })
+      } else if (!options?.remove) {
+        // A multi-repo workspace refusal names each checkout and why; nothing changed on disk.
+        toast.error(error)
       }
       return false
     }

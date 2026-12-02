@@ -1,3 +1,4 @@
+import { getProjectGroupOwnerSectionId } from '../repository/repository-settings-targets'
 import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { getRepositoryGitHooksSearchEntries } from '@/components/settings/repository/hooks/repository-git-hooks-search-entries'
 import { getAdvancedPaneSearchEntries } from '@/components/settings/advanced/advanced-search'
@@ -171,7 +172,7 @@ export function buildProjectSettingsSections(
       return owner
         ? [
             {
-              id: `group-${encodeURIComponent(owner.id)}`,
+              id: getProjectGroupOwnerSectionId(owner.id),
               title: group.settingsLabel ?? group.name,
               description: owner.path,
               icon: SlidersHorizontal,

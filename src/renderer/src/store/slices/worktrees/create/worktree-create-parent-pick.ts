@@ -34,6 +34,7 @@ import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { CreatedWorktreeResult } from './worktree-create-payload'
+import { isProjectOfActiveFolder } from './active-folder-parent-scope'
 
 export type CreateAttemptOutcome = {
   result: CreatedWorktreeResult
@@ -82,7 +83,8 @@ export function lostRequestedParent(
 export function resolveWorktreeCreateParent(
   state: AppState,
   requestedParentWorktreeId: string | undefined,
-  executionHostId: ExecutionHostId
+  executionHostId: ExecutionHostId,
+  repoId: string
 ): WorktreeCreateParentPick {
   const isOnCreationHost = (candidate: Worktree): boolean => {
     const repo = resolveReviewRepository(state.repos, candidate)
@@ -137,13 +139,16 @@ export function resolveWorktreeCreateParent(
         )
       : undefined
   // A bot's or group's home parents only its own workers' workspaces, never one made while it is open.
+  // Nor does a folder parent another project's workspace, made from that project's own header.
   if (
-    activeScope?.type === 'folder' &&
-    isActiveHome(
-      activeFolder,
-      activeScope.folderWorkspaceId,
-      state.activeWorkspaceExecutionHostId ?? undefined
-    )
+    (activeFolder &&
+      !isProjectOfActiveFolder(activeFolder, repoId, state.repos, state.projectGroups)) ||
+    (activeScope?.type === 'folder' &&
+      isActiveHome(
+        activeFolder,
+        activeScope.folderWorkspaceId,
+        state.activeWorkspaceExecutionHostId ?? undefined
+      ))
   ) {
     return { pickedDisplayName, staleBeforeCreate: Boolean(requestedParentWorktreeId) }
   }

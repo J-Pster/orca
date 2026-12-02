@@ -1,5 +1,6 @@
 import { WorkspaceHookSettingsSchema } from '../../workspace-setup/hooks/workspace-hook-settings-schema'
 import { PROJECT_GROUP_MEMBER_DISPLAYS } from '../../project/groups/project-group-member-display'
+import { sanitizeRepoIcon } from '../../repository/appearance/repo-icon'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
@@ -137,7 +138,11 @@ export const ProjectGroupUpdate = lazyZodSchema(() =>
       isCollapsed: z.boolean().optional(),
       tabOrder: OptionalFiniteNumber,
       rootProjectOrder: z.number().finite().nullable().optional(),
-      color: OptionalString.nullable().optional()
+      color: OptionalString.nullable().optional(),
+      icon: z
+        .unknown()
+        .transform((value) => sanitizeRepoIcon(value))
+        .optional()
     })
   })
 )

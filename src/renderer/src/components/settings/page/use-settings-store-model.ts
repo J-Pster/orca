@@ -61,6 +61,7 @@ export function useSettingsStoreModel() {
   const fetchKeybindings = useAppStore((s) => s.fetchKeybindings)
   const closeSettingsPage = useAppStore((s) => s.closeSettingsPage)
   const repos = useAppStore((s) => s.repos)
+  const projectGroups = useAppStore((s) => s.projectGroups)
   const projects = useAppStore((s) => s.projects)
   const projectHostSetups = useAppStore((s) => s.projectHostSetups)
   const updateProject = useAppStore((s) => s.updateProject)
@@ -225,6 +226,7 @@ export function useSettingsStoreModel() {
     fetchKeybindings,
     closeSettingsPage,
     repos,
+    projectGroups,
     projects,
     projectHostSetups,
     updateProject,

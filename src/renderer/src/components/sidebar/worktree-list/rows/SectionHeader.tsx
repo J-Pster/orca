@@ -7,8 +7,7 @@ import { ChevronDown } from 'lucide-react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
-import { RepoIconGlyph } from '@/components/repo/repo-icon'
-import { RepoMark } from '@/components/repo/RepoMark'
+import { SectionHeaderMark } from './SectionHeaderMark'
 import { RepoForkIndicator } from '@/components/repo/repo-fork-indicator'
 
 import '@/store/project-groups/project-group-owner-routing'
@@ -314,25 +313,12 @@ export function renderWorktreeSectionHeaderRow(
                 'cursor-grab active:cursor-grabbing'
             )}
           >
-            <div
-              className={cn(
-                'flex size-4 shrink-0 items-center justify-center rounded-[4px]',
-                repoHeaderColor ? 'text-muted-foreground' : headerVisual.tone
-              )}
-            >
-              {row.repo && repoHeaderColor ? (
-                // Same resolved mark as the workspace cards, so auto colors and clash boxes match.
-                <RepoMark repo={row.repo} size="md" />
-              ) : row.repo ? (
-                <RepoIconGlyph
-                  repoIcon={row.repo.repoIcon}
-                  className="size-4"
-                  iconClassName="size-3.5"
-                />
-              ) : (
-                <headerVisual.icon className="size-3" />
-              )}
-            </div>
+            <SectionHeaderMark
+              row={row}
+              repoHeaderColor={repoHeaderColor}
+              glyph={headerVisual.icon}
+              tone={headerVisual.tone}
+            />
 
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-1.5">

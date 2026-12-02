@@ -1,3 +1,4 @@
+import { buildProjectNavSections } from '../navigation/settings-project-nav-sections'
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
 import { useCallback } from 'react'
 import type { SettingsNavGroup } from '@/components/settings/navigation/settings-navigation-types'
@@ -153,7 +154,10 @@ export function useSettingsNavigationActions(
 export type SettingsNavigationActions = ReturnType<typeof useSettingsNavigationActions>
 
 export function buildSettingsViewModel(
-  model: Pick<SettingsStoreModel, 'repos' | 'settingsSearchQuery' | 'activeSectionId'>,
+  model: Pick<
+    SettingsStoreModel,
+    'repos' | 'projectGroups' | 'settingsSearchQuery' | 'activeSectionId'
+  >,
   navigation: Pick<SettingsNavigationModel, 'visibleNavSections' | 'neededSectionIds'>,
   t: Translate = translate
 ) {
@@ -171,18 +175,11 @@ export function buildSettingsViewModel(
       sections: generalNavSections.filter((section) => section.group === group.id)
     }))
     .filter((group) => group.sections.length > 0 || group.id === 'setup')
-  const repoNavSections = navigation.visibleNavSections
-    .filter((section) => section.group === 'repositories')
-    .map((section) => {
-      const repo = model.repos.find((entry) => entry.id === section.id.replace('repo-', ''))
-      return {
-        ...section,
-        badgeColor: repo?.badgeColor,
-        isRemote: !!repo?.connectionId,
-        repoIcon: repo?.repoIcon,
-        upstream: repo?.upstream
-      }
-    })
+  const repoNavSections = buildProjectNavSections(
+    navigation.visibleNavSections.filter((section) => section.group === 'repositories'),
+    model.repos,
+    model.projectGroups
+  )
   const isSectionMounted = (sectionId: string): boolean =>
     navigation.neededSectionIds.has(sectionId)
   const isFocusedShortcutsPane =

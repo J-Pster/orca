@@ -1,6 +1,7 @@
 import type { RepoHookSettings } from '../../workspace-setup/orca-yaml-hook-types'
 import type { ProjectGroupRepoWorkspaces } from './project-group-repo-workspaces'
 import type { ProjectGroupMemberDisplay } from './project-group-member-display'
+import type { RepoIcon } from '../../repository/appearance/repo-icon'
 export type ProjectGroupCreatedFrom = 'manual' | 'folder-scan' | 'migration'
 
 export type ProjectGroup = {
@@ -21,6 +22,8 @@ export type ProjectGroup = {
   rootProjectOrder?: number
   isCollapsed: boolean
   color: string | null
+  /** The group's own mark in the sidebar and Settings; absent means the folder glyph. */
+  icon?: RepoIcon | null
   createdAt: number
   updatedAt: number
 }
@@ -32,6 +35,7 @@ export type ProjectGroupUpdate = Partial<
     | 'isCollapsed'
     | 'tabOrder'
     | 'color'
+    | 'icon'
     | 'hookSettings'
     | 'repoWorkspaces'
     | 'memberDisplay'

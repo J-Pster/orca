@@ -10,6 +10,18 @@ $node24 = Get-ChildItem -Directory (Join-Path $env:NVM_HOME 'v24.*') | Sort-Obje
 if (-not $node24) { throw "Node 24 not found under $env:NVM_HOME. Run: nvm install 24" }
 $env:PATH = "$($node24.FullName);$env:PATH"
 
+# The native journal lock is built with cl.exe, which must be on PATH (MSVC developer environment).
+if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
+  $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+  $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+  if (-not $vs) { throw 'Visual Studio C++ build tools not found (vswhere).' }
+  $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+  cmd /c "`"$vcvars`" >nul && set" | ForEach-Object {
+    if ($_ -match '^([^=]+)=(.*)$') { Set-Item -Path "env:$($Matches[1])" -Value $Matches[2] }
+  }
+  if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) { throw 'cl.exe still not on PATH after vcvars64.bat' }
+}
+
 if (-not $SkipPull) {
   if ((git status --porcelain) -ne $null) { throw 'The checkout has uncommitted changes. Commit or stash them first.' }
   if ((git rev-parse --is-shallow-repository) -eq 'true') { git fetch --unshallow upstream; if ($LASTEXITCODE) { throw 'unshallow failed' } }

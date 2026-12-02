@@ -35,12 +35,14 @@ import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
 import type { SectionHeaderRowContext } from './section-header-row-context'
 import type { WorktreeRowDragState } from '../drag/row-state'
 import type { Translate } from '@/i18n/use-translate'
+import { renderDeletingFamilyOverlays, type DeletingFamilyRoots } from './deleting-family-overlay'
 
 export type WorktreeVirtualRowContext = {
   dragUnitsByRow: ReadonlyMap<number, { identity: string }>
   hiddenDragRanges: readonly { start: number; end: number }[]
   projection: LineageRowProjection
   activeFamilyRoots: ReadonlySet<number>
+  deletingFamilyRoots: DeletingFamilyRoots
   renderRows: RenderRow[]
   firstHeaderIndex: number
   activeStickyHeaderIndexRef: React.MutableRefObject<number | null>
@@ -214,6 +216,7 @@ export function renderWorktreeVirtualRow(
       ref={ctx.measureVirtualRowElement}
       data-workspace-status-drop-target={itemWorkspaceStatus ? '' : undefined}
       data-workspace-status={itemWorkspaceStatus ?? undefined}
+      data-worktree-family-deleting={ctx.deletingFamilyRoots.has(vItem.index) ? '' : undefined}
       className={cn(
         'absolute left-0 right-0 top-0',
         activeFamily && frame.root === vItem.index && 'worktree-sidebar-family-root',
@@ -359,6 +362,12 @@ export function renderWorktreeVirtualRows(
       {virtualItems.map((vItem) => {
         const row = ctx.renderRows[vItem.index]
         return row ? renderWorktreeVirtualRow(ctx, row, vItem, t) : null
+      })}
+      {renderDeletingFamilyOverlays({
+        roots: ctx.deletingFamilyRoots,
+        projection: ctx.projection,
+        renderRows: ctx.renderRows,
+        virtualItems
       })}
     </>
   )

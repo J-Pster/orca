@@ -104,6 +104,8 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
   worktree:
     '--worktree <selector>  Worktree selector such as identity:<identity>, id:<repo-id>::<path>, folder:<id> (where the command takes folder workspaces), name:<displayName>, branch:<branch>, issue:<number>, path:<path>, or active/current',
   workspace: '--workspace <selector> Existing worktree selector for automation runs',
+  'folder-path':
+    '--folder-path <path>   Folder a folder workspace opens its terminals and agents in (absolute, must exist)',
   'workspace-status':
     '--workspace-status <id> Board status id (defaults: todo, in-progress, in-review, completed)',
   staged: '--staged               Open staged source-control changes',

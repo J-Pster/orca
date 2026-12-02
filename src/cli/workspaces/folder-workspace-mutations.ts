@@ -1,3 +1,4 @@
+import { isAbsolute, win32 } from 'node:path'
 import type { RuntimeStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type {
   RuntimeWorktreeRecord,
@@ -70,6 +71,18 @@ function folderGone(folderId: string): RuntimeClientError {
   )
 }
 
+/** The folder a folder workspace's terminals and agents open in; the runtime checks that it exists. */
+function getFolderPathFlag(flags: Flags): string | undefined {
+  const folderPath = getOptionalStringFlag(flags, 'folder-path')
+  if (folderPath === undefined) {
+    return undefined
+  }
+  if (!isAbsolute(folderPath) && !win32.isAbsolute(folderPath)) {
+    throw new RuntimeClientError('invalid_argument', '--folder-path must be an absolute path.')
+  }
+  return folderPath
+}
+
 /** `worktree set` on a folder workspace, through the folder workspace update RPC. False for any other selector. */
 export async function setIfFolderWorkspace(
   client: RuntimeClient,
@@ -112,6 +125,7 @@ async function setFolderWorkspace(
   }
   const comment = getOptionalStringFlagAllowingEmpty(flags, 'comment')
   const workspaceStatus = getOptionalStringFlag(flags, 'workspace-status')
+  const folderPath = getFolderPathFlag(flags)
   const { isUnread } = getWorktreeReadFlags(flags)
   await assertUniqueIdMutationSupported(client)
   const updated = await client.call<{ folderWorkspace: FolderWorkspace | null }>(
@@ -123,6 +137,7 @@ async function setFolderWorkspace(
         ...(displayName !== undefined ? { name: displayName } : {}),
         ...(comment !== undefined ? { comment } : {}),
         ...(workspaceStatus !== undefined ? { workspaceStatus } : {}),
+        ...(folderPath !== undefined ? { folderPath } : {}),
         ...(isUnread !== undefined ? { isUnread } : {})
       }
     }

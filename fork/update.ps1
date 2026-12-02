@@ -22,8 +22,11 @@ pnpm install --frozen-lockfile; if ($LASTEXITCODE) { throw 'pnpm install failed'
 pnpm -C mobile install --frozen-lockfile; if ($LASTEXITCODE) { throw 'mobile install failed' }
 
 # Version: next patch after the newest upstream release tag, marked as a fork build (sorts above it).
-$latest = git tag --list 'v*' | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } |
+# ls-remote works on a shallow clone, which has no local tags.
+$tags = git ls-remote --tags --refs upstream 'v*'; if ($LASTEXITCODE) { throw 'Could not list upstream tags' }
+$latest = $tags | ForEach-Object { ($_ -split 'refs/tags/')[1] } | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } |
   Sort-Object { [version]($_.TrimStart('v')) } | Select-Object -Last 1
+if (-not $latest) { throw 'No upstream release tag found' }
 $v = [version]($latest.TrimStart('v'))
 $env:ORCA_LOCAL_BUILD_VERSION = "$($v.Major).$($v.Minor).$($v.Build + 1)-fork.$(Get-Date -Format 'yyyyMMddHHmm')"
 Write-Host "Building Orca $env:ORCA_LOCAL_BUILD_VERSION"

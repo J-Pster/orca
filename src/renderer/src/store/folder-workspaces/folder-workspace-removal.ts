@@ -54,8 +54,14 @@ export function createFolderWorkspaceDeleteAction(
     const chatDraftKeys = chatDrafts.captureWorkspaceChatDraftKeys(state, [
       { workspaceId: workspaceKey, executionHostId: ownerHostId }
     ])
+    // Greys the row out like a deleting worktree, once nothing is left to ask the user.
+    const markDeleting = (): void =>
+      get().markWorktreesDeleting([{ id: workspaceKey, hostId: ownerHostId }])
     try {
       // Why no Archive prompt for a bot: its host RPC owns the removal and runs no Archive script.
+      if (options?.remove) {
+        markDeleting()
+      }
       const deleted = options?.remove
         ? await options.remove()
         : await deleteFolderWorkspaceOnOwner(
@@ -64,7 +70,8 @@ export function createFolderWorkspaceDeleteAction(
             target,
             folderWorkspaceId,
             ownerHostId,
-            options
+            options,
+            markDeleting
           )
       if (!deleted) {
         return false
@@ -131,6 +138,8 @@ export function createFolderWorkspaceDeleteAction(
         toast.error(error)
       }
       return false
+    } finally {
+      get().clearWorktreeDeleteState(workspaceKey, ownerHostId)
     }
   }
 }
@@ -142,7 +151,8 @@ async function deleteFolderWorkspaceOnOwner(
   target: NonNullable<ReturnType<typeof folderWorkspaceOwnerTarget>>,
   folderWorkspaceId: string,
   ownerHostId: ExecutionHostId,
-  options: FolderWorkspaceDeleteOptions | undefined
+  options: FolderWorkspaceDeleteOptions | undefined,
+  markDeleting: () => void
 ): Promise<boolean> {
   const workspace = findFolderWorkspaceOwner(state, folderWorkspaceId, ownerHostId)
   const group =
@@ -157,6 +167,7 @@ async function deleteFolderWorkspaceOnOwner(
     (await resolveFolderSetupSupported(owner, PROJECT_GROUP_FOLDER_ARCHIVE_RUNTIME_CAPABILITY))
   const runHooks =
     supported && (await ensureHooksConfirmed(get, owner.id, 'archive', ownerHostId)) === 'run'
+  markDeleting()
   const request = {
     folderWorkspaceId,
     ...(supported

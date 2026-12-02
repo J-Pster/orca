@@ -56,11 +56,12 @@ export function appendProjectGroupSections(
           projectGroup,
           projectGroupDepth: depth
         })
-        if (collapsedGroups.has(key)) {
-          return false
-        }
+        // An in-progress create stays visible while its group is collapsed.
         for (const creation of args.pendingByProjectGroup.get(projectGroup.id) ?? []) {
           result.push(buildPendingCreationRow(creation, ctx.repoMap))
+        }
+        if (collapsedGroups.has(key)) {
+          return false
         }
         // The group's folders, with whatever is nested under them, precede its projects.
         appendWorktreeRows(result, ctx.repoOf, ctx.occurrencePlan, {

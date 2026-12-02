@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { applyProjectGroupMemberVisibility } from './project-group-member-visibility'
+import {
+  applyProjectGroupMemberVisibility,
+  hideIfJoiningGroupOnlyGroup
+} from './project-group-member-visibility'
 
 const group: ProjectGroup = {
   id: 'g1',
@@ -64,5 +67,24 @@ describe('applyProjectGroupMemberVisibility', () => {
     const state = stateWith(repos, group)
     expect(applyProjectGroupMemberVisibility(state, group)).toBe(false)
     expect(state.repos[0]).toBe(repos[0])
+  })
+})
+
+describe('hideIfJoiningGroupOnlyGroup', () => {
+  const groupOnly: ProjectGroup = { ...group, memberDisplay: 'group-only' }
+
+  it('hides a project moved into a group-only group', () => {
+    const moved = repo('web', '/work/group/web', { projectGroupId: 'g1' })
+    hideIfJoiningGroupOnlyGroup(moved, [], [groupOnly], 7)
+    expect(moved.hiddenAt).toBe(7)
+  })
+
+  it('keeps an earlier hide time and ignores separate groups', () => {
+    const hidden = repo('api', '/work/group/api', { projectGroupId: 'g1', hiddenAt: 1 })
+    const shown = repo('web', '/work/group/web', { projectGroupId: 'g1' })
+    hideIfJoiningGroupOnlyGroup(hidden, [], [groupOnly], 7)
+    hideIfJoiningGroupOnlyGroup(shown, [], [group], 7)
+    expect(hidden.hiddenAt).toBe(1)
+    expect('hiddenAt' in shown).toBe(false)
   })
 })

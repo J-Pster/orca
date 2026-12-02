@@ -64,7 +64,7 @@ export function ProjectGroupMemberDisplaySection({
         current === 'group-only'
           ? t(
               'settings.groupMemberDisplay.groupOnlyDescription',
-              'This group is one entry in the sidebar. Its projects are hidden from the list, project pickers and Hidden projects, and show up only inside its workspaces.'
+              'This group is one entry in the sidebar. Its projects are hidden from the list, project pickers and Hidden projects, and show up only inside its workspaces. Switching back to separate projects shows all of them again.'
             )
           : t(
               'settings.groupMemberDisplay.separateDescription',

@@ -3,7 +3,20 @@ import type { ProjectGroup } from '../../../shared/project/groups/project-group-
 import { getProjectGroupMemberDisplay } from '../../../shared/project/groups/project-group-member-display'
 import { getFolderSourceRepos } from '../../../shared/folder-workspaces/folder-workspace-source-repos'
 import { isRepoHidden } from '../../../shared/project/catalog/hidden-projects'
+import { joinsGroupOnlyGroup } from '../../../shared/project/groups/project-group-member-repos'
 import type { Repo } from '../../../shared/repository/repo-types'
+
+/** A project that lands in a group-only group's folder is hidden like the group's other projects. */
+export function hideIfJoiningGroupOnlyGroup(
+  repo: Repo,
+  otherRepos: readonly Repo[],
+  groups: readonly ProjectGroup[],
+  now = Date.now()
+): void {
+  if (!isRepoHidden(repo) && joinsGroupOnlyGroup(repo, otherRepos, groups)) {
+    repo.hiddenAt = now
+  }
+}
 
 function withoutHiddenAt(repo: Repo): Repo {
   const shown = { ...repo }

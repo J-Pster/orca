@@ -29,13 +29,17 @@ const group: ProjectGroup = {
   updatedAt: 0
 }
 
-function rowKeys(pending: PendingCreationRef, groupBy: WorktreeGroupBy = 'repo'): string[] {
+function rowKeys(
+  pending: PendingCreationRef,
+  groupBy: WorktreeGroupBy = 'repo',
+  collapsed: ReadonlySet<string> = new Set()
+): string[] {
   const rows = buildRows(
     groupBy,
     [],
     new Map([[repo.id, repo]]),
     null,
-    new Set(),
+    new Set(collapsed),
     undefined,
     undefined,
     'manual',
@@ -64,5 +68,13 @@ describe('pending multi-repo creation rows', () => {
     const keys = rowKeys({ creationId: 'c1', repoId: 'r1', projectGroupId: 'gone' })
     expect(keys).toContain('pending:c1')
     expect(keys).toContain('repo:r1')
+  })
+
+  it('stay visible while their group is collapsed', () => {
+    const pending = { creationId: 'c1', repoId: 'r1', projectGroupId: 'g1' }
+    expect(rowKeys(pending, 'repo', new Set(['project-group:g1']))).toEqual([
+      'project-group:g1',
+      'pending:c1'
+    ])
   })
 })

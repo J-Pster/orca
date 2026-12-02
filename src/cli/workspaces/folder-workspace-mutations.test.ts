@@ -33,3 +33,62 @@ it.each(['', '   '])('refuses a blank --display-name (%j) on a folder workspace'
     vi.restoreAllMocks()
   }
 })
+
+function mockFolderClient() {
+  const client = new RuntimeClient(process.cwd())
+  const call = vi.spyOn(client, 'call').mockResolvedValue({
+    id: 'call',
+    ok: true,
+    result: {
+      capabilities: [FOLDER_WORKSPACE_UNIQUE_ID_MUTATION_RUNTIME_CAPABILITY],
+      folderWorkspace: { id: 'folder-1', name: 'Pinned' },
+      worktree: { id: 'folder-1', path: '/work/release', displayName: 'Pinned' }
+    },
+    _meta: { runtimeId: 'host' }
+  })
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+  return { client, call }
+}
+
+it('sends --folder-path to the folder workspace update', async () => {
+  const { client, call } = mockFolderClient()
+  const folderPath = process.platform === 'win32' ? 'I:/work/task-a' : '/work/task-a'
+  try {
+    await WORKTREE_HANDLERS['worktree set']!({
+      client,
+      cwd: process.cwd(),
+      flags: new Map([
+        ['worktree', 'folder:folder-1'],
+        ['folder-path', folderPath]
+      ]),
+      json: true
+    })
+    const update = call.mock.calls.find(([method]) => method === 'folderWorkspace.update')
+    expect(update?.[1]).toMatchObject({
+      folderWorkspaceId: 'folder-1',
+      updates: { folderPath }
+    })
+  } finally {
+    vi.restoreAllMocks()
+  }
+})
+
+it('refuses a relative --folder-path before any request', async () => {
+  const { client, call } = mockFolderClient()
+  try {
+    await expect(
+      WORKTREE_HANDLERS['worktree set']!({
+        client,
+        cwd: process.cwd(),
+        flags: new Map([
+          ['worktree', 'folder:folder-1'],
+          ['folder-path', 'relative/task-a']
+        ]),
+        json: true
+      })
+    ).rejects.toMatchObject({ code: 'invalid_argument' })
+    expect(call).not.toHaveBeenCalled()
+  } finally {
+    vi.restoreAllMocks()
+  }
+})

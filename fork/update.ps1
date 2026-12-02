@@ -1,0 +1,46 @@
+# Fork-only: pull upstream Orca into this fork, rebuild the Windows installer and install it over the
+# current Orca (same app id, same profile). Run from any folder: pwsh -File I:\Repos\orca\fork\update.ps1
+# Flags: -SkipPull (rebuild the current checkout), -NoInstall (build only).
+param([switch]$SkipPull, [switch]$NoInstall)
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+Set-Location $repo
+
+$node24 = Get-ChildItem -Directory (Join-Path $env:NVM_HOME 'v24.*') | Sort-Object Name -Descending | Select-Object -First 1
+if (-not $node24) { throw "Node 24 not found under $env:NVM_HOME. Run: nvm install 24" }
+$env:PATH = "$($node24.FullName);$env:PATH"
+
+if (-not $SkipPull) {
+  if ((git status --porcelain) -ne $null) { throw 'The checkout has uncommitted changes. Commit or stash them first.' }
+  if ((git rev-parse --is-shallow-repository) -eq 'true') { git fetch --unshallow upstream; if ($LASTEXITCODE) { throw 'unshallow failed' } }
+  git fetch upstream main --tags; if ($LASTEXITCODE) { throw 'fetch upstream failed' }
+  # Merge, not rebase: the fork's main stays fast-forward on origin, so a plain push works.
+  git merge --no-edit upstream/main; if ($LASTEXITCODE) { throw 'Merge conflict: resolve it, commit, then run again with -SkipPull.' }
+}
+
+pnpm install --frozen-lockfile; if ($LASTEXITCODE) { throw 'pnpm install failed' }
+pnpm -C mobile install --frozen-lockfile; if ($LASTEXITCODE) { throw 'mobile install failed' }
+
+# Version: next patch after the newest upstream release tag, marked as a fork build (sorts above it).
+$latest = git tag --list 'v*' | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } |
+  Sort-Object { [version]($_.TrimStart('v')) } | Select-Object -Last 1
+$v = [version]($latest.TrimStart('v'))
+$env:ORCA_LOCAL_BUILD_VERSION = "$($v.Major).$($v.Minor).$($v.Build + 1)-fork.$(Get-Date -Format 'yyyyMMddHHmm')"
+Write-Host "Building Orca $env:ORCA_LOCAL_BUILD_VERSION"
+pnpm build:win; if ($LASTEXITCODE) { throw 'build:win failed' }
+
+if ($NoInstall) { Write-Host 'Built. Installer is under dist\.'; exit 0 }
+
+while (Get-Process -Name 'Orca' -ErrorAction SilentlyContinue) {
+  Read-Host 'Close Orca (all windows), then press Enter'
+}
+$profileDir = Join-Path $env:APPDATA 'orca'
+$backup = Join-Path $env:APPDATA ("orca-backups\" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+robocopy $profileDir $backup /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "Profile backup failed (robocopy $LASTEXITCODE)" }
+Write-Host "Profile backed up to $backup"
+
+$installer = Get-ChildItem -Recurse -Filter 'orca-windows-setup.exe' (Join-Path $repo 'dist') | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $installer) { throw 'Installer not found under dist\' }
+Start-Process -FilePath $installer.FullName -Wait
+Write-Host "Installed Orca $env:ORCA_LOCAL_BUILD_VERSION. Push your fork with: git push origin main"

@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -92,6 +92,16 @@ describe('removeRepoWorkspaceFolder', () => {
     await removeRepoWorkspaceFolder(folder)
     expect(existsSync(folder)).toBe(false)
     expect(existsSync(join(outside, 'keep.txt'))).toBe(true)
+  })
+
+  it('waits for a process that still has the folder as its working directory', async () => {
+    const folder = join(root, 'g-ws-busy')
+    mkdirSync(folder)
+    // On Windows a live process whose cwd is the folder makes rmdir fail with EBUSY.
+    const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 600)'], { cwd: folder })
+    await new Promise((resolve) => child.once('spawn', resolve))
+    await removeRepoWorkspaceFolder(folder)
+    expect(existsSync(folder)).toBe(false)
   })
 })
 

@@ -205,7 +205,9 @@ async function removeFolderWorkspace(
     {
       folderWorkspaceId: folderId,
       requireUniqueId: true,
-      ...(runHooks ? { runHooks, allowFailedArchiveHook } : {})
+      ...(runHooks ? { runHooks, allowFailedArchiveHook } : {}),
+      // A multi-repo workspace discards its checkouts' unmerged work only on an explicit --force.
+      ...(flags.get('force') === true ? { force: true } : {})
     },
     { timeoutMs: worktreeRemovalReplyTimeoutMs(runHooks) }
   )

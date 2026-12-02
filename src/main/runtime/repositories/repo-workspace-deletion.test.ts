@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   assertRepoWorkspaceRemovable,
+  discardWorkspaceBranch,
   findUnsavedWork,
   removeRepoWorkspaceFolder,
   unlinkDirectoryLinksIn,
@@ -76,8 +77,52 @@ describe('repo workspace removal preflight', () => {
     )
   })
 
-  it('refuses a checkout without a recorded base', async () => {
-    expect(await findUnsavedWork({ ...checkout, base: '' })).toEqual(['no recorded base for ws/a'])
+  it("measures a checkout without a recorded base against its project's default branch", async () => {
+    const unrecorded = { ...checkout, base: '' }
+    expect(await findUnsavedWork(unrecorded)).toEqual([])
+    git(
+      checkout.path,
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@t',
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      'work'
+    )
+    expect(await findUnsavedWork(unrecorded)).toEqual(['1 commit not in main'])
+    git(checkout.repoPath, 'merge', '-q', '--ff-only', 'ws/a')
+    expect(await findUnsavedWork(unrecorded)).toEqual([])
+  })
+
+  it('refuses a checkout with no recorded base and no default branch', async () => {
+    git(checkout.repoPath, 'branch', '-q', '-m', 'main', 'trunk')
+    expect(await findUnsavedWork({ ...checkout, base: '' })).toEqual(['no base branch for ws/a'])
+  })
+})
+
+describe('discardWorkspaceBranch', () => {
+  it('deletes the workspace branch even with commits not in its base', async () => {
+    git(
+      checkout.path,
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@t',
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      'work'
+    )
+    git(checkout.repoPath, 'worktree', 'remove', '--force', checkout.path)
+    await discardWorkspaceBranch(checkout)
+    await discardWorkspaceBranch(checkout)
+    expect(
+      execFileSync('git', ['branch', '--list', 'ws/a'], { cwd: checkout.repoPath }).toString()
+    ).toBe('')
   })
 })
 

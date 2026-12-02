@@ -6,7 +6,8 @@ import type { RepoWorkspaceCheckout } from './repo-workspace-deletion'
 const deletion = vi.hoisted(() => ({
   listRepoWorkspaceCheckouts: vi.fn(),
   findUnsavedWork: vi.fn(),
-  unlinkDirectoryLinksIn: vi.fn(async () => undefined)
+  unlinkDirectoryLinksIn: vi.fn(async () => undefined),
+  discardWorkspaceBranch: vi.fn(async () => undefined)
 }))
 const archiveGate = vi.hoisted(() => vi.fn(async () => undefined))
 
@@ -83,8 +84,10 @@ describe('removeRepoFromRepoWorkspace', () => {
     expect(removeManagedWorktree).toHaveBeenCalledTimes(1)
     expect(removeManagedWorktree).toHaveBeenCalledWith(`id:${web.worktreeId}`, {
       deleteBranch: true,
+      force: false,
       waitForBackgroundRemoval: true
     })
+    expect(deletion.discardWorkspaceBranch).not.toHaveBeenCalled()
     expect(deps.notifyReposChanged).toHaveBeenCalled()
   })
 
@@ -93,11 +96,26 @@ describe('removeRepoFromRepoWorkspace', () => {
     const { deps, removeManagedWorktree } = createDeps()
 
     await expect(removeRepoFromRepoWorkspace(deps, 'fw-1', 'repo-web', {})).rejects.toThrow(
-      'Nothing was removed. Commit and merge into the base branch first, or remove the work by hand. web: uncommitted changes.'
+      'Nothing was removed: this project holds work that is not in its base branch. Merge it first, or force the removal to discard it. web: uncommitted changes.'
     )
     expect(archiveGate).not.toHaveBeenCalled()
     expect(deletion.unlinkDirectoryLinksIn).not.toHaveBeenCalled()
     expect(removeManagedWorktree).not.toHaveBeenCalled()
+  })
+
+  it('with force, discards the unsaved work instead of refusing', async () => {
+    deletion.findUnsavedWork.mockResolvedValue(['uncommitted changes'])
+    const { deps, removeManagedWorktree } = createDeps()
+
+    await removeRepoFromRepoWorkspace(deps, 'fw-1', 'repo-web', { force: true })
+
+    expect(deletion.findUnsavedWork).not.toHaveBeenCalled()
+    expect(removeManagedWorktree).toHaveBeenCalledWith(`id:${web.worktreeId}`, {
+      deleteBranch: true,
+      force: true,
+      waitForBackgroundRemoval: true
+    })
+    expect(deletion.discardWorkspaceBranch).toHaveBeenCalledWith(web)
   })
 
   it('refuses a project with no worktree in the workspace', async () => {

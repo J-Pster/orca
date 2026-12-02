@@ -21,20 +21,26 @@ import type { RepoWorkspaceCheckout } from './repo-workspace-deletion'
  */
 async function removeRepoWorkspaceCheckouts(
   deps: RuntimeProjectGroupDependencies,
-  checkouts: readonly RepoWorkspaceCheckout[]
+  checkouts: readonly RepoWorkspaceCheckout[],
+  force: boolean
 ): Promise<void> {
   if (!deps.managedWorktrees) {
     throw new Error('runtime_unavailable')
   }
-  const { unlinkDirectoryLinksIn } = await import('./repo-workspace-deletion')
+  const { unlinkDirectoryLinksIn, discardWorkspaceBranch } =
+    await import('./repo-workspace-deletion')
   const kept: string[] = []
   for (const checkout of checkouts) {
     try {
       await unlinkDirectoryLinksIn(checkout.path)
       await deps.managedWorktrees.removeManagedWorktree(`id:${checkout.worktreeId}`, {
         deleteBranch: true,
+        force,
         waitForBackgroundRemoval: true
       })
+      if (force) {
+        await discardWorkspaceBranch(checkout)
+      }
     } catch (error) {
       kept.push(`${checkout.repo} (${error instanceof Error ? error.message : String(error)})`)
     }
@@ -53,6 +59,8 @@ export type FolderWorkspaceDeleteOptions = FolderWorkspaceMutationOptions & {
   discardUnsavedDrafts?: boolean
   /** Internal-only: bot and bot-group teardown may remove their own home folder workspace. */
   allowBotHome?: boolean
+  /** Multi-repo workspace: discard uncommitted work and unmerged commits in its checkouts. */
+  force?: boolean
 }
 
 function hasUnsavedDraft(
@@ -117,13 +125,15 @@ export async function deleteFolderWorkspaceRow(
   }
   refuseUnsavedDrafts()
   // A multi-repo workspace owns the worktrees in its folder: refuse before anything runs when any
-  // holds work that is not in its base branch yet.
+  // holds work that is not in its base branch yet, unless the caller chose to discard it.
   const repoWorkspace = workspace?.repoWorkspace ? workspace : undefined
   let checkouts: RepoWorkspaceCheckout[] = []
   if (repoWorkspace) {
     const deletion = await import('./repo-workspace-deletion')
     checkouts = await deletion.listRepoWorkspaceCheckouts(store, repoWorkspace)
-    await deletion.assertRepoWorkspaceRemovable(repoWorkspace.folderPath, checkouts)
+    if (!options.force) {
+      await deletion.assertRepoWorkspaceRemovable(repoWorkspace.folderPath, checkouts)
+    }
   }
   let gate:
     | Awaited<ReturnType<RuntimeProjectGroupDependencies['acquireFileWatcherRemoval']>>
@@ -170,7 +180,7 @@ export async function deleteFolderWorkspaceRow(
           await deps.teardownFolderWorkspacePtys(worktreeId, connectionId)
         }
         refuseUnsavedDrafts()
-        await removeRepoWorkspaceCheckouts(deps, checkouts)
+        await removeRepoWorkspaceCheckouts(deps, checkouts, options.force === true)
       }
       if (connectionId !== undefined) {
         gate = await deps.acquireFileWatcherRemoval(workspace.folderPath, connectionId ?? undefined)

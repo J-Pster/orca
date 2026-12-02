@@ -7,6 +7,7 @@ import { getRepoExecutionHostId } from '../../../../../shared/execution-host/exe
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
+import { isRepoWorkspaceWorkRefusal } from '../../../../../shared/project/groups/repo-workspace-removal-refusal'
 
 const pendingRemovals = new Set<string>()
 const pendingListeners = new Set<() => void>()
@@ -45,11 +46,13 @@ export function isRepoWorkspaceRemovalPending(
 /**
  * Takes one project out of a multi-repo workspace. The group's archive script runs first (once its
  * trust is confirmed) so it can release what it set up for that checkout; the host refuses, and
- * removes nothing, while the checkout holds work that is not in its base branch.
+ * removes nothing, while the checkout holds work that is not in its base branch. That refusal offers
+ * Force Remove, the user's explicit choice to discard the work.
  */
 export async function removeRepoFromRepoWorkspace(
   folderWorkspace: FolderWorkspace,
-  repo: Repo
+  repo: Repo,
+  options: { force?: boolean } = {}
 ): Promise<void> {
   const key = pendingKey(folderWorkspace, repo)
   if (pendingRemovals.has(key)) {
@@ -72,7 +75,8 @@ export async function removeRepoFromRepoWorkspace(
     await window.api.folderWorkspaces.removeRepo({
       folderWorkspaceId: folderWorkspace.id,
       repoId: repo.id,
-      runHooks
+      runHooks,
+      ...(options.force ? { force: true } : {})
     })
     toast.success(
       translate(
@@ -82,8 +86,23 @@ export async function removeRepoFromRepoWorkspace(
       )
     )
   } catch (error) {
+    const detail = readIpcErrorDetail(error)
+    if (detail && isRepoWorkspaceWorkRefusal(detail)) {
+      toast.error(detail, {
+        // A destructive choice must not expire before the user reads what it discards.
+        duration: Infinity,
+        action: {
+          label: translate(
+            'auto.components.rightSidebar.FolderRepoRemoveRows.forceRemove',
+            'Force Remove'
+          ),
+          onClick: () => void removeRepoFromRepoWorkspace(folderWorkspace, repo, { force: true })
+        }
+      })
+      return
+    }
     toast.error(
-      readIpcErrorDetail(error) ??
+      detail ??
         translate(
           'auto.components.rightSidebar.FolderRepoRemoveRows.removeFailed',
           'Could not remove {{repo}} from this workspace.',

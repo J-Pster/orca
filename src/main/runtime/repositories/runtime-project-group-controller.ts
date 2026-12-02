@@ -247,7 +247,7 @@ export class RuntimeProjectGroupController {
   async removeRepoFromFolderWorkspace(
     folderWorkspaceId: string,
     repoId: string,
-    options: { runHooks?: boolean; allowFailedArchiveHook?: boolean } = {}
+    options: { runHooks?: boolean; allowFailedArchiveHook?: boolean; force?: boolean } = {}
   ): ReturnType<typeof removeRepoFromRepoWorkspace> {
     const { removeRepoFromRepoWorkspace: remove } = await import('./repo-workspace-operations')
     return remove(this.deps, folderWorkspaceId, repoId, options)

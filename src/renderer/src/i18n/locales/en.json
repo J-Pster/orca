@@ -20588,7 +20588,8 @@
         "FolderRepoRemoveRows": {
           "remove": "Remove from workspace",
           "removed": "Removed {{repo}} from {{name}}",
-          "removeFailed": "Could not remove {{repo}} from this workspace."
+          "removeFailed": "Could not remove {{repo}} from this workspace.",
+          "forceRemove": "Force Remove"
         }
       },
       "link": {

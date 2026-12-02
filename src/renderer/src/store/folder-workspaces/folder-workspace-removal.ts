@@ -20,6 +20,7 @@ import {
   isArchiveHookRemovalError
 } from '../../../../shared/worktree/removal/archive-hook-removal-gate'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
+import { isRepoWorkspaceWorkRefusal } from '../../../../shared/project/groups/repo-workspace-removal-refusal'
 import { resolveFolderSetupSupported } from '@/lib/workspace/creation/setup/folder-setup-support'
 import { ensureHooksConfirmed } from '@/runtime/repo-hooks/ensure-hooks-confirmed'
 import {
@@ -133,8 +134,11 @@ export function createFolderWorkspaceDeleteAction(
                 getFolderWorkspaceHostId(workspace, state.projectGroups) === ownerHostId
             )?.name ?? folderWorkspaceId
         })
+      } else if (!options?.remove && isRepoWorkspaceWorkRefusal(error)) {
+        // Names each checkout and what it holds; Force Delete is the user's explicit choice to discard it.
+        const { showRepoWorkspaceForceDeleteToast } = await import('./repo-workspace-force-delete')
+        void showRepoWorkspaceForceDeleteToast(get, folderWorkspaceId, ownerHostId, error)
       } else if (!options?.remove) {
-        // A multi-repo workspace refusal names each checkout and why; nothing changed on disk.
         toast.error(error)
       }
       return false
@@ -170,6 +174,7 @@ async function deleteFolderWorkspaceOnOwner(
   markDeleting()
   const request = {
     folderWorkspaceId,
+    ...(options?.force ? { force: true } : {}),
     ...(supported
       ? {
           runHooks: Boolean(runHooks),

@@ -25,11 +25,18 @@ export const WORKTREE_REPO_MEMBERSHIP_COMMAND_SPECS: CommandSpec[] = [
     destructive: true,
     summary: 'Remove one project from a multi-repo workspace',
     usage:
-      'orca worktree remove-repo --worktree <selector> --repo <selector> [--run-hooks] [--allow-failed-archive-hook] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'worktree', 'repo', 'run-hooks', 'allow-failed-archive-hook'],
+      'orca worktree remove-repo --worktree <selector> --repo <selector> [--force] [--run-hooks] [--allow-failed-archive-hook] [--json]',
+    allowedFlags: [
+      ...GLOBAL_FLAGS,
+      'worktree',
+      'repo',
+      'force',
+      'run-hooks',
+      'allow-failed-archive-hook'
+    ],
     notes: [
       WORKSPACE_SELECTOR_NOTE,
-      "Refuses, and removes nothing, while the project's checkout has uncommitted changes or commits that are not in its base branch.",
+      "Refuses, and removes nothing, while the project's checkout has uncommitted changes or commits that are not in its base branch (its recorded base, or the project's default branch when none is recorded). --force removes it anyway and discards that work: pass it only when the user asked to discard it.",
       "Removes the project's worktree and its workspace branch; the other projects and the workspace folder stay.",
       "--run-hooks first runs the group's archive script for the removed project (ORCA_WORKSPACE_REMOVED_REPO names it). A failing archive script stops the removal unless --allow-failed-archive-hook is also passed."
     ],

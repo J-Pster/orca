@@ -128,7 +128,9 @@ export const FolderWorkspaceDelete = lazyZodSchema(() =>
   FolderWorkspaceSelector.extend({
     requireUniqueId: RequireUniqueId,
     runHooks: z.boolean().optional(),
-    allowFailedArchiveHook: z.boolean().optional()
+    allowFailedArchiveHook: z.boolean().optional(),
+    // Multi-repo workspace: discard uncommitted work and unmerged commits in its checkouts.
+    force: z.boolean().optional()
   })
 )
 
@@ -163,6 +165,8 @@ export const FolderWorkspaceRemoveRepo = lazyZodSchema(() =>
     folderWorkspaceId: requiredString('Missing folder workspace id'),
     repoId: requiredString('Missing project id'),
     runHooks: z.boolean().optional(),
-    allowFailedArchiveHook: z.boolean().optional()
+    allowFailedArchiveHook: z.boolean().optional(),
+    // Discard uncommitted work and unmerged commits in that project's checkout.
+    force: z.boolean().optional()
   })
 )

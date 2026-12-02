@@ -23,10 +23,14 @@ if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
 }
 
 if (-not $SkipPull) {
+  # Daily builds come from pster-main (see fork\README.md); feature branches never pull here.
+  if ((git branch --show-current) -ne 'pster-main') { throw 'Check out pster-main first: daily builds come from it.' }
   if ((git status --porcelain) -ne $null) { throw 'The checkout has uncommitted changes. Commit or stash them first.' }
   if ((git rev-parse --is-shallow-repository) -eq 'true') { git fetch --unshallow upstream; if ($LASTEXITCODE) { throw 'unshallow failed' } }
   git fetch upstream main --tags; if ($LASTEXITCODE) { throw 'fetch upstream failed' }
-  # Merge, not rebase: the fork's main stays fast-forward on origin, so a plain push works.
+  # Local main mirrors upstream/main: the base of every PR branch.
+  git branch -f main upstream/main; if ($LASTEXITCODE) { throw 'Could not move main to upstream/main' }
+  # Merge, not rebase: pster-main stays fast-forward on origin, so a plain push works.
   git merge --no-edit upstream/main; if ($LASTEXITCODE) { throw 'Merge conflict: resolve it, commit, then run again with -SkipPull.' }
 }
 

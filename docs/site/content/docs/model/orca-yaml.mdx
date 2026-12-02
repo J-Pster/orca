@@ -97,6 +97,8 @@ The setup runner receives:
 | `ORCA_WORKSPACE_NAME`                     | Worktree directory basename, rather than a renamed display title. |
 | `CONDUCTOR_ROOT_PATH`, `GHOSTX_ROOT_PATH` | Compatibility aliases for `ORCA_ROOT_PATH`.                       |
 
+In a [multi-repo workspace](/docs/model/multi-repo-workspaces), the project group's scripts also receive `ORCA_WORKSPACE_DIR`, `ORCA_WORKSPACE_REPOS`, `ORCA_WORKSPACE_ADDED_REPO` and `ORCA_WORKSPACE_REMOVED_REPO`.
+
 Paths and shell syntax differ by platform. Use `$ORCA_WORKTREE_PATH` in Bash and `%ORCA_WORKTREE_PATH%` in `.cmd` scripts. `wait-for-setup` waits for successful setup before agent startup; either the YAML or local wait setting enables it. This controls startup order, not whether setup runs.
 
 Archive hooks run before local removal; the CLI requires `--run-hooks` to enable them. A failed archive hook blocks removal unless the caller explicitly accepts that failure.

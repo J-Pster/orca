@@ -3,6 +3,7 @@
   "defaultOpen": true,
   "pages": [
     "worktrees",
+    "multi-repo-workspaces",
     "orca-yaml",
     "tabs-panes-splits",
     "agents-sessions",

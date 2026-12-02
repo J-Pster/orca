@@ -1,0 +1,92 @@
+---
+title: Multi-repo workspaces
+description: One folder per task with a worktree of each picked project on one branch, plus project-specific setup through the group's orca.yaml.
+---
+
+A **multi-repo workspace** is a folder workspace of a [project group](/docs/model/worktrees#multi-repo-project-groups--folder-workspaces) that gets its own folder holding a Git worktree of each project you pick, all on one branch. Use it when one task changes several repositories at once, for example a backend, a frontend and a mobile app.
+
+The work splits in two:
+
+- **Orca** creates and removes the folder, the worktrees and the branches. This works the same for every group.
+- **Your project** does everything else that a workspace needs (ports, databases, containers, `.env` files, symlinks) in the group's own `orca.yaml` scripts. Orca runs them at the right moments and tells them which workspace and projects they are for.
+
+A group without an `orca.yaml` still gets working multi-repo workspaces: just the worktrees.
+
+## Turn it on
+
+Open **Settings** for the project group and find **Multi-repo workspaces**:
+
+| Setting                                    | Meaning                                                                                                                                                                                         |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create multi-repo workspaces in this group | Turns the feature on for the group.                                                                                                                                                             |
+| Folder                                     | Where each workspace's folder goes. `{parent}` is the group folder, `{group}` its folder name, `{name}` the workspace name. Default: `{parent}/../{group}-ws-{name}`, next to the group folder. |
+| Branch prefix                              | Put before the workspace name to form the branch of every project. Default: `ws/`.                                                                                                              |
+| Picked by default                          | Projects already ticked in the create composer.                                                                                                                                                 |
+
+The folder and branch keep the workspace name as typed, made safe for paths and Git (spaces become `-`). Orca does not shorten it, so a script that needs a short or lowercase name (a database or container name, for example) should derive one itself.
+
+## Create, add, remove, delete
+
+- **Create:** click **+** on the group, tick the projects under **Projects**, name the workspace. With no project ticked you get a plain folder workspace in the group folder instead.
+- **Add a project:** in the workspace's **Workspaces** panel, click **Create worktree** next to a project, or run `orca worktree add-repo --worktree current --repo <project> --run-hooks` from a terminal inside the workspace.
+- **Remove a project:** click **Remove from workspace** next to it, or run `orca worktree remove-repo --worktree current --repo <project> --run-hooks`. Orca refuses, and removes nothing, while that checkout has uncommitted changes or commits that are not in its base branch. Otherwise it removes the project's worktree and its workspace branch; the other projects stay.
+- **Delete the workspace:** delete it like any workspace. The same refusal applies to every checkout; otherwise Orca removes all the worktrees, their branches and the folder.
+
+## Project-specific setup: the group's orca.yaml
+
+Put an [`orca.yaml`](/docs/model/orca-yaml) in the **group folder** (the folder that holds the repositories). Its `scripts.setup` and `scripts.archive` are the group's hooks, shown in the group's Settings under **Setup script** and **Archive script**. In a multi-repo workspace they run:
+
+| Script    | Runs                                                                                                   | Working directory |
+| --------- | ------------------------------------------------------------------------------------------------------ | ----------------- |
+| `setup`   | After the workspace is created, and again after a project is added (with `ORCA_WORKSPACE_ADDED_REPO`). | Workspace folder  |
+| `archive` | Before the workspace is deleted, and before a project is removed (with `ORCA_WORKSPACE_REMOVED_REPO`). | Workspace folder  |
+
+A failing archive script stops the removal, so a script can refuse while its services are still running. Orca asks you to trust the group's scripts the first time they run, like any hook. The CLI runs them only with `--run-hooks`: without it, `add-repo` and `remove-repo` change the worktrees and skip both scripts.
+
+Besides the [usual hook variables](/docs/model/orca-yaml#setup-archive-and-command-selection) (`ORCA_ROOT_PATH` is the group folder, `ORCA_WORKTREE_PATH` the workspace folder, `ORCA_WORKSPACE_NAME` the workspace name), the scripts receive:
+
+| Variable                      | Value                                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ORCA_WORKSPACE_DIR`          | The workspace folder. Set only for multi-repo workspaces, so a script can tell them apart from plain folder workspaces of the group.             |
+| `ORCA_WORKSPACE_REPOS`        | JSON list of the workspace's projects: `[{"repo": "<project name>", "path": "<worktree path>", "branch": "<branch>", "base": "<base branch>"}]`. |
+| `ORCA_WORKSPACE_ADDED_REPO`   | Setup only: the project that was just added. Unset when the workspace was just created.                                                          |
+| `ORCA_WORKSPACE_REMOVED_REPO` | Archive only: the project about to be removed. Unset when the whole workspace is deleted.                                                        |
+
+Write `setup` so it can run again safely: it runs once per added project too, with every project listed in `ORCA_WORKSPACE_REPOS`.
+
+### Example
+
+A group of Node projects that installs dependencies in each checkout and keeps one Docker Compose stack per workspace (Windows `.cmd` syntax; use `$VAR` in Bash):
+
+```yaml
+scripts:
+  setup: |
+    node "%ORCA_ROOT_PATH%\scripts\workspace.mjs" setup
+  archive: |
+    node "%ORCA_ROOT_PATH%\scripts\workspace.mjs" archive
+```
+
+```js
+// scripts/workspace.mjs, in the group folder
+import { execSync } from 'node:child_process'
+import { basename } from 'node:path'
+
+const dir = process.env.ORCA_WORKSPACE_DIR
+if (!dir) process.exit(0) // a plain folder workspace of the group: nothing to do
+const repos = JSON.parse(process.env.ORCA_WORKSPACE_REPOS)
+// Compose project names must be short and lowercase; derive one from the folder.
+const stack = basename(dir)
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .slice(0, 40)
+
+if (process.argv[2] === 'setup') {
+  const added = process.env.ORCA_WORKSPACE_ADDED_REPO
+  for (const repo of repos.filter((r) => !added || r.repo === added)) {
+    execSync('npm ci', { cwd: repo.path, stdio: 'inherit' })
+  }
+  execSync(`docker compose -p ${stack} up -d`, { stdio: 'inherit' })
+} else if (!process.env.ORCA_WORKSPACE_REMOVED_REPO) {
+  execSync(`docker compose -p ${stack} down -v`, { stdio: 'inherit' })
+}
+```

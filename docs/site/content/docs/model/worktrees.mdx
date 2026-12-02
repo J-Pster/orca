@@ -132,6 +132,8 @@ When you import a parent folder that contains several Git repos, Orca can group 
 
 To create one, hover the project group's header row in the sidebar and click the **+** action (tooltip: "Create workspace for _group_"). The composer dialog ("Create Folder Workspace") asks you to pick the source project for the workspace's task source, name the workspace, and optionally attach a linked issue or PR. Submit, and the folder workspace appears under the project group alongside the regular repo-scoped worktrees.
 
+A project group can also make **multi-repo workspaces**: each one gets its own folder with a worktree of each picked project, all on one branch, and the group's `orca.yaml` scripts can set up the rest. See [Multi-repo workspaces](/docs/model/multi-repo-workspaces).
+
 When deleting a project group, Orca also offers a checkbox to remove the group's contained projects (the underlying repo registrations) in the same action — so cleanup of a no-longer-used cluster is one confirmation, not several.
 
 ## Using plain git

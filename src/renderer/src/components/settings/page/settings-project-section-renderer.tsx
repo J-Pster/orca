@@ -1,4 +1,5 @@
 import { ProjectGroupHooksSection } from '../repository/hooks/ProjectGroupHooksSection'
+import { ProjectGroupRepoWorkspacesSection } from '../repository/hooks/ProjectGroupRepoWorkspacesSection'
 import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import {
   getRepoExecutionHostId,
@@ -40,7 +41,10 @@ export function renderProjectSettingsSections(
             searchEntries={navigation.getSectionSearchEntries(id)}
           >
             {view.isSectionMounted(id) ? (
-              <ProjectGroupHooksSection key={owner.id} group={group} />
+              <>
+                <ProjectGroupHooksSection key={owner.id} group={group} />
+                <ProjectGroupRepoWorkspacesSection group={group} />
+              </>
             ) : null}
           </SettingsSection>
         )

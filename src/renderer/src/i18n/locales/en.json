@@ -2480,6 +2480,14 @@
         "configureServerUrlPrompt": "and enter your Gitea server URL below (or set",
         "configureServerUrlPromptSuffix": ") for private repositories."
       }
+    },
+    "groupRepoWorkspaces": {
+      "title": "Multi-repo workspaces",
+      "description": "A new workspace gets its own folder with a worktree of each picked project, all on one branch. Deleting it removes the worktrees, branches and folder, and refuses while any checkout has work not in its base branch.",
+      "enable": "Create multi-repo workspaces in this group",
+      "folderTemplate": "Folder ({parent}: group folder, {group}: its name, {name}: workspace name)",
+      "branchPrefix": "Branch prefix",
+      "defaultRepos": "Picked by default"
     }
   },
   "menu": {
@@ -32111,6 +32119,13 @@
     "progressNote": {
       "earlierSuffix": "(earlier note)",
       "fromSuffix": "(note from {{clock}})"
+    }
+  },
+  "newWorkspaceComposer": {
+    "repoWorkspace": {
+      "label": "Projects",
+      "hintSelected": "Each picked project gets a worktree on one shared branch, inside a new folder for this workspace.",
+      "hintNone": "No project picked: this creates a plain folder workspace in the group folder."
     }
   }
 }

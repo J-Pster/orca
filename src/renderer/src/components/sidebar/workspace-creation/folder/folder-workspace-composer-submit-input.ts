@@ -20,6 +20,8 @@ export type SubmitFolderWorkspaceCreateParams = {
   >
   isCancelled?: () => boolean
   projectGroup: ProjectGroup
+  /** The group's projects that get a worktree in the workspace's own folder. */
+  repoIds?: string[]
   name: string
   lastAutoName: string
   linkedWorkItem: LinkedWorkItemSummary | null

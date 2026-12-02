@@ -5,7 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { getAttachedWorktreesForFolderWorkspace } from './folder-workspace-attached-worktrees'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { selectSidebarChildrenByParentIdentity } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
-import { FolderWorkspaceEmptyState } from './folder-workspace-empty-state'
+import { FolderRepoCreateRows, FolderWorkspaceEmptyState } from './folder-workspace-empty-state'
 
 export default function FolderWorkspaceWorktreesPanel(): React.JSX.Element {
   const t = useTranslate()
@@ -25,6 +25,8 @@ export default function FolderWorkspaceWorktreesPanel(): React.JSX.Element {
       folderWorkspaces,
       childrenByParentIdentity
     })
+  // A multi-repo workspace offers only the projects it does not hold yet.
+  const memberRepoIds = new Set(childWorktrees.map((worktree) => worktree.repoId))
 
   if (!folderWorkspace) {
     return (
@@ -71,6 +73,13 @@ export default function FolderWorkspaceWorktreesPanel(): React.JSX.Element {
               affiliateListMode
             />
           </div>
+          {folderWorkspace.repoWorkspace ? (
+            <FolderRepoCreateRows
+              folderWorkspace={folderWorkspace}
+              excludeRepoIds={memberRepoIds}
+              className="mt-3 max-w-none"
+            />
+          ) : null}
         </div>
       )}
     </div>

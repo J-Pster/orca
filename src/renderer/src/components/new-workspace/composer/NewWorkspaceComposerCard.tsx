@@ -41,6 +41,7 @@ import { getSshStatusLabel } from './new-workspace-composer-ssh-status'
 import { useNewWorkspaceComposerFileDrop } from './use-new-workspace-composer-file-drop'
 import { useComposerFileDragOver } from './use-composer-file-drag-over'
 import { buildDefaultAgentSettingsUpdate } from '../../../../../shared/agent-launch/choices/default-agent-settings'
+import { NewWorkspaceComposerRepoWorkspaceSection } from './NewWorkspaceComposerRepoWorkspaceSection'
 
 // Lazy-load the project-location browser outside boot; warming shares this module entry with the click.
 const loadSetProjectLocationDialog = (): Promise<typeof SetProjectLocationDialogModule> =>
@@ -339,6 +340,13 @@ export default function NewWorkspaceComposerCard(
           connectButtonLabel={connectButtonLabel}
           selectedProjectName={selectedProjectName}
         />
+        {props.repoWorkspaceGroup ? (
+          <NewWorkspaceComposerRepoWorkspaceSection
+            group={props.repoWorkspaceGroup}
+            repos={props.repoWorkspaceRepos ?? []}
+            disabled={sparseEditing || props.creating}
+          />
+        ) : null}
         <NewWorkspaceComposerNameSection {...props} onNamePlainEnter={handleNamePlainEnter} />
         <NewWorkspaceComposerAgentSection
           {...props}

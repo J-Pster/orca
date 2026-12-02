@@ -59,6 +59,8 @@ export type ComposerCardSourceProps = Pick<
 >
 
 export type ComposerCardActionProps = {
+  repoWorkspaceGroup?: ComposerModel['selectedProjectGroup']
+  repoWorkspaceRepos?: ComposerModel['folderSourceRepos']
   agentRows?: ComposerAgentRows | null
   selectedRepo?: ComposerModel['selectedRepo'] | null
   onRepoChange: ComposerModel['handleRepoChange']

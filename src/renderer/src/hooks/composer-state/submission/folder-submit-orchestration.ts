@@ -49,6 +49,10 @@ import {
   getWorkspaceCreateErrorToastMessage
 } from '@/lib/workspace/creation/workspace-create-error-format'
 import { toast } from 'sonner'
+import {
+  readRepoWorkspaceSelection,
+  resetRepoWorkspaceSelection
+} from '@/components/new-workspace/composer/repo-workspace-selection'
 
 export function useFolderSubmitOrchestration(input: FolderSubmitOrchestrationInput) {
   const {
@@ -157,8 +161,10 @@ export function useFolderSubmitOrchestration(input: FolderSubmitOrchestrationInp
         if (isSubmissionCancelled()) {
           return
         }
+        const repoIds = readRepoWorkspaceSelection(selectedProjectGroup, folderSourceRepos)
         const folderWorkspaceCreated = await submitFolderWorkspaceCreate({
           projectGroup: selectedProjectGroup,
+          repoIds,
           setupSupported,
           setupApproval,
           isCancelled: isSubmissionCancelled,
@@ -191,6 +197,9 @@ export function useFolderSubmitOrchestration(input: FolderSubmitOrchestrationInp
             }
           }
         })
+        if (folderWorkspaceCreated) {
+          resetRepoWorkspaceSelection(selectedProjectGroup.id)
+        }
         if (!folderWorkspaceCreated) {
           setCreateError({
             title: translate(
@@ -224,7 +233,7 @@ export function useFolderSubmitOrchestration(input: FolderSubmitOrchestrationInp
       folderCreateDisabled,
       folderTargetIsRemote,
       folderTargetRuntimeEnvironmentId,
-      folderSourceRepos.length,
+      folderSourceRepos,
       isSubmissionCancelled,
       linkedWorkItem,
       name,

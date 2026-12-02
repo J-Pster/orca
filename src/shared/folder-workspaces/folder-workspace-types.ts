@@ -17,6 +17,9 @@ export type FolderWorkspace = {
   projectGroupId: string
   name: string
   folderPath: string
+  /** Orca created folderPath as a multi-repo workspace: one worktree per project inside it, all on
+   * `branch`. Deleting the workspace removes those worktrees and the folder. */
+  repoWorkspace?: { branch: string }
   /** SSH target ID for folder workspaces whose folder path lives remotely. */
   connectionId?: string | null
   /** Renderer-owned host stamp for host-qualified folder catalogs. */

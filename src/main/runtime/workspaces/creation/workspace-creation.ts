@@ -154,6 +154,8 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
         throw error
       }
     )
+    const { placeInRepoWorkspace } = await import('./repo-workspace-placement')
+    const placedArgs = await placeInRepoWorkspace(args, repo, lineageResolution, store)
     if (createRoute.kind === 'runtime') {
       throw new ExecutionHostNotDispatchableError(createRoute.hostId)
     }
@@ -175,7 +177,7 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
       import('../startup/runtime-local-worktree-terminal-startup')
     ])
     const localCreate = await createRuntimeLocalManagedWorktree({
-      request: args,
+      request: placedArgs,
       repo,
       store: this.requireStore(),
       createdWithAgent: effectiveCreatedWithAgent,
@@ -200,7 +202,7 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
     const { lineage, workspaceLineage } = metadataResult
 
     const preparedSetup = await prepareRuntimeLocalWorktreeSetup({
-      request: args,
+      request: placedArgs,
       repo,
       worktreePath,
       settings: createSettings,
@@ -229,7 +231,7 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
       startupTerminalPaneKey,
       startupTerminalPtyId
     } = await startRuntimeLocalWorktreeTerminals({
-      request: args,
+      request: placedArgs,
       repo,
       worktree,
       setup,

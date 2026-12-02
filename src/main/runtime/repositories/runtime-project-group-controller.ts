@@ -45,6 +45,7 @@ import {
   isLocalWslMoveRow,
   shouldDropWslMoveProjectUpdate
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import type { addRepoToRepoWorkspace } from './repo-workspace-operations'
 
 export class RuntimeProjectGroupController {
   constructor(private readonly deps: RuntimeProjectGroupDependencies) {}
@@ -178,6 +179,10 @@ export class RuntimeProjectGroupController {
     const createFolder = store.createFolderWorkspace.bind(store)
     const projectGroups = store.getProjectGroups?.() ?? []
     const group = projectGroups.find((entry) => entry.id === input.projectGroupId)
+    if (group && input.repoIds && input.repoIds.length > 0) {
+      const { createRepoWorkspace } = await import('./repo-workspace-operations')
+      return createRepoWorkspace(this.deps, input, group, store)
+    }
     const folderPath =
       typeof input.folderPath === 'string' && input.folderPath.trim().length > 0
         ? input.folderPath
@@ -224,6 +229,16 @@ export class RuntimeProjectGroupController {
         warning: 'Setup or the agent could not start. Open the workspace and try again.'
       }
     }
+  }
+
+  /** Adds one more project to a multi-repo workspace, then runs the group's setup again for it. */
+  async addRepoToFolderWorkspace(
+    folderWorkspaceId: string,
+    repoId: string,
+    options: { runSetup?: boolean } = {}
+  ): ReturnType<typeof addRepoToRepoWorkspace> {
+    const { addRepoToRepoWorkspace: add } = await import('./repo-workspace-operations')
+    return add(this.deps, folderWorkspaceId, repoId, options)
   }
 
   async getFolderPathStatus(

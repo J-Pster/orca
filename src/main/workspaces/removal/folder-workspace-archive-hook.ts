@@ -17,6 +17,9 @@ export async function gateFolderWorkspaceRemovalOnArchiveHook(args: {
   worktreeId: string
   displayName: string
   workspacePath?: string
+  /** A multi-repo workspace's archive runs in its own folder with its projects in the env. */
+  cwd?: string
+  extraEnv?: Record<string, string>
   runArchive: boolean
   allowFailure: boolean
   runtimeTarget: () => HookRuntimeTarget | undefined
@@ -29,11 +32,13 @@ export async function gateFolderWorkspaceRemovalOnArchiveHook(args: {
   if (!hooks?.scripts.archive) {
     return undefined
   }
-  const result = await runHook('archive', repo.path, repo, repo.path, args.runtimeTarget(), {
+  const cwd = args.cwd ?? repo.path
+  const result = await runHook('archive', cwd, repo, repo.path, args.runtimeTarget(), {
     identity: {
       worktreeId: args.worktreeId,
       displayName: args.displayName,
-      ...(args.workspacePath !== undefined ? { workspacePath: args.workspacePath } : {})
+      ...(args.workspacePath !== undefined ? { workspacePath: args.workspacePath } : {}),
+      ...(args.extraEnv ? { extraEnv: args.extraEnv } : {})
     },
     hooks
   })

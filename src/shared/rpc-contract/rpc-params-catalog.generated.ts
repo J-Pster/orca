@@ -1113,6 +1113,7 @@ import {
   LayoutUnsubscribeParams
 } from './workspace-layout/workspace-layout-params'
 import {
+  FolderWorkspaceAddRepo,
   FolderWorkspaceCreate,
   FolderWorkspaceDelete,
   FolderWorkspacePathStatus,
@@ -1715,6 +1716,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'files.writeBase64Chunk': FileWriteBase64Chunk,
   'files.writeIfUnchanged': FileWriteIfUnchanged,
   'files.writeTerminalArtifact': TerminalArtifactFileWrite,
+  'folderWorkspace.addRepo': FolderWorkspaceAddRepo,
   'folderWorkspace.create': FolderWorkspaceCreate,
   'folderWorkspace.delete': FolderWorkspaceDelete,
   'folderWorkspace.getPathStatus': FolderWorkspacePathStatus,

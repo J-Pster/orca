@@ -11,6 +11,7 @@ import {
 } from '../../../shared/file-review/diff-comment-schema'
 import {
   FolderWorkspaceHookCreateShape,
+  FolderWorkspaceAddRepo,
   FolderWorkspaceDelete,
   FolderWorkspaceSelector,
   assertFolderWorkspaceStartup
@@ -46,6 +47,7 @@ export const FolderWorkspaceCreateArgs = lazyZodSchema(() =>
       projectGroupId: z.string().min(1),
       name: z.string().optional(),
       folderPath: z.string().nullable().optional(),
+      repoIds: z.array(z.string().min(1)).min(1).optional(),
       connectionId: z.string().nullable().optional(),
       linkedTask: FolderWorkspaceLinkedTaskArgs.optional(),
       linkedItems: WorkspaceAttachmentsSchema.optional(),
@@ -96,6 +98,8 @@ export const FolderWorkspaceSelectorArgs = lazyZodSchema(() =>
 )
 
 export const FolderWorkspaceDeleteArgs = FolderWorkspaceDelete
+
+export const FolderWorkspaceAddRepoArgs = FolderWorkspaceAddRepo
 
 export const FolderWorkspaceGetArgs = FolderWorkspaceSelector
 

@@ -1,4 +1,5 @@
 import type { RepoHookSettings } from '../../workspace-setup/orca-yaml-hook-types'
+import type { ProjectGroupRepoWorkspaces } from './project-group-repo-workspaces'
 export type ProjectGroupCreatedFrom = 'manual' | 'folder-scan' | 'migration'
 
 export type ProjectGroup = {
@@ -6,6 +7,7 @@ export type ProjectGroup = {
   name: string
   parentPath: string | null
   hookSettings?: RepoHookSettings
+  repoWorkspaces?: ProjectGroupRepoWorkspaces
   /** SSH target ID for folder-backed groups imported from a remote root. */
   connectionId?: string | null
   /** Renderer-owned host stamp for groups fetched from a runtime environment. */
@@ -21,7 +23,10 @@ export type ProjectGroup = {
 }
 
 export type ProjectGroupUpdate = Partial<
-  Pick<ProjectGroup, 'name' | 'isCollapsed' | 'tabOrder' | 'color' | 'hookSettings'>
+  Pick<
+    ProjectGroup,
+    'name' | 'isCollapsed' | 'tabOrder' | 'color' | 'hookSettings' | 'repoWorkspaces'
+  >
 > & { rootProjectOrder?: number | null }
 
 export type ProjectGroupMutation = { groupId: string; updates: ProjectGroupUpdate }

@@ -55,6 +55,8 @@ export type RuntimeManagedWorktreeCreateArgs = {
   workspaceStatus?: string
   manualOrder?: number
   nestWorkspaces?: boolean
+  /** Main-internal: the exact checkout path a multi-repo workspace assigns; never sent over wire. */
+  worktreePath?: string
   refreshLocalBaseRefOnWorktreeCreate?: boolean
   localBaseRefSuggestionDismissed?: boolean
   sparseCheckout?: { directories: string[]; presetId?: string }

@@ -3,6 +3,7 @@ import { resolveRpcWorkspaceCreatorProvenance } from '../../callers/workspace-cr
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
 import { assertNotBotGroupHomeFolderWorkspace } from '../../../../bots/bot-group-runtime'
 import {
+  FolderWorkspaceAddRepo,
   FolderWorkspaceCreate,
   FolderWorkspaceDelete,
   FolderWorkspacePathStatus,
@@ -65,6 +66,15 @@ export const FOLDER_WORKSPACE_METHODS = [
         allowFailedArchiveHook: params.allowFailedArchiveHook
       })
     }
+  }),
+  defineMethod({
+    name: 'folderWorkspace.addRepo',
+    permission: 'workspace',
+    params: FolderWorkspaceAddRepo,
+    handler: async (params, { runtime }) =>
+      runtime.addRepoToFolderWorkspace(params.folderWorkspaceId, params.repoId, {
+        runSetup: params.runSetup
+      })
   }),
   defineMethod({
     name: 'folderWorkspace.getPathStatus',

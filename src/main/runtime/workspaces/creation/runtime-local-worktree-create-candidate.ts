@@ -96,15 +96,16 @@ export async function resolveRuntimeLocalWorktreeCreateCandidate(args: {
         )
       : null
   const isRetiredName = retiredNameRegistry ? createRetiredNameLookup(retiredNameRegistry) : null
+  // An explicit path comes only from main (multi-repo workspace placement), never from a client.
+  const plannedPath = (name: string): string =>
+    args.request.worktreePath ??
+    ensurePathWithinWorkspace(
+      computeWorktreePath(name, args.repo.path, args.worktreePathSettings),
+      args.workspaceRoot
+    )
   if (args.request.nameWasGenerated !== true || args.request.branchNameOverride) {
     assertNoPendingWorktreeRemovalConflict(args.repo.path, {
-      worktreePath:
-        args.request.nameWasGenerated === true
-          ? undefined
-          : ensurePathWithinWorkspace(
-              computeWorktreePath(sanitizedName, args.repo.path, args.worktreePathSettings),
-              args.workspaceRoot
-            ),
+      worktreePath: args.request.nameWasGenerated === true ? undefined : plannedPath(sanitizedName),
       branch:
         args.request.branchNameOverride ||
         (await resolveCreateBranchName(
@@ -128,10 +129,7 @@ export async function resolveRuntimeLocalWorktreeCreateCandidate(args: {
     selectedReuseBranchName = branchName
   }
   const pathIsAvailable = async (): Promise<boolean> => {
-    worktreePath = ensurePathWithinWorkspace(
-      computeWorktreePath(effectiveSanitizedName, args.repo.path, args.worktreePathSettings),
-      args.workspaceRoot
-    )
+    worktreePath = plannedPath(effectiveSanitizedName)
     // Orca owns the path until background removal settles, and while it is archived.
     return (
       !isWorktreePathReserved(args.store, args.repo, worktreePath) &&

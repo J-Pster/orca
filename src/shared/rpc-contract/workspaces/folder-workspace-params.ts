@@ -70,6 +70,7 @@ export const FolderWorkspaceCreate = lazyZodSchema(() =>
       projectGroupId: requiredString('Missing project group id'),
       name: OptionalString,
       folderPath: OptionalString.nullable().optional(),
+      repoIds: z.array(requiredString('Missing project id')).min(1).optional(),
       connectionId: OptionalString.nullable().optional(),
       linkedTask: FolderWorkspaceLinkedTask.optional(),
       linkedItems: WorkspaceAttachmentsSchema.optional(),
@@ -147,4 +148,12 @@ export const FolderWorkspacePathStatus = lazyZodSchema(() =>
       connectionId: OptionalString.nullable().optional()
     })
   ])
+)
+
+export const FolderWorkspaceAddRepo = lazyZodSchema(() =>
+  z.object({
+    folderWorkspaceId: requiredString('Missing folder workspace id'),
+    repoId: requiredString('Missing project id'),
+    runSetup: z.boolean().optional()
+  })
 )

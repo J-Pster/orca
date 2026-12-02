@@ -15,6 +15,7 @@ import {
 import { getNextRootProjectOrder } from '../../../shared/sidebar-list/sections/root-project-order'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { removeWorkspaceSessionOwnersEverywhere } from '../restoring-sessions/session-owner-removal'
+import { normalizeProjectGroupRepoWorkspaces } from '../../../shared/project/groups/project-group-repo-workspaces'
 
 export type ProjectGroupMutationOperations = {
   state: PersistedState
@@ -173,6 +174,9 @@ export class ProjectGroupPersistenceOperations {
     }
     if (updates.hookSettings !== undefined) {
       group.hookSettings = updates.hookSettings
+    }
+    if (updates.repoWorkspaces !== undefined) {
+      group.repoWorkspaces = normalizeProjectGroupRepoWorkspaces(updates.repoWorkspaces)
     }
     group.updatedAt = Date.now()
   }

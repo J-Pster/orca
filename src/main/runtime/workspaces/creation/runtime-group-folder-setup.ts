@@ -1,6 +1,7 @@
 import { blockedWslDistroForPath } from '../../../wsl/filesystem/wsl-unc-access-gate'
 import type {
   FolderWorkspaceCreateInput,
+  FolderWorkspaceCreateProgress,
   FolderWorkspaceCreateResult
 } from '../../../../shared/folder-workspaces/folder-workspace-create'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
@@ -41,6 +42,8 @@ export type RuntimeGroupFolderCreateInput = FolderWorkspaceCreateInput &
     creatorProvenance?: FolderWorkspace['creatorProvenance']
     rendererOwnsSetup?: boolean
     signal?: AbortSignal
+    /** Phase reports for a multi-repo workspace; absent when nobody listens. */
+    onProgress?: (progress: FolderWorkspaceCreateProgress) => void
     /** Main-internal: a multi-repo workspace's projects, passed to the group's setup hook. */
     repoWorkspaceMembers?: RepoWorkspaceMember[]
     /** Main-internal: the project just added to an existing multi-repo workspace. */

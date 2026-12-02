@@ -1,3 +1,4 @@
+import { selectActivePendingHandoffWorktreeId } from '@/lib/workspace/creation/pending-creation-view'
 import { Activity, memo, Suspense, useCallback, useId, useLayoutEffect, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
@@ -154,13 +155,9 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
         unifiedTabs: state.unifiedTabsByWorktree[worktreeId] ?? EMPTY_UNIFIED_TABS,
         groups: state.groupsByWorktree[worktreeId] ?? EMPTY_GROUPS,
         activeGroupId: state.activeGroupIdByWorktree[worktreeId],
-        preparingHandoff: Boolean(
+        preparingHandoff:
           state.activeView === 'terminal' &&
-          state.activePendingCreationId &&
-          state.pendingWorktreeCreations[state.activePendingCreationId]?.worktreeId ===
-            worktreeId &&
-          state.pendingWorktreeCreations[state.activePendingCreationId]?.chatInputHandedOff
-        )
+          selectActivePendingHandoffWorktreeId(state) === worktreeId
       }))
     )
     const focusGroup = useAppStore((state) => state.focusGroup)

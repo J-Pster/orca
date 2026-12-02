@@ -55,6 +55,7 @@ import type {
 import type { RemoveWorktreeOptions } from './teardown/worktree-removal-options'
 import type { HostQualifiedDetectedWorktreeResult } from '../../../../../shared/worktree/catalog/detected-worktree-provider-contract'
 
+import type { PendingFolderSlice } from './create/pending-folder-slice-contract'
 import type {
   PendingWorktreeCreation,
   WorktreeCreationPhase
@@ -73,7 +74,7 @@ import type {
 
 import type { RendererRemoveWorktreeResult } from './teardown/renderer-remove-worktree-result'
 
-export type WorktreeSlice = {
+export type WorktreeSlice = PendingFolderSlice & {
   worktreesByRepo: Record<string, Worktree[]>
   detectedWorktreesByRepo: Record<string, DetectedWorktreeListResult>
   /** Newest catalog version applied per repo and host; an older publication is never applied. */

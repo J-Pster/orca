@@ -15,6 +15,7 @@ export const worktreeSliceInitialState: Pick<
   | 'activeWorkspaceKey'
   | 'activeWorkspaceExecutionHostId'
   | 'pendingWorktreeCreations'
+  | 'pendingFolderCreations'
   | 'activePendingCreationId'
   | 'renamingWorktreeId'
   | 'deleteStateByWorktreeId'
@@ -42,6 +43,7 @@ export const worktreeSliceInitialState: Pick<
   activeWorkspaceKey: null,
   activeWorkspaceExecutionHostId: null,
   pendingWorktreeCreations: {},
+  pendingFolderCreations: {},
   activePendingCreationId: null,
   renamingWorktreeId: null,
   deleteStateByWorktreeId: {},

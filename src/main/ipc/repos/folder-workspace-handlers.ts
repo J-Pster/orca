@@ -1,6 +1,7 @@
 import { type BrowserWindow, ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
+import type { FolderWorkspaceCreateProgressEvent } from '../../../shared/folder-workspaces/folder-workspace-create'
 import type { FolderWorkspacePathStatusRequest } from '../../../shared/folder-workspaces/folder-workspace-path-status'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { notifyReposChanged } from './repos-changed-notification'
@@ -63,8 +64,19 @@ export function registerFolderWorkspaceHandlers(
       rawArgs,
       'invalid_folder_workspace_create_args'
     )
+    const { creationId, ...createArgs } = args
     return runtime.createFolderWorkspace({
-      ...args,
+      ...createArgs,
+      ...(creationId
+        ? {
+            onProgress: (progress) => {
+              if (!mainWindow.isDestroyed()) {
+                const event: FolderWorkspaceCreateProgressEvent = { creationId, ...progress }
+                mainWindow.webContents.send('folderWorkspaceCreate:progress', event)
+              }
+            }
+          }
+        : {}),
       rendererOwnsSetup: true,
       creatorProvenance: { kind: 'host' }
     })

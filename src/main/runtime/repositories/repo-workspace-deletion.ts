@@ -163,7 +163,29 @@ export async function removeRepoWorkspaceFolder(folderPath: string): Promise<voi
   for (const entry of entries) {
     await unlinkLinksUnder(join(folderPath, entry))
   }
-  await rm(folderPath, { recursive: true, force: true })
+  await removeFolderWhenReleased(folderPath)
+}
+
+const BUSY_FOLDER_CODES = new Set(['EBUSY', 'EPERM', 'ENOTEMPTY'])
+const BUSY_FOLDER_RETRY_DELAYS_MS = [100, 200, 300, 400, 500, 750, 1000, 1500]
+
+/**
+ * Windows keeps a folder busy for a moment after the terminals inside it are stopped, while their
+ * processes exit. Retry those errors for about 5 s, then fail loud with the last one.
+ */
+async function removeFolderWhenReleased(folderPath: string): Promise<void> {
+  for (const delay of [...BUSY_FOLDER_RETRY_DELAYS_MS, null]) {
+    try {
+      await rm(folderPath, { recursive: true, force: true })
+      return
+    } catch (error) {
+      const code = error instanceof Error && 'code' in error ? String(error.code) : ''
+      if (delay === null || !BUSY_FOLDER_CODES.has(code)) {
+        throw error
+      }
+      await new Promise((resolve) => setTimeout(resolve, delay))
+    }
+  }
 }
 
 /**

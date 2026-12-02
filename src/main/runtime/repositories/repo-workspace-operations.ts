@@ -42,8 +42,15 @@ export async function createRepoWorkspace(
     folderPath: input.folderPath,
     repoIds: input.repoIds ?? []
   })
+  input.onProgress?.({ phase: 'creating-folder' })
   await createRepoWorkspaceFolder(plan.folderPath)
-  const { terminalImageViewerSupported: _viewer, repoIds: _repoIds, ...createInput } = input
+  const {
+    terminalImageViewerSupported: _viewer,
+    repoIds: _repoIds,
+    creationId: _creationId,
+    onProgress: _onProgress,
+    ...createInput
+  } = input
   let workspace: FolderWorkspace | undefined
   let members: RepoWorkspaceMember[]
   try {
@@ -57,7 +64,9 @@ export async function createRepoWorkspace(
         creatorProvenance: request.creatorProvenance ?? { kind: 'host' }
       })
     )
-    members = await createRepoWorkspaceMembers(worktrees, workspace, plan.repos)
+    members = await createRepoWorkspaceMembers(worktrees, workspace, plan.repos, (done, total) =>
+      input.onProgress?.({ phase: 'creating-worktrees', done, total })
+    )
   } catch (error) {
     if (workspace) {
       store.removeFolderWorkspace(workspace.id)
@@ -67,6 +76,7 @@ export async function createRepoWorkspace(
   }
   input.onWorkspaceCreated?.(`folder:${workspace.id}`)
   deps.notifyReposChanged()
+  input.onProgress?.({ phase: 'running-setup', folderWorkspaceId: workspace.id })
   try {
     const finished = await deps.finishFolderCreation?.(
       { ...input, repoWorkspaceMembers: members },

@@ -148,7 +148,11 @@ export function createSetActivePendingWorktreeCreation(
 ): WorktreeSlice['setActivePendingWorktreeCreation'] {
   return (creationId) => {
     set((s) => {
-      if (creationId !== null && !s.pendingWorktreeCreations[creationId]) {
+      if (
+        creationId !== null &&
+        !s.pendingWorktreeCreations[creationId] &&
+        !s.pendingFolderCreations[creationId]
+      ) {
         return s
       }
       return { activePendingCreationId: creationId }

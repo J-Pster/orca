@@ -40,6 +40,7 @@ import {
   sidebarHostSemantics,
   createSidebarHostLabelsSelector
 } from '../controls/sidebar-host-options'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import {
   selectPendingWorktreeCreationKeys,
   toPendingCreationRefs
@@ -119,7 +120,14 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
 
   // Why: subscribe on a flat key array (useShallow) so progress ticks don't rebuild the whole row model.
   const pendingCreationKeys = useAppStore(
-    useShallow((s) => selectPendingWorktreeCreationKeys(s.pendingWorktreeCreations))
+    useShallow((s) =>
+      selectPendingWorktreeCreationKeys(
+        s.pendingWorktreeCreations,
+        'visible',
+        s.pendingFolderCreations,
+        selectFolderWorkspaces(s)
+      )
+    )
   )
   const pendingCreations = useMemo(
     () => toPendingCreationRefs(pendingCreationKeys),

@@ -20,13 +20,28 @@ import {
 } from '../../../../shared/agent-session/options/view/structured-agent-session-option-view'
 import { encodeStructuredAgentSessionOptionValue } from '../../../../shared/agent-session/options/selection/structured-agent-session-option-codec'
 import type { AgentSessionModelCatalogResult } from '../../../../shared/agent-session/agent-session-wire'
-import type { PendingWorktreeCreation } from '@/lib/workspace/creation/pending-worktree-creation'
+import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { SessionOptionsSurface } from '../../../../shared/native-chat/input/native-chat-session-options'
 
+/** What the options pill needs of a pending creation, so worktree and multi-repo creates share it. */
+export type PendingNativeChatOptionsSource = {
+  creationId: string
+  chatInputHandedOff?: boolean
+  request: {
+    agent: TuiAgent | null
+    launchInputs?: {
+      chatSessionOptions?: Readonly<Record<string, string>>
+      sessionOptions?: Readonly<Record<string, string>>
+    }
+  }
+}
+
 export function usePendingNativeChatOptions(
-  entry: PendingWorktreeCreation | undefined,
+  entry: PendingNativeChatOptionsSource | undefined,
   executionHostId: string | undefined,
-  worktreeId: string | undefined
+  worktreeId: string | undefined,
+  /** Records a pick on the pending creation; the owner re-checks that the input was not handed off yet. */
+  onPick: (creationId: string, picked: Readonly<Record<string, string>>) => void
 ) {
   const agent = entry?.request.agent
   const target = useMemo(
@@ -120,25 +135,20 @@ export function usePendingNativeChatOptions(
       getSnapshot: () => snapshot,
       demandModelCatalog: () => setDemand((count) => count + 1),
       setOption: async (id, value) => {
-        const store = useAppStore.getState()
-        const current = creationId ? store.pendingWorktreeCreations[creationId] : undefined
         const encoded = encodeStructuredAgentSessionOptionValue(id, value)
         if (
-          current &&
-          !current.chatInputHandedOff &&
+          creationId &&
           encoded !== null &&
           snapshot.some((option) => option.id === id && option.settable)
         ) {
-          store.updatePendingWorktreeCreation(current.creationId, {
-            chatSessionOptions: { [id]: encoded }
-          })
+          onPick(creationId, { [id]: encoded })
         }
         return { snapshot }
       },
       invokeAction: async () => ({ snapshot }),
       subscribe: () => () => {}
     }),
-    [creationId, snapshot]
+    [creationId, onPick, snapshot]
   )
   return { surface, snapshot }
 }

@@ -2481,6 +2481,15 @@
         "configureServerUrlPromptSuffix": ") for private repositories."
       }
     },
+    "groupIdentity": {
+      "title": "Identity",
+      "description": "Group-specific display details for the sidebar and Settings."
+    },
+    "groupMemberProjects": {
+      "title": "Projects in this group",
+      "description": "Each project keeps its own settings, such as agent trust, browser profile and hosts.",
+      "openSettings": "Open settings"
+    },
     "groupMemberDisplay": {
       "title": "Projects in the sidebar",
       "label": "Show this group as",
@@ -8440,6 +8449,8 @@
           "projectGroupRefreshSuccess_other": "Added {{count}} projects to {{group}}",
           "projectGroupRefreshing": "Refreshing {{group}}…",
           "refreshProjectGroup": "Refresh projects",
+          "projectGroupSettings": "Group Settings",
+          "changeProjectGroupIcon": "Change Group Icon",
           "hostServerReplaced": "Different server: forget it, then connect",
           "hostVmResumeFailed": "Resume failed",
           "hostVmSetupFailed": "Setup failed",

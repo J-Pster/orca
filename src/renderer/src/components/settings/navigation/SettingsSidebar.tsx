@@ -1,12 +1,14 @@
 import type { KeyboardEvent, RefObject } from 'react'
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Server } from 'lucide-react'
-import type { RepoIcon } from '../../../../../shared/repository/appearance/repo-icon'
+import {
+  isProjectNavSectionActive,
+  type ProjectNavAppearance
+} from './settings-project-nav-sections'
 import type {
   SettingsNavIcon,
   SettingsNavInstallStatus
 } from '@/components/settings/navigation/settings-navigation-types'
-import type { GitHubRepositoryIdentity } from '../../../../../shared/github/repositories/repository-identity'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { cn } from '@/lib/class-names'
 import { RepoIconGlyph } from '../../repo/repo-icon'
@@ -47,12 +49,7 @@ type NavGroup = {
   sections: NavSection[]
 }
 
-type RepoNavSection = NavSection & {
-  badgeColor?: string
-  isRemote?: boolean
-  repoIcon?: RepoIcon | null
-  upstream?: GitHubRepositoryIdentity | null
-}
+type RepoNavSection = NavSection & ProjectNavAppearance
 
 type SettingsSidebarProps = {
   activeSectionId: string
@@ -358,7 +355,7 @@ export function SettingsSidebar({
               {repoSections.length > 0 ? (
                 <div className="space-y-1">
                   {repoSections.map((section) => {
-                    const isActive = activeSectionId === section.id
+                    const isActive = isProjectNavSectionActive(section, activeSectionId)
 
                     return (
                       <button

@@ -4,6 +4,7 @@ import { WorkspaceHookSettingsSchema } from '../../../shared/workspace-setup/hoo
 import { normalizeExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { ProjectGroupRepoWorkspacesSchema } from '../../../shared/rpc-contract/projects/repo-params'
 import { PROJECT_GROUP_MEMBER_DISPLAYS } from '../../../shared/project/groups/project-group-member-display'
+import { sanitizeRepoIcon } from '../../../shared/repository/appearance/repo-icon'
 
 export const ProjectGroupCreateArgs = lazyZodSchema(() =>
   z.object({
@@ -26,7 +27,11 @@ export const ProjectGroupUpdateArgs = lazyZodSchema(() =>
       isCollapsed: z.boolean().optional(),
       tabOrder: z.number().finite().optional(),
       rootProjectOrder: z.number().finite().nullable().optional(),
-      color: z.string().nullable().optional()
+      color: z.string().nullable().optional(),
+      icon: z
+        .unknown()
+        .transform((value) => sanitizeRepoIcon(value))
+        .optional()
     })
   })
 )

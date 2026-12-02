@@ -1,3 +1,4 @@
+import { getProjectGroupSettingsPaneId } from '../repository/repository-settings-targets'
 import type { MutableRefObject } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { SpeechModelState } from '../../../../../shared/speech/speech-types'
@@ -72,6 +73,9 @@ export function getSettingsSectionId(
 ): string {
   if (pane === 'bots' && sectionId) {
     return botSettingsSectionId(sectionId)
+  }
+  if (pane === 'project-group' && sectionId) {
+    return getProjectGroupSettingsPaneId(sectionId)
   }
   if (pane === 'repo' && repoId) {
     // Each project has one pane; map every host’s repo ID to its representative.

@@ -2503,6 +2503,11 @@ html.native-shell .app-layout {
   box-shadow: none;
 }
 
+/* A deleting family gets one overlay over every nested row; the root card drops its own. */
+[data-worktree-family-deleting] [data-worktree-card-deleting-overlay] {
+  display: none;
+}
+
 /* Active and selected cards already use box-shadow. */
 [data-worktree-card-surface][data-worktree-card-menu-open] {
   outline: 1px solid color-mix(in oklab, var(--worktree-sidebar-ring) 60%, transparent);

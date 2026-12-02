@@ -16,6 +16,7 @@ import type { WorktreeSidebarHeaderDrag } from '../drag/use-header-drag'
 import type { WorktreeListVirtualizer } from './use-virtualizer'
 import type { VirtualizedWorktreeViewportProps } from './viewport-props'
 import type { WorktreeVirtualRowContext } from '../rows/virtual-row-dispatch'
+import type { DeletingFamilyRoots } from '../rows/deleting-family-overlay'
 import type { RepoHeaderProjectActions } from '../rows/repo-header-project-actions'
 
 import type { ProjectHeaderHostContext } from '../rows/project-header-host-context'
@@ -27,6 +28,7 @@ type BuildArgs = {
   hiddenDragRanges: readonly { start: number; end: number }[]
   projection: LineageRowProjection
   activeFamilyRoots: ReadonlySet<number>
+  deletingFamilyRoots: DeletingFamilyRoots
   renderRows: RenderRow[]
   firstHeaderIndex: number
   virtualization: WorktreeListVirtualizer
@@ -60,6 +62,7 @@ export function buildWorktreeVirtualRowContext(args: BuildArgs): WorktreeVirtual
     hiddenDragRanges: args.hiddenDragRanges,
     projection: args.projection,
     activeFamilyRoots: args.activeFamilyRoots,
+    deletingFamilyRoots: args.deletingFamilyRoots,
     renderRows: args.renderRows,
     firstHeaderIndex: args.firstHeaderIndex,
     activeStickyHeaderIndexRef: args.virtualization.activeStickyHeaderIndexRef,

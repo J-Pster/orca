@@ -13,10 +13,11 @@ const keysBySource = new WeakMap<object, { visible: string[]; hidden: string[] }
 type FolderKeys = { visible: string[]; hidden: string[] }
 type FolderCatalog = readonly { id: string }[]
 
+const GROUP_SEPARATOR = '\0'
 const folderKeysBySource = new WeakMap<object, WeakMap<object, FolderKeys>>()
 const NO_FOLDER_CATALOG: FolderCatalog = []
 
-// A multi-repo create sits under the section of its first project, which is its project group's section.
+// A multi-repo create sits under its project group's header; its first project is the fallback section.
 // Once its workspace is in the catalog the real row owns the slot, so the pending row must not duplicate it.
 function selectPendingFolderCreationKeys(
   pendingFolderCreations: AppState['pendingFolderCreations'],
@@ -37,7 +38,7 @@ function selectPendingFolderCreationKeys(
         creation.folderWorkspaceId !== undefined && listedIds.has(creation.folderWorkspaceId)
       const visible = !listed && (creation.loaderVisible || creation.status === 'error')
       cached[visible ? 'visible' : 'hidden'].push(
-        `${creation.creationId} ${creation.request.repoIds[0]}`
+        `${creation.creationId} ${creation.request.repoIds[0]}${GROUP_SEPARATOR}${creation.request.projectGroupId}`
       )
     }
     byCatalog.set(folderCatalog, cached)
@@ -97,6 +98,10 @@ export function toPendingCreationRefs(keys: readonly string[]): PendingCreationR
     ? EMPTY_PENDING_CREATION_REFS
     : keys.map((key) => {
         const separator = key.indexOf(' ')
-        return { creationId: key.slice(0, separator), repoId: key.slice(separator + 1) }
+        const creationId = key.slice(0, separator)
+        const [repoId, projectGroupId] = key.slice(separator + 1).split(GROUP_SEPARATOR)
+        return projectGroupId === undefined
+          ? { creationId, repoId }
+          : { creationId, repoId, projectGroupId }
       })
 }

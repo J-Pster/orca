@@ -7,6 +7,7 @@ import type { RepositoryMetadataOwner } from '../../workspaces/catalog/imported-
 import type { ProjectGroupImportResult } from '../../../shared/project/groups/project-group-types'
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../shared/repository/appearance/repo-badge-color'
 import { getNextProjectGroupOrder } from '../../../shared/project/groups/project-groups'
+import { joinsGroupOnlyGroup } from '../../../shared/project/groups/project-group-member-repos'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import { awaitWindowsHostGitEnvironmentReady } from '../../git/command-runner/host-routing/windows-host-git-environment'
 import { inspectGitRepoAccessAsync } from '../../git/repositories/discovery/repo-detection'
@@ -166,6 +167,9 @@ export function registerNestedRepoImportHandler(
                   projectGroupOrder: getNextProjectGroupOrder(store.getRepos(), group.id)
                 }
               : {})
+          }
+          if (joinsGroupOnlyGroup(repo, store.getRepos(), store.getProjectGroups())) {
+            repo.hiddenAt = Date.now()
           }
           store.addRepo(repo)
           acceptedRepos.push(repo)

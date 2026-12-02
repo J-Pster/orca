@@ -132,7 +132,8 @@ export type FolderWorkspaceRow = {
 }
 
 /** Stable create/repo identity only: subscribing to full progress records would rebuild the list on phase/loader churn. */
-export type PendingCreationRef = { creationId: string; repoId: string }
+/** `projectGroupId` places a multi-repo create under its project group instead of its first project. */
+export type PendingCreationRef = { creationId: string; repoId: string; projectGroupId?: string }
 
 export type Row =
   | GroupHeaderRow

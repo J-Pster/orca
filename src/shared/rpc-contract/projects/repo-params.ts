@@ -1,4 +1,5 @@
 import { WorkspaceHookSettingsSchema } from '../../workspace-setup/hooks/workspace-hook-settings-schema'
+import { PROJECT_GROUP_MEMBER_DISPLAYS } from '../../project/groups/project-group-member-display'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
@@ -131,6 +132,7 @@ export const ProjectGroupUpdate = lazyZodSchema(() =>
     updates: z.object({
       hookSettings: WorkspaceHookSettingsSchema.optional(),
       repoWorkspaces: ProjectGroupRepoWorkspacesSchema.optional(),
+      memberDisplay: z.enum(PROJECT_GROUP_MEMBER_DISPLAYS).optional(),
       name: OptionalString,
       isCollapsed: z.boolean().optional(),
       tabOrder: OptionalFiniteNumber,

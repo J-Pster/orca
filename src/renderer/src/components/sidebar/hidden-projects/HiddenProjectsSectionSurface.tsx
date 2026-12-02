@@ -12,17 +12,16 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../../../shared/execution-host/execution-host'
-import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-projects'
+import { getUserHiddenRepos } from '../../../../../shared/project/groups/project-group-member-repos'
+import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { setProjectHidden } from './set-project-hidden'
 
-function selectHiddenRepos(repos: readonly Repo[]): Repo[] {
-  return repos
-    .filter(isRepoHidden)
-    .sort(
-      (a, b) => (b.hiddenAt ?? 0) - (a.hiddenAt ?? 0) || a.displayName.localeCompare(b.displayName)
-    )
+function selectHiddenRepos(repos: readonly Repo[], groups: readonly ProjectGroup[]): Repo[] {
+  return getUserHiddenRepos(repos, groups).sort(
+    (a, b) => (b.hiddenAt ?? 0) - (a.hiddenAt ?? 0) || a.displayName.localeCompare(b.displayName)
+  )
 }
 
 const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSurface() {
@@ -30,8 +29,10 @@ const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSu
   // Own language subscription: this memo boundary would otherwise keep the boot language.
   useTranslation()
   const listId = useId()
-  const repos = useAppStore((state) => state.repos)
-  const hiddenRepos = useMemo(() => selectHiddenRepos(repos), [repos])
+  const [repos, groups] = useAppStore(
+    useShallow((state) => [state.repos, state.projectGroups] as const)
+  )
+  const hiddenRepos = useMemo(() => selectHiddenRepos(repos, groups), [repos, groups])
   const [expanded, setExpanded] = useState(false)
   const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(new Set())
   // Name hosts only when one is not this computer; a local-only list needs no host column.

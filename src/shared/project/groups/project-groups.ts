@@ -69,6 +69,7 @@ export function normalizeProjectGroups(value: unknown): ProjectGroup[] {
       ...(raw.repoWorkspaces
         ? { repoWorkspaces: normalizeProjectGroupRepoWorkspaces(raw.repoWorkspaces) }
         : {}),
+      ...(raw.memberDisplay === 'group-only' ? { memberDisplay: raw.memberDisplay } : {}),
       parentPath: typeof raw.parentPath === 'string' ? raw.parentPath : null,
       connectionId:
         typeof raw.connectionId === 'string'

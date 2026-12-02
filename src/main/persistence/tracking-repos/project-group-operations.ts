@@ -16,6 +16,8 @@ import { getNextRootProjectOrder } from '../../../shared/sidebar-list/sections/r
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { removeWorkspaceSessionOwnersEverywhere } from '../restoring-sessions/session-owner-removal'
 import { normalizeProjectGroupRepoWorkspaces } from '../../../shared/project/groups/project-group-repo-workspaces'
+import { getProjectGroupMemberDisplay } from '../../../shared/project/groups/project-group-member-display'
+import { applyProjectGroupMemberVisibility } from './project-group-member-visibility'
 
 export type ProjectGroupMutationOperations = {
   state: PersistedState
@@ -177,6 +179,19 @@ export class ProjectGroupPersistenceOperations {
     }
     if (updates.repoWorkspaces !== undefined) {
       group.repoWorkspaces = normalizeProjectGroupRepoWorkspaces(updates.repoWorkspaces)
+    }
+    if (
+      updates.memberDisplay !== undefined &&
+      updates.memberDisplay !== getProjectGroupMemberDisplay(group)
+    ) {
+      if (updates.memberDisplay === 'group-only') {
+        group.memberDisplay = updates.memberDisplay
+      } else {
+        delete group.memberDisplay
+      }
+      if (applyProjectGroupMemberVisibility(this.state, group)) {
+        this.scheduleSave(['repos'])
+      }
     }
     group.updatedAt = Date.now()
   }

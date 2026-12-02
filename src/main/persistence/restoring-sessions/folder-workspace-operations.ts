@@ -1,4 +1,5 @@
 import { FOLDER_WORKSPACE_REMOVAL_DOMAINS, type ProfileSaveDomains } from '../profile-save-domains'
+import { hideIfJoiningGroupOnlyGroup } from '../tracking-repos/project-group-member-visibility'
 import { randomUUID } from 'node:crypto'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
@@ -304,6 +305,7 @@ export class FolderWorkspacePersistenceOperations {
       typeof order === 'number' && Number.isFinite(order)
         ? order
         : getNextProjectGroupOrder(siblingRepos, normalizedGroupId)
+    hideIfJoiningGroupOnlyGroup(repo, siblingRepos, this.state.projectGroups ?? [])
     this.operations.scheduleSave(['repos'])
     return this.operations.hydrateRepo(repo)
   }

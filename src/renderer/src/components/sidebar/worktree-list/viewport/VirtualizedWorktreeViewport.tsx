@@ -37,6 +37,7 @@ import { buildWorktreeVirtualRowContext } from './virtual-row-context'
 import type { RepoHeaderProjectActions } from '../rows/repo-header-project-actions'
 import { getRepoOwnerWorktreeVisibilityDefaults } from '../../../../store/slices/worktrees/listing/worktree-visibility-defaults-by-host'
 import { renderWorktreeVirtualRows } from '../rows/virtual-row-dispatch'
+import { useDeletingFamilyRoots } from '../rows/deleting-family-overlay'
 import { selectDrawsNewWorktreeCards } from '@/store/appearance/worktree-card-style'
 
 const EMPTY_HOST_OPTIONS: NonNullable<VirtualizedWorktreeViewportProps['hostOptions']> = []
@@ -134,10 +135,9 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   )
 
   const renderRows = rows
-  const { projection, activeFamilyRoots, firstHeaderIndex } = useLineageRowProjection({
-    ...rowProps,
-    newCardStyle
-  })
+  const lineageRows = useLineageRowProjection({ ...rowProps, newCardStyle })
+  const { projection, activeFamilyRoots, firstHeaderIndex } = lineageRows
+  const deletingFamilyRoots = useDeletingFamilyRoots(renderRows, projection)
 
   const headerDrag = useWorktreeSidebarHeaderDrag({
     rows,
@@ -351,6 +351,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     props: rowProps,
     projection,
     activeFamilyRoots,
+    deletingFamilyRoots,
     renderRows,
     firstHeaderIndex,
     virtualization,

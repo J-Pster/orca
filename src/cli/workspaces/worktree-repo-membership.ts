@@ -81,7 +81,13 @@ export const WORKTREE_REPO_MEMBERSHIP_HANDLERS: Record<string, CommandHandler> =
       archiveHookOverride?: ArchiveHookOverride
     }>(
       'folderWorkspace.removeRepo',
-      { folderWorkspaceId, repoId, runHooks, allowFailedArchiveHook },
+      {
+        folderWorkspaceId,
+        repoId,
+        runHooks,
+        allowFailedArchiveHook,
+        ...(flags.get('force') === true ? { force: true } : {})
+      },
       { timeoutMs: worktreeRemovalReplyTimeoutMs(runHooks) }
     )
     printResult(result, json, (value) => formatMember('removed', value.member))

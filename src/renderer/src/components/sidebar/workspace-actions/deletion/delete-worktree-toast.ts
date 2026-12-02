@@ -1,5 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
+import { isRepoWorkspaceWorkRefusal } from '../../../../../../shared/project/groups/repo-workspace-removal-refusal'
 import {
   isLockedWorktreeRemovalError,
   isProvenLivePtyRemovalError,
@@ -42,6 +43,19 @@ export function getDeleteWorktreeToastCopy(
             'auto.components.sidebar.delete.worktree.toast.locked',
             'This workspace is locked by Git. Run git worktree unlock <worktree-path> from its repository, then retry deletion.'
           ),
+      isDestructive: false
+    }
+  }
+
+  if (isRepoWorkspaceWorkRefusal(error)) {
+    // The host's message already names each checkout and what Force Delete would discard.
+    return {
+      title: translate(
+        'auto.components.sidebar.delete.worktree.toast.1d0fa5c0a5',
+        'Failed to delete workspace {{value0}}',
+        { value0: worktreeName }
+      ),
+      description: error,
       isDestructive: false
     }
   }

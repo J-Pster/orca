@@ -239,17 +239,20 @@ export type FolderWorkspacesApi = {
     folderWorkspaceId: string
     runHooks?: boolean
     allowFailedArchiveHook?: boolean
+    /** Multi-repo workspace: discard its checkouts' unmerged work instead of refusing. */
+    force?: boolean
   }) => Promise<boolean>
   addRepo: (args: {
     folderWorkspaceId: string
     repoId: string
     runSetup?: boolean
   }) => Promise<{ member: RepoWorkspaceMember; warning?: string }>
-  /** Refused while the project's checkout holds work not in its base branch. */
+  /** Refused while the project's checkout holds work not in its base branch, unless `force`. */
   removeRepo: (args: {
     folderWorkspaceId: string
     repoId: string
     runHooks?: boolean
+    force?: boolean
   }) => Promise<{ member: RepoWorkspaceMember }>
   /** Phase events of a multi-repo create that carried a `creationId`. */
   onCreateProgress: (callback: (data: FolderWorkspaceCreateProgressEvent) => void) => () => void

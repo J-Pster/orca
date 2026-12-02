@@ -6,6 +6,8 @@ import type { Repo } from '../../../shared/repository/repo-types'
 import { getFolderSourceRepos } from '../../../shared/folder-workspaces/folder-workspace-source-repos'
 import { isPathInsideOrEqual } from '../../../shared/file-access/cross-platform-path'
 import { composeWorktreeId } from '../../../shared/worktree/id'
+import { DEFAULT_BASE_REF_PROBES } from '../../../shared/git/refs/git-default-base-ref'
+import { repoWorkspaceWorkRefusal } from '../../../shared/project/groups/repo-workspace-removal-refusal'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import { readWorktreeList } from '../../git/worktrees/catalog/worktree-list-reader'
 import { getLocalProjectWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
@@ -83,20 +85,51 @@ export async function findUnsavedWork(checkout: RepoWorkspaceCheckout): Promise<
     reasons.push('detached HEAD')
     return reasons
   }
-  if (!checkout.base) {
-    reasons.push(`no recorded base for ${checkout.branch}`)
+  // A worktree Orca did not create has no recorded base; its project's default branch stands in.
+  const bases = checkout.base ? [checkout.base] : await readDefaultBases(checkout.path)
+  if (bases.length === 0) {
+    reasons.push(`no base branch for ${checkout.branch}`)
     return reasons
   }
   const ahead = Number.parseInt(
-    (
-      await git(checkout.path, ['rev-list', '--count', `${checkout.base}..${checkout.branch}`])
-    ).trim(),
+    (await git(checkout.path, ['rev-list', '--count', checkout.branch, '--not', ...bases])).trim(),
     10
   )
   if (ahead > 0) {
-    reasons.push(`${ahead} commit${ahead === 1 ? '' : 's'} not in ${checkout.base}`)
+    reasons.push(`${ahead} commit${ahead === 1 ? '' : 's'} not in ${bases.join(' or ')}`)
   }
   return reasons
+}
+
+/** Every default branch the checkout knows (local and origin): work merged into any of them is safe. */
+async function readDefaultBases(cwd: string): Promise<string[]> {
+  const stdout = await git(cwd, [
+    'for-each-ref',
+    '--format=%(refname)',
+    ...DEFAULT_BASE_REF_PROBES.map(({ ref }) => ref)
+  ])
+  const present = new Set(stdout.split('\n').map((line) => line.trim()))
+  return DEFAULT_BASE_REF_PROBES.filter(({ ref }) => present.has(ref)).map(
+    ({ returnAs }) => returnAs
+  )
+}
+
+/**
+ * After a forced removal: the workspace branch still holds the discarded commits, and the safe
+ * branch delete keeps a branch it cannot prove merged. The user chose to discard them, so it goes.
+ */
+export async function discardWorkspaceBranch(checkout: RepoWorkspaceCheckout): Promise<void> {
+  if (!checkout.branch) {
+    return
+  }
+  const exists = await git(checkout.repoPath, [
+    'for-each-ref',
+    '--format=%(refname)',
+    `refs/heads/${checkout.branch}`
+  ])
+  if (exists.trim()) {
+    await git(checkout.repoPath, ['branch', '-D', checkout.branch])
+  }
 }
 
 async function pathExists(path: string): Promise<boolean> {
@@ -143,9 +176,7 @@ export async function assertRepoWorkspaceRemovable(
     }
   }
   if (findings.length > 0) {
-    throw new Error(
-      `Nothing was deleted. Commit and merge into the base branch first, or remove the work by hand. ${findings.join('; ')}.`
-    )
+    throw new Error(repoWorkspaceWorkRefusal('workspace', findings))
   }
 }
 

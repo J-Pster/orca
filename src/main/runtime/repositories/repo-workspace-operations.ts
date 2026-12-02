@@ -13,6 +13,7 @@ import type { ArchiveHookOverride } from '../../../shared/worktree/removal/archi
 import { repoWorkspaceHookEnv } from '../../../shared/project/groups/project-group-repo-workspaces'
 import { projectGroupHookOwner } from '../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
+import { repoWorkspaceWorkRefusal } from '../../../shared/project/groups/repo-workspace-removal-refusal'
 import { gateFolderWorkspaceRemovalOnArchiveHook } from '../../workspaces/removal/folder-workspace-archive-hook'
 import {
   createRepoWorkspaceFolder,
@@ -136,13 +137,14 @@ export async function addRepoToRepoWorkspace(
 
 /**
  * Takes one project out of a multi-repo workspace: refuses while its checkout holds work not in
- * its base, runs the group's archive for that project, then removes its worktree and branch.
+ * its base (unless `force` discards it), runs the group's archive for that project, then removes
+ * its worktree and branch.
  */
 export async function removeRepoFromRepoWorkspace(
   deps: RuntimeProjectGroupDependencies,
   folderWorkspaceId: string,
   repoId: string,
-  options: { runHooks?: boolean; allowFailedArchiveHook?: boolean }
+  options: { runHooks?: boolean; allowFailedArchiveHook?: boolean; force?: boolean }
 ): Promise<{ member: RepoWorkspaceMember; archiveHookOverride?: ArchiveHookOverride }> {
   const { store, worktrees, workspace, group } = resolveRepoWorkspace(deps, folderWorkspaceId)
   const deletion = await import('./repo-workspace-deletion')
@@ -151,10 +153,10 @@ export async function removeRepoFromRepoWorkspace(
   if (!checkout) {
     throw new Error('That project has no worktree in this workspace. Nothing was removed.')
   }
-  const reasons = await deletion.findUnsavedWork(checkout)
+  const reasons = options.force ? [] : await deletion.findUnsavedWork(checkout)
   if (reasons.length > 0) {
     throw new Error(
-      `Nothing was removed. Commit and merge into the base branch first, or remove the work by hand. ${checkout.repo}: ${reasons.join(', ')}.`
+      repoWorkspaceWorkRefusal('project', [`${checkout.repo}: ${reasons.join(', ')}`])
     )
   }
   const members = checkouts.map(({ repo, path, branch, base }) => ({ repo, path, branch, base }))
@@ -175,8 +177,12 @@ export async function removeRepoFromRepoWorkspace(
   await deletion.unlinkDirectoryLinksIn(checkout.path)
   await worktrees.removeManagedWorktree(`id:${checkout.worktreeId}`, {
     deleteBranch: true,
+    force: options.force === true,
     waitForBackgroundRemoval: true
   })
+  if (options.force) {
+    await deletion.discardWorkspaceBranch(checkout)
+  }
   deps.notifyReposChanged()
   const { worktreeId: _id, repoId: _repoId, repoPath: _path, ...member } = checkout
   return archiveHookOverride ? { member, archiveHookOverride } : { member }

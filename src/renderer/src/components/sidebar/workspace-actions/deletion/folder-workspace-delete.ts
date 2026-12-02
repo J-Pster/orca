@@ -14,7 +14,7 @@ export function deleteFolderWorkspaceUnlessUnsaved(
   getState: () => AppState,
   folderWorkspaceId: string,
   executionHostId?: ExecutionHostId,
-  options?: Pick<FolderWorkspaceDeleteOptions, 'remove' | 'allowFailedArchiveHook'>
+  options?: Pick<FolderWorkspaceDeleteOptions, 'remove' | 'allowFailedArchiveHook' | 'force'>
 ): Promise<boolean> | null {
   const workspaceKey = folderWorkspaceKey(folderWorkspaceId)
   const ownerHostId = getExecutionHostIdForFolderWorkspace(
@@ -38,7 +38,8 @@ export function deleteFolderWorkspaceUnlessUnsaved(
     .deleteFolderWorkspace(folderWorkspaceId, {
       executionHostId,
       ...(options?.remove ? { remove: options.remove } : {}),
-      ...(options?.allowFailedArchiveHook ? { allowFailedArchiveHook: true } : {})
+      ...(options?.allowFailedArchiveHook ? { allowFailedArchiveHook: true } : {}),
+      ...(options?.force ? { force: true } : {})
     })
     .then((deleted) => {
       const current = getState()

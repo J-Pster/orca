@@ -2487,7 +2487,15 @@
       "enable": "Create multi-repo workspaces in this group",
       "folderTemplate": "Folder ({parent}: group folder, {group}: its name, {name}: workspace name)",
       "branchPrefix": "Branch prefix",
-      "defaultRepos": "Picked by default"
+      "defaultRepos": "Picked by default",
+      "hooksNote": "Orca makes the folder, worktrees and branch. Anything else your project needs (ports, databases, .env files) goes in the Setup and Archive scripts above: they run for each workspace, and for each project added or removed, with the variables listed there.",
+      "readMore": "Read more",
+      "env": {
+        "dir": "Multi-repo workspaces: the workspace folder. Unset for plain folder workspaces of the group.",
+        "repos": "Multi-repo workspaces: JSON list of the projects, each with repo, path, branch and base.",
+        "added": "Setup only: the project just added to the workspace. Unset when the workspace was just created.",
+        "removed": "Archive only: the project about to be removed. Unset when the whole workspace is deleted."
+      }
     }
   },
   "menu": {

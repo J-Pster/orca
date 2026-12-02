@@ -14,6 +14,9 @@ import {
 import { getFolderSourceRepos } from '../../../../../../shared/folder-workspaces/folder-workspace-source-repos'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
+import { Button } from '@/components/ui/button'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { MULTI_REPO_WORKSPACES_DOCS_URL } from './repo-workspace-hook-env-vars'
 
 /** Multi-repo workspaces: each workspace gets its own folder with one worktree per picked project. */
 export function ProjectGroupRepoWorkspacesSection({
@@ -80,6 +83,19 @@ export function ProjectGroupRepoWorkspacesSection({
         </div>
         {saved.enabled ? (
           <>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                'settings.groupRepoWorkspaces.hooksNote',
+                'Orca makes the folder, worktrees and branch. Anything else your project needs (ports, databases, .env files) goes in the Setup and Archive scripts above: they run for each workspace, and for each project added or removed, with the variables listed there.'
+              )}{' '}
+              <Button
+                variant="link-muted"
+                size="inline"
+                onClick={(event) => openAppHttpLink(MULTI_REPO_WORKSPACES_DOCS_URL, { event })}
+              >
+                {t('settings.groupRepoWorkspaces.readMore', 'Read more')}
+              </Button>
+            </p>
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">
                 {t(

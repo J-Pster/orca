@@ -5,7 +5,10 @@ import { useAppStore } from '@/store/index'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
 import { useBotShareReceiveRequest } from '@/components/bots/sharing/bot-share-receive-open'
 import { useHandToBotRequest } from '@/components/bots/hand-to-bot/hand-to-bot-open'
-import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending-worktree-creation'
+import {
+  selectPendingCreationKind,
+  selectPendingCreationOpensNativeChat
+} from '@/lib/workspace/creation/pending-creation-view'
 import { showsFloatingRightSidebarToggle } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import Sidebar from '../components/sidebar/index'
 import { AppRail } from '../components/app-rail/AppRail'
@@ -29,6 +32,10 @@ const MemoFloatingTerminalToggleButton = memo(FloatingTerminalToggleButton)
 const Landing = lazy(() => import('../components/onboarding/landing/Landing'))
 const WorktreeCreationPanel = lazy(
   () => import('../components/worktree-creation/WorktreeCreationPanel')
+)
+const PendingFolderPanel = lazy(() => import('../components/worktree-creation/PendingFolderPanel'))
+const PendingFolderNativeChat = lazy(
+  () => import('../components/worktree-creation/PendingFolderNativeChat')
 )
 const PendingNativeChatCreation = lazy(
   () => import('../components/worktree-creation/PendingNativeChatCreation')
@@ -104,10 +111,11 @@ function PendingCreationSurface(props: {
   creationId: string
   reserveCollapsedSidebarHeaderSpace: boolean
 }): React.JSX.Element {
-  const opensChat = useAppStore((s) => {
-    const entry = s.pendingWorktreeCreations[props.creationId]
-    return entry ? pendingCreationOpensNativeChat(entry) : false
-  })
+  const kind = useAppStore((s) => selectPendingCreationKind(s, props.creationId))
+  const opensChat = useAppStore((s) => selectPendingCreationOpensNativeChat(s, props.creationId))
+  if (kind === 'folder') {
+    return opensChat ? <PendingFolderNativeChat {...props} /> : <PendingFolderPanel {...props} />
+  }
   return opensChat ? <PendingNativeChatCreation {...props} /> : <WorktreeCreationPanel {...props} />
 }
 

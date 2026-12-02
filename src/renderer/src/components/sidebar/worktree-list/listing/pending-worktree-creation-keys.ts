@@ -10,10 +10,61 @@ export const EMPTY_PENDING_WORKTREE_CREATION_KEYS: string[] = Object.freeze(
 
 const keysBySource = new WeakMap<object, { visible: string[]; hidden: string[] }>()
 
+type FolderKeys = { visible: string[]; hidden: string[] }
+type FolderCatalog = readonly { id: string }[]
+
+const folderKeysBySource = new WeakMap<object, WeakMap<object, FolderKeys>>()
+const NO_FOLDER_CATALOG: FolderCatalog = []
+
+// A multi-repo create sits under the section of its first project, which is its project group's section.
+// Once its workspace is in the catalog the real row owns the slot, so the pending row must not duplicate it.
+function selectPendingFolderCreationKeys(
+  pendingFolderCreations: AppState['pendingFolderCreations'],
+  folderCatalog: FolderCatalog,
+  visibility: 'visible' | 'hidden'
+): string[] {
+  let byCatalog = folderKeysBySource.get(pendingFolderCreations)
+  if (!byCatalog) {
+    byCatalog = new WeakMap()
+    folderKeysBySource.set(pendingFolderCreations, byCatalog)
+  }
+  let cached = byCatalog.get(folderCatalog)
+  if (!cached) {
+    cached = { visible: [], hidden: [] }
+    const listedIds = new Set(folderCatalog.map((workspace) => workspace.id))
+    for (const creation of Object.values(pendingFolderCreations)) {
+      const listed =
+        creation.folderWorkspaceId !== undefined && listedIds.has(creation.folderWorkspaceId)
+      const visible = !listed && (creation.loaderVisible || creation.status === 'error')
+      cached[visible ? 'visible' : 'hidden'].push(
+        `${creation.creationId} ${creation.request.repoIds[0]}`
+      )
+    }
+    byCatalog.set(folderCatalog, cached)
+  }
+  return cached[visibility]
+}
+
 /** Cache creationId/repoId keys per slice; split on the first space because UUID creation IDs cannot contain spaces. */
 export function selectPendingWorktreeCreationKeys(
   pendingWorktreeCreations: AppState['pendingWorktreeCreations'] | undefined,
-  visibility: 'visible' | 'hidden' = 'visible'
+  visibility: 'visible' | 'hidden' = 'visible',
+  pendingFolderCreations?: AppState['pendingFolderCreations'],
+  folderCatalog: FolderCatalog = NO_FOLDER_CATALOG
+): string[] {
+  const folderKeys = pendingFolderCreations
+    ? selectPendingFolderCreationKeys(pendingFolderCreations, folderCatalog, visibility)
+    : EMPTY_PENDING_WORKTREE_CREATION_KEYS
+  const worktreeKeys = selectPendingWorktreeOnlyCreationKeys(pendingWorktreeCreations, visibility)
+  if (folderKeys.length === 0) {
+    return worktreeKeys
+  }
+  return worktreeKeys.length === 0 ? folderKeys : [...worktreeKeys, ...folderKeys]
+}
+
+function selectPendingWorktreeOnlyCreationKeys(
+  pendingWorktreeCreations: AppState['pendingWorktreeCreations'] | undefined,
+  visibility: 'visible' | 'hidden'
 ): string[] {
   if (!pendingWorktreeCreations) {
     return EMPTY_PENDING_WORKTREE_CREATION_KEYS

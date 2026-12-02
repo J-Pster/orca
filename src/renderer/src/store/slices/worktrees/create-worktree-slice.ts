@@ -26,6 +26,11 @@ import {
   createSetActivePendingWorktreeCreation,
   createUpdatePendingWorktreeCreation
 } from './create/pending-worktree-creation'
+import {
+  createBeginPendingFolderCreation,
+  createRemovePendingFolderCreation,
+  createUpdatePendingFolderCreation
+} from './create/pending-folder-creation'
 import { createRemoveWorktree } from './teardown/remove-worktree'
 import {
   createClearWorktreeDeleteState,
@@ -84,6 +89,9 @@ export const createWorktreeSlice: StateCreator<AppState, [], [], WorktreeSlice> 
   updatePendingWorktreeCreation: createUpdatePendingWorktreeCreation(set, get),
   removePendingWorktreeCreation: createRemovePendingWorktreeCreation(set, get),
   setActivePendingWorktreeCreation: createSetActivePendingWorktreeCreation(set, get),
+  beginPendingFolderCreation: createBeginPendingFolderCreation(set, get),
+  updatePendingFolderCreation: createUpdatePendingFolderCreation(set, get),
+  removePendingFolderCreation: createRemovePendingFolderCreation(set, get),
   removeWorktree: createRemoveWorktree(set, get),
   markWorktreesDeleting: createMarkWorktreesDeleting(set, get),
   markWorktreesQueuedForDeletion: createMarkWorktreesQueuedForDeletion(set, get),

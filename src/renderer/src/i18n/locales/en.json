@@ -3678,6 +3678,20 @@
             "ambiguousOwner": "Couldn't tell which computer runs this workspace. Reopen it and try again."
           }
         }
+      },
+      "pendingFolderCreation": {
+        "settingUp": "Setting up your workspace…",
+        "preparing": "Preparing workspace…",
+        "creatingFolder": "Creating workspace folder…",
+        "creatingWorktreesPlain": "Creating worktrees…",
+        "creatingWorktrees": "Creating worktrees {{current}}/{{total}}…",
+        "runningSetup": "Running setup…",
+        "startingAgent": "Opening chat…"
+      },
+      "folderCreationFlow": {
+        "notCreated": "The workspace could not be created.",
+        "heldMessageKept": "Your first message was not sent. Copy it from here:",
+        "createdWithProblem": "The workspace was created, but finishing it failed: {{detail}}"
       }
     },
     "hooks": {
@@ -5493,7 +5507,10 @@
             "fetch": "Fetch base branch",
             "create": "Create worktree",
             "setup": "Set up workspace",
-            "startAgent": "Start {{agent}}"
+            "startAgent": "Start {{agent}}",
+            "createFolder": "Create workspace folder",
+            "createWorktreesCount": "Create worktrees {{current}}/{{total}}",
+            "createWorktrees": "Create worktrees"
           },
           "VmBuildSheet": {
             "checks": "Check environment",
@@ -5506,6 +5523,15 @@
             "provision": "Provision VM",
             "retryChecks": "Retry checks",
             "title": "Building your VM"
+          },
+          "PendingFolderNativeChat": {
+            "opening": "Opening chat…",
+            "blockedFailed": "Retry creating the workspace to send",
+            "blockedHeld": "Sends when the workspace is ready"
+          },
+          "PendingFolderPanel": {
+            "failedFallback": "Something went wrong while creating the workspace.",
+            "failedTitle": "Couldn’t create workspace"
           }
         }
       },
@@ -9187,6 +9213,15 @@
           "environment": "Couldn’t start the naming agent",
           "emptyName": "The agent returned no usable name",
           "unknown": "The naming agent hit an error"
+        },
+        "PendingFolderRow": {
+          "creationFailed": "Creation failed",
+          "retry": "Retry",
+          "retryAria": "Retry workspace creation",
+          "dismiss": "Dismiss",
+          "hide": "Hide",
+          "dismissAria": "Dismiss workspace creation",
+          "hideAria": "Hide workspace creation progress"
         }
       },
       "shared": {

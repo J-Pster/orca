@@ -119,10 +119,13 @@ export async function createRepoWorkspaceMember(
 export async function createRepoWorkspaceMembers(
   deps: RepoWorkspaceWorktrees,
   workspace: FolderWorkspace,
-  repos: readonly Repo[]
+  repos: readonly Repo[],
+  /** Called before each project's worktree with the count already created and the total. */
+  onMember?: (done: number, total: number) => void
 ): Promise<RepoWorkspaceMember[]> {
   const created: (RepoWorkspaceMember & { worktreeId: string })[] = []
   for (const repo of repos) {
+    onMember?.(created.length, repos.length)
     try {
       created.push(await createRepoWorkspaceMember(deps, workspace, repo))
     } catch (error) {

@@ -6,6 +6,8 @@ import type { AgentLaunchPreferences } from '../agent-session/lifecycle/operatio
 
 export type FolderWorkspaceCreateInput = {
   projectGroupId: string
+  /** Renderer correlation id: main tags `folderWorkspaceCreate:progress` events with it. */
+  creationId?: string
   name?: string
   folderPath?: string | null
   /** Makes a multi-repo workspace: a new folder from the group's template holding one worktree per
@@ -37,3 +39,14 @@ export type FolderWorkspaceCreateResult = {
   CreateWorktreeResult,
   'setup' | 'setupReceipt' | 'startupTerminal' | 'warning' | 'setupTrustMismatch'
 >
+
+/** Phase main reports while it builds a multi-repo workspace. */
+export type FolderWorkspaceCreateProgress =
+  | { phase: 'creating-folder' }
+  /** `done` projects have their worktree; the next one is being created. */
+  | { phase: 'creating-worktrees'; done: number; total: number }
+  | { phase: 'running-setup'; folderWorkspaceId: string }
+
+export type FolderWorkspaceCreateProgressEvent = {
+  creationId: string
+} & FolderWorkspaceCreateProgress

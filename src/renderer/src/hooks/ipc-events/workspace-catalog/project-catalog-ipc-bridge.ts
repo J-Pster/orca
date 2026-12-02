@@ -5,6 +5,7 @@ import { useAppStore } from '../../../store/index'
 import { adoptFromEndpoint } from '../../../store/host-catalog/endpoint-catalog-adoption'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { refreshBotHost } from '@/lib/bot-catalog'
+import { folderCreationProgressPatch } from '@/lib/workspace/creation/folder-creation-progress'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { patchDetectedWorktreeHeadIdentities } from '@/store/slices/worktrees/listing/detected-worktree-head-identity'
 import { listNonRuntimeReposAddedSince } from '@/store/slices/worktrees/listing/added-repo-worktree-listing'
@@ -122,6 +123,15 @@ export function registerProjectCatalogIpcBridge(
         checkoutProgress: data.checkout ?? undefined,
         ...(data.worktreeId ? { worktreeId: data.worktreeId } : {})
       })
+    }) ?? (() => {})
+  )
+
+  // Why: a multi-repo create reports its phases under the creationId the composer sent (?. guards stale preload).
+  unsubs.push(
+    window.api.folderWorkspaces?.onCreateProgress?.((event) => {
+      useAppStore
+        .getState()
+        .updatePendingFolderCreation(event.creationId, folderCreationProgressPatch(event))
     }) ?? (() => {})
   )
 

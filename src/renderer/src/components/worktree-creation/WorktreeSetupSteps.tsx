@@ -8,8 +8,29 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { formatElapsedTime } from './worktree-creation-clock'
 import type { WorktreeSetupStep, WorktreeSetupStepId } from './worktree-setup-steps'
 
-function stepLabel(id: WorktreeSetupStepId, agentLabel: string, t: Translate = translate): string {
+function stepLabel(
+  id: WorktreeSetupStepId,
+  agentLabel: string,
+  t: Translate = translate,
+  count?: WorktreeSetupStep['count']
+): string {
   switch (id) {
+    case 'create-folder':
+      return t(
+        'auto.components.worktree.creation.WorktreeSetupSteps.createFolder',
+        'Create workspace folder'
+      )
+    case 'create-worktrees':
+      return count
+        ? t(
+            'auto.components.worktree.creation.WorktreeSetupSteps.createWorktreesCount',
+            'Create worktrees {{current}}/{{total}}',
+            count
+          )
+        : t(
+            'auto.components.worktree.creation.WorktreeSetupSteps.createWorktrees',
+            'Create worktrees'
+          )
     case 'prepare':
       return t('auto.components.worktree.creation.WorktreeSetupSteps.prepare', 'Prepare workspace')
     case 'fetch':
@@ -74,7 +95,7 @@ export function WorktreeSetupSteps({
                   step.state === 'failed' && 'text-destructive'
                 )}
               >
-                {stepLabel(step.id, agentLabel, t)}
+                {stepLabel(step.id, agentLabel, t, step.count)}
               </span>
               {step.percent !== null ? (
                 <span className="text-xs tabular-nums text-muted-foreground">{step.percent}%</span>

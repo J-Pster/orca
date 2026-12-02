@@ -41,6 +41,7 @@ import {
 import { mergeDraggedHostSectionOrder } from '../../../../../../shared/sidebar-list/hosts/host-section-order'
 import { sidebarWorkspaceRowFilters } from '../controls/sidebar-filter-actions'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { withWindowCreations } from './window-worktree-creations'
 export { withWindowCreations } from './window-worktree-creations'
 import { selectPendingWorktreeCreationKeys } from './pending-worktree-creation-keys'
@@ -69,10 +70,24 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
   const endedCreationIds = useSyncExternalStore(subscribeEndedCreations, readEndedCreations)
   const hiddenVmCheckouts = useSyncExternalStore(subscribeHiddenVmCheckouts, readHiddenVmCheckouts)
   const pendingCreationKeys = useAppStore(
-    useShallow((s) => selectPendingWorktreeCreationKeys(s.pendingWorktreeCreations))
+    useShallow((s) =>
+      selectPendingWorktreeCreationKeys(
+        s.pendingWorktreeCreations,
+        'visible',
+        s.pendingFolderCreations,
+        selectFolderWorkspaces(s)
+      )
+    )
   )
   const hiddenCreationKeys = useAppStore(
-    useShallow((s) => selectPendingWorktreeCreationKeys(s.pendingWorktreeCreations, 'hidden'))
+    useShallow((s) =>
+      selectPendingWorktreeCreationKeys(
+        s.pendingWorktreeCreations,
+        'hidden',
+        s.pendingFolderCreations,
+        selectFolderWorkspaces(s)
+      )
+    )
   )
   const workspaceHostOrder = useAppStore((s) => s.workspaceHostOrder)
   const { setWorkspaceHostOrder } = getAppStoreState()

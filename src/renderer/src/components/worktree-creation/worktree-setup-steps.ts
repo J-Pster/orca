@@ -4,7 +4,14 @@ import {
   type WorktreeCreationPhase
 } from '@/lib/workspace/creation/pending-worktree-creation'
 
-export type WorktreeSetupStepId = 'prepare' | 'fetch' | 'create' | 'setup' | 'start-agent'
+export type WorktreeSetupStepId =
+  | 'prepare'
+  | 'fetch'
+  | 'create'
+  | 'create-folder'
+  | 'create-worktrees'
+  | 'setup'
+  | 'start-agent'
 
 export type WorktreeSetupStepState = 'pending' | 'running' | 'done' | 'failed'
 
@@ -15,6 +22,8 @@ export type WorktreeSetupStep = {
   elapsedMs: number | null
   /** Git's checkout percent, only while the create step runs and git reports one. */
   percent: number | null
+  /** Projects done so far of the total, only on a multi-repo workspace's worktrees step. */
+  count?: { current: number; total: number }
 }
 
 type SetupStepEntry = Pick<
@@ -34,7 +43,10 @@ const PHASE_STEPS: readonly { phase: WorktreeCreationPhase; id: WorktreeSetupSte
   { phase: 'creating', id: 'create' }
 ]
 
-function startAgentStep(entry: SetupStepEntry, now: number): WorktreeSetupStep {
+export function startAgentStep(
+  entry: Pick<SetupStepEntry, 'status' | 'chatHandedOffAt'>,
+  now: number
+): WorktreeSetupStep {
   const startedAt = entry.chatHandedOffAt
   if (startedAt === undefined) {
     return { id: 'start-agent', state: 'pending', elapsedMs: null, percent: null }

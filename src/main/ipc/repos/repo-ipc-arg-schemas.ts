@@ -46,6 +46,7 @@ export const FolderWorkspaceCreateArgs = lazyZodSchema(() =>
     .object({
       ...FolderWorkspaceHookCreateShape,
       projectGroupId: z.string().min(1),
+      creationId: z.string().min(1).optional(),
       name: z.string().optional(),
       folderPath: z.string().nullable().optional(),
       repoIds: z.array(z.string().min(1)).min(1).optional(),

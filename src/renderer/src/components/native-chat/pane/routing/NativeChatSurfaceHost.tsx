@@ -2,6 +2,7 @@ import { Activity, memo, Suspense, useCallback, useMemo, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { Tab, TabGroup } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
 import { useAppStore } from '@/store'
+import { selectActivePendingHandoffWorktreeId } from '@/lib/workspace/creation/pending-creation-view'
 import { useWindowBackdropActive } from '@/app-shell/appearance/window-backdrop'
 import type { WorktreeRuntimeOwnerState } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import {
@@ -260,9 +261,7 @@ export function createNativeChatSurfaceEntriesSelector(): (
       ? state.activeGroupIdByWorktree[activeWorktreeId]
       : undefined
     const pendingId = state.activePendingCreationId ?? null
-    const pending = pendingId ? state.pendingWorktreeCreations[pendingId] : undefined
-    const handoffWorktreeId =
-      pending?.chatInputHandedOff && pending.worktreeId ? pending.worktreeId : null
+    const handoffWorktreeId = selectActivePendingHandoffWorktreeId(state)
     const hasDistinctHandoff = Boolean(handoffWorktreeId && handoffWorktreeId !== activeWorktreeId)
     const handoffTabs = hasDistinctHandoff
       ? (state.unifiedTabsByWorktree[handoffWorktreeId!] ?? EMPTY_UNIFIED_TABS)

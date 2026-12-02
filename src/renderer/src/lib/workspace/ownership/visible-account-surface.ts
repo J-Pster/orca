@@ -4,7 +4,10 @@ import {
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { getRepoMainWorktreeId } from '../../../../../shared/worktree/id'
-import { pendingCreationOpensNativeChat } from '../creation/pending-worktree-creation'
+import {
+  selectPendingCreationView,
+  type PendingCreationState
+} from '../creation/pending-creation-view'
 import { selectWorktreeCreationSurfaceShown } from '../creation/worktree-creation-surface'
 import {
   resolveIndexedRepoOwner,
@@ -17,7 +20,8 @@ import type { Tab, TabGroup } from '../../../../../shared/workspace-layout/tab-g
 import type { WorktreeRuntimeOwnerState } from './worktree-runtime-owner-state'
 
 export type VisibleAccountSurfaceState = WorktreeRuntimeOwnerState &
-  Pick<AppState, 'activeView' | 'activePendingCreationId' | 'pendingWorktreeCreations'> & {
+  Pick<AppState, 'activeView' | 'activePendingCreationId'> &
+  PendingCreationState & {
     activeGroupIdByWorktree?: Record<string, string>
     groupsByWorktree?: Record<string, readonly Pick<TabGroup, 'id' | 'activeTabId'>[]>
     unifiedTabsByWorktree?: Record<string, readonly Pick<Tab, 'id' | 'executionHostId'>[]>
@@ -47,6 +51,11 @@ export function pendingChatAccountOwner(
   state: VisibleAccountSurfaceState,
   creationId: string
 ): AccountSurfaceOwner {
+  const folder = state.pendingFolderCreations?.[creationId]
+  if (folder) {
+    // A multi-repo workspace has no source checkout to read options from; its group's host owns the chat.
+    return { hostId: folder.request.executionHostId ?? null }
+  }
   const entry = state.pendingWorktreeCreations[creationId]
   if (!entry) {
     return { hostId: null }
@@ -75,8 +84,7 @@ export function visibleAccountHostId(
 ): ExecutionHostId | null | undefined {
   const creationId = state.activePendingCreationId
   if (creationId && selectWorktreeCreationSurfaceShown(state)) {
-    const entry = state.pendingWorktreeCreations[creationId]
-    if (entry && pendingCreationOpensNativeChat(entry)) {
+    if (selectPendingCreationView(state, creationId)?.opensNativeChat) {
       return pendingChatAccountOwner(state, creationId).hostId
     }
   }

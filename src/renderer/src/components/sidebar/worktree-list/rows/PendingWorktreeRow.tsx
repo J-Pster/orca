@@ -7,6 +7,7 @@ import {
   type PendingWorktreeCreation
 } from '@/lib/workspace/creation/pending-worktree-creation'
 import { translate } from '@/i18n/i18n'
+import { PendingFolderRow } from './PendingFolderRow'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 
 function statusLabel(entry: PendingWorktreeCreation, t: Translate = translate): string {
@@ -46,7 +47,11 @@ export function PendingWorktreeRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const entry = useAppStore((s) => s.pendingWorktreeCreations[creationId])
+  const folderEntry = useAppStore((s) => s.pendingFolderCreations[creationId])
   const active = useAppStore((s) => s.activePendingCreationId === creationId)
+  if (folderEntry) {
+    return <PendingFolderRow creationId={creationId} entry={folderEntry} />
+  }
   if (!entry) {
     return <HostCreationRow repoName={repoName} />
   }

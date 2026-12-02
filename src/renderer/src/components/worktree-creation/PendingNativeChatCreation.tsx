@@ -18,22 +18,19 @@ import type { NativeChatStructuredComposerTransport } from '@/components/native-
 import { useNativeChatComposerError } from '@/components/native-chat/composer/controls/use-native-chat-composer-notice'
 import type { NativeChatComposerNotice } from '@/components/native-chat/composer/controls/native-chat-composer-notice'
 import { NativeChatEmptyState } from '@/components/native-chat/host-access/NativeChatEmptyState'
-import { NativeChatUserMessageRow } from '@/components/native-chat/messages/rows/NativeChatUserMessageRow'
 import {
   NATIVE_CHAT_APPEARANCE_ROOT_CLASS,
   NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS,
   nativeChatTranscriptOuterClass
 } from '@/components/native-chat/appearance/native-chat-appearance-style'
 import { useNativeChatStoreAppearanceStyle } from '@/components/native-chat/appearance/use-native-chat-store-appearance-style'
-import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
-import { deriveNativeChatRowContent } from '../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
 import WorktreeCreationTabStrip from './WorktreeCreationTabStrip'
 import { WorktreeSetupSteps } from './WorktreeSetupSteps'
 import { deriveWorktreeSetupSteps } from './worktree-setup-steps'
 import { useWorktreeCreationClock } from './worktree-creation-clock'
 import { pendingChatAccountOwner } from '@/lib/workspace/ownership/visible-account-surface'
-import type { NativeChatComposerDraftImage } from '@/components/native-chat/drafts/native-chat-composer-draft-storage'
 import { usePendingNativeChatOptions } from './use-pending-native-chat-options'
+import { HeldMessageRow } from './HeldMessageRow'
 
 const NO_COMMAND_CAUSES = {
   working: false,
@@ -53,6 +50,17 @@ function failureText(entry: PendingWorktreeCreation, t: Translate = translate): 
   )
 }
 
+function pickPendingWorktreeChatOption(
+  creationId: string,
+  picked: Readonly<Record<string, string>>
+): void {
+  const store = useAppStore.getState()
+  const current = store.pendingWorktreeCreations[creationId]
+  if (current && !current.chatInputHandedOff) {
+    store.updatePendingWorktreeCreation(creationId, { chatSessionOptions: picked })
+  }
+}
+
 /** A native chat's own pane while its worktree is created: the composer takes the first message now and the launch sends it. */
 export default function PendingNativeChatCreation({
   creationId,
@@ -69,7 +77,12 @@ export default function PendingNativeChatCreation({
   const executionHostId = useAppStore(
     (s) => pendingChatAccountOwner(s, creationId).hostId ?? undefined
   )
-  const options = usePendingNativeChatOptions(entry, executionHostId, sourceWorktreeId)
+  const options = usePendingNativeChatOptions(
+    entry,
+    executionHostId,
+    sourceWorktreeId,
+    pickPendingWorktreeChatOption
+  )
   const appearanceStyle = useNativeChatStoreAppearanceStyle()
   const composerRef = React.useRef<NativeChatComposerHandle>(null)
   const { composerError, reportComposerError } = useNativeChatComposerError(NO_COMMAND_CAUSES)
@@ -240,40 +253,5 @@ export default function PendingNativeChatCreation({
         />
       </div>
     </div>
-  )
-}
-
-function HeldMessageRow({
-  creationId,
-  text,
-  images
-}: {
-  creationId: string
-  text: string
-  images?: readonly NativeChatComposerDraftImage[]
-}): React.JSX.Element {
-  const rowRef = React.useRef<HTMLDivElement | null>(null)
-  const message = React.useMemo(
-    (): NativeChatMessage => ({
-      id: `${pendingCreationChatDraftScopeKey(creationId)}:first-message`,
-      role: 'user',
-      blocks: [
-        { type: 'text', text },
-        ...(images ?? []).map(({ path }) => ({ type: 'image-ref' as const, path }))
-      ],
-      timestamp: null,
-      source: 'transcript'
-    }),
-    [creationId, images, text]
-  )
-  const { markdown, prose } = deriveNativeChatRowContent(message.blocks)
-  return (
-    <NativeChatUserMessageRow
-      message={message}
-      markdown={markdown}
-      prose={prose}
-      rowRef={rowRef}
-      onRefolded={() => {}}
-    />
   )
 }

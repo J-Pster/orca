@@ -120,7 +120,12 @@ export function computeRenderedSidebarRows(
     importedWorktreesByRepo: buildImportedWorktreesCardCandidates(noticeInputs),
     newExternalWorktreesInboxByRepo: buildNewExternalWorktreesInboxCandidates(noticeInputs),
     pendingCreations: toPendingCreationRefs(
-      selectPendingWorktreeCreationKeys(state.pendingWorktreeCreations)
+      selectPendingWorktreeCreationKeys(
+        state.pendingWorktreeCreations,
+        'visible',
+        state.pendingFolderCreations,
+        selectFolderWorkspaces(state)
+      )
     ),
     projectGrouping: { projects: projection.projects, projectHostSetups: projection.setups },
     folderWorkspaces: filterFolderWorkspacesForVisibleHosts(

@@ -2,6 +2,7 @@ import type { RepoWorkspaceMember } from '../../../shared/project/groups/project
 import type { DiffCommentBaseMutation } from '../../../shared/file-review/diff-comment-mutation'
 import type {
   FolderWorkspaceCreateInput,
+  FolderWorkspaceCreateProgressEvent,
   FolderWorkspaceCreateResult
 } from '../../../shared/folder-workspaces/folder-workspace-create'
 import type { WorkspaceMetadataSet } from '../../../shared/worktree/metadata/workspace-metadata-set'
@@ -250,6 +251,8 @@ export type FolderWorkspacesApi = {
     repoId: string
     runHooks?: boolean
   }) => Promise<{ member: RepoWorkspaceMember }>
+  /** Phase events of a multi-repo create that carried a `creationId`. */
+  onCreateProgress: (callback: (data: FolderWorkspaceCreateProgressEvent) => void) => () => void
 }
 
 export type SparsePresetsApi = {

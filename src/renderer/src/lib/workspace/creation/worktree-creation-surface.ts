@@ -5,10 +5,10 @@ import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 import { toast } from 'sonner'
 import type { AppState } from '@/store/types'
 import {
-  pendingWorktreeCreationIsVisible,
-  type WorktreeCreationRequest,
-  type PendingWorktreeCreation
-} from '@/lib/workspace/creation/pending-worktree-creation'
+  selectPendingCreationView,
+  type PendingCreationState
+} from '@/lib/workspace/creation/pending-creation-view'
+import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
 
 export function isInstantFolderWorktreeCreation(
   state: Pick<AppState, 'repos'>,
@@ -38,8 +38,7 @@ export type WorktreeCreationSurfaceInput = {
 export function isWorktreeCreationSelected(
   state: Pick<UISlice, 'activeView'> & {
     activePendingCreationId: string | null
-    pendingWorktreeCreations: Record<string, PendingWorktreeCreation>
-  },
+  } & PendingCreationState,
   creationId: string,
   originView: UISlice['activeView']
 ): boolean {
@@ -47,7 +46,8 @@ export function isWorktreeCreationSelected(
     state.activePendingCreationId === creationId &&
     (state.activeView === originView ||
       (state.activeView === 'terminal' &&
-        state.pendingWorktreeCreations[creationId]?.loaderVisible === true))
+        (state.pendingWorktreeCreations[creationId] ?? state.pendingFolderCreations?.[creationId])
+          ?.loaderVisible === true))
   )
 }
 
@@ -60,15 +60,14 @@ export function shouldShowWorktreeCreationSurface({
 }
 
 export function selectWorktreeCreationSurfaceShown(
-  state: Pick<AppState, 'activeView' | 'activePendingCreationId' | 'pendingWorktreeCreations'>
+  state: Pick<AppState, 'activeView' | 'activePendingCreationId'> & PendingCreationState
 ): boolean {
   const { activeView, activePendingCreationId } = state
   return shouldShowWorktreeCreationSurface({
     activeView,
     activePendingCreationId,
     hasActivePendingCreation:
-      activePendingCreationId !== null &&
-      pendingWorktreeCreationIsVisible(state.pendingWorktreeCreations[activePendingCreationId])
+      selectPendingCreationView(state, activePendingCreationId)?.visible === true
   })
 }
 

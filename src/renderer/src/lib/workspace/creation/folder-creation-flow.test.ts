@@ -220,8 +220,9 @@ describe('background multi-repo creation', () => {
       await vi.waitFor(() =>
         expect(useAppStore.getState().pendingFolderCreations[creationId].status).toBe('error')
       )
+      const { startedAt } = useAppStore.getState().pendingFolderCreations[creationId]
       useAppStore.setState({
-        folderWorkspaces: [{ ...result.folderWorkspace, createdAt: Date.now() }]
+        folderWorkspaces: [{ ...result.folderWorkspace, createdAt: startedAt }]
       })
       flow.retryBackgroundRepoWorkspaceCreation(creationId)
       expect(pending()).toEqual([])

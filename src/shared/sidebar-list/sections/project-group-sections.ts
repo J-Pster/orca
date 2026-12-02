@@ -7,7 +7,8 @@ import { getProjectGroupHeaderKey } from './group-keys'
 import { appendOrderedGroups } from './group-sections'
 import type { SectionAppendContext } from './group-sections'
 import type { OrderedGroupEntry } from './worktree-group-entry'
-import { appendWorktreeRows } from './row-builders'
+import { appendWorktreeRows, buildPendingCreationRow } from './row-builders'
+import type { PendingCreationRef } from '../row-types'
 import { getFolderLaneSectionKey } from '../folders/folder-workspace-occurrences'
 import { walkProjectGroupTree } from './project-group-tree'
 
@@ -17,6 +18,7 @@ export function appendProjectGroupSections(
     orderedGroups: OrderedGroupEntry[]
     projectGroups: readonly ProjectGroup[]
     folderWorkspaces: readonly RenderableFolderWorkspace[]
+    pendingByProjectGroup: ReadonlyMap<string, PendingCreationRef[]>
     hideEmptyGroups: boolean
     projectOrderBy: ProjectOrderBy
     repoOrder: Map<string, number> | undefined
@@ -28,6 +30,10 @@ export function appendProjectGroupSections(
   for (const pair of args.folderWorkspaces) {
     const groupId = pair.folderWorkspace.projectGroupId
     folderCountByGroupId.set(groupId, (folderCountByGroupId.get(groupId) ?? 0) + 1)
+  }
+  // A group whose only content is an in-progress create still renders its header.
+  for (const [groupId, creations] of args.pendingByProjectGroup) {
+    folderCountByGroupId.set(groupId, (folderCountByGroupId.get(groupId) ?? 0) + creations.length)
   }
   walkProjectGroupTree(
     {
@@ -52,6 +58,9 @@ export function appendProjectGroupSections(
         })
         if (collapsedGroups.has(key)) {
           return false
+        }
+        for (const creation of args.pendingByProjectGroup.get(projectGroup.id) ?? []) {
+          result.push(buildPendingCreationRow(creation, ctx.repoMap))
         }
         // The group's folders, with whatever is nested under them, precede its projects.
         appendWorktreeRows(result, ctx.repoOf, ctx.occurrencePlan, {

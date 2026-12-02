@@ -45,7 +45,10 @@ import {
   isLocalWslMoveRow,
   shouldDropWslMoveProjectUpdate
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
-import type { addRepoToRepoWorkspace } from './repo-workspace-operations'
+import type {
+  addRepoToRepoWorkspace,
+  removeRepoFromRepoWorkspace
+} from './repo-workspace-operations'
 
 export class RuntimeProjectGroupController {
   constructor(private readonly deps: RuntimeProjectGroupDependencies) {}
@@ -239,6 +242,15 @@ export class RuntimeProjectGroupController {
   ): ReturnType<typeof addRepoToRepoWorkspace> {
     const { addRepoToRepoWorkspace: add } = await import('./repo-workspace-operations')
     return add(this.deps, folderWorkspaceId, repoId, options)
+  }
+
+  async removeRepoFromFolderWorkspace(
+    folderWorkspaceId: string,
+    repoId: string,
+    options: { runHooks?: boolean; allowFailedArchiveHook?: boolean } = {}
+  ): ReturnType<typeof removeRepoFromRepoWorkspace> {
+    const { removeRepoFromRepoWorkspace: remove } = await import('./repo-workspace-operations')
+    return remove(this.deps, folderWorkspaceId, repoId, options)
   }
 
   async getFolderPathStatus(

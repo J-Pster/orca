@@ -20522,6 +20522,11 @@
           "createWorktree": "Create worktree",
           "created": "Created worktree {{name}} in {{repo}}",
           "createFailed": "Could not create a worktree in {{repo}}."
+        },
+        "FolderRepoRemoveRows": {
+          "remove": "Remove from workspace",
+          "removed": "Removed {{repo}} from {{name}}",
+          "removeFailed": "Could not remove {{repo}} from this workspace."
         }
       },
       "link": {

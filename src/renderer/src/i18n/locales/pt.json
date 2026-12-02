@@ -20486,6 +20486,11 @@
           "loadFailedKeptLastGood": "{{value0}} falhou ao carregar. Mostrando a última versão carregada.",
           "pluginMessage": "Mensagem de {{value0}}: {{value1}}",
           "reloaded": "Recarregado"
+        },
+        "FolderRepoRemoveRows": {
+          "remove": "Remover do workspace",
+          "removed": "{{repo}} removido de {{name}}",
+          "removeFailed": "Não foi possível remover {{repo}} deste workspace."
         }
       },
       "cmd": {

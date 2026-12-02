@@ -11,7 +11,11 @@ import { readWorktreeList } from '../../git/worktrees/catalog/worktree-list-read
 import { getLocalProjectWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 
-export type RepoWorkspaceCheckout = RepoWorkspaceMember & { worktreeId: string; repoPath: string }
+export type RepoWorkspaceCheckout = RepoWorkspaceMember & {
+  worktreeId: string
+  repoId: string
+  repoPath: string
+}
 
 /** The group's worktrees that live inside the workspace folder: the ones the workspace owns. */
 export async function listRepoWorkspaceCheckouts(
@@ -39,6 +43,7 @@ export async function listRepoWorkspaceCheckouts(
       const branch = worktree.branch.replace(/^refs\/heads\//, '')
       checkouts.push({
         worktreeId: composeWorktreeId(repo.id, worktree.path),
+        repoId: repo.id,
         repo: repo.displayName,
         repoPath: repo.path,
         path: worktree.path,

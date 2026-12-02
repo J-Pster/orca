@@ -244,6 +244,12 @@ export type FolderWorkspacesApi = {
     repoId: string
     runSetup?: boolean
   }) => Promise<{ member: RepoWorkspaceMember; warning?: string }>
+  /** Refused while the project's checkout holds work not in its base branch. */
+  removeRepo: (args: {
+    folderWorkspaceId: string
+    repoId: string
+    runHooks?: boolean
+  }) => Promise<{ member: RepoWorkspaceMember }>
 }
 
 export type SparsePresetsApi = {

@@ -137,6 +137,8 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  worktree create           Create a new Orca-managed worktree',
   '  worktree set              Update Orca metadata for a worktree',
   '  worktree rm               Remove a worktree from Orca and git',
+  '  worktree add-repo         Add a project of the group to a multi-repo workspace',
+  '  worktree remove-repo      Remove one project from a multi-repo workspace',
   '  worktree ps               Show a compact orchestration summary across worktrees',
   '  ports                     List the listening ports Orca detected for a workspace',
   '',

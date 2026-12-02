@@ -93,7 +93,7 @@ export async function prepareGroupFolderCreation(args: {
                 extraEnv: repoWorkspaceHookEnv(
                   workspace.folderPath,
                   input.repoWorkspaceMembers ?? [],
-                  input.repoWorkspaceAddedRepo
+                  input.repoWorkspaceAddedRepo ? { added: input.repoWorkspaceAddedRepo } : undefined
                 )
               }
             : {})

@@ -27,7 +27,7 @@ export async function runRepoWorkspaceSetup(
       worktreeId: folderWorkspaceKey(workspace.id),
       displayName: workspace.name,
       workspacePath: workspace.folderPath,
-      extraEnv: repoWorkspaceHookEnv(workspace.folderPath, members, addedRepo)
+      extraEnv: repoWorkspaceHookEnv(workspace.folderPath, members, { added: addedRepo })
     },
     hooks
   })

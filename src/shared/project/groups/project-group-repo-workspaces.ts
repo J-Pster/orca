@@ -53,15 +53,19 @@ export type RepoWorkspaceMember = {
   base: string
 }
 
+/** The one project a hook runs for after the workspace was created: the one added or removed. */
+export type RepoWorkspaceMemberChange = { added: string } | { removed: string }
+
 /** What a multi-repo workspace's hooks receive besides the usual workspace variables. */
 export function repoWorkspaceHookEnv(
   folderPath: string,
   members: readonly RepoWorkspaceMember[],
-  addedRepo?: string
+  change?: RepoWorkspaceMemberChange
 ): Record<string, string> {
   return {
     ORCA_WORKSPACE_DIR: folderPath,
     ORCA_WORKSPACE_REPOS: JSON.stringify(members),
-    ...(addedRepo ? { ORCA_WORKSPACE_ADDED_REPO: addedRepo } : {})
+    ...(change && 'added' in change ? { ORCA_WORKSPACE_ADDED_REPO: change.added } : {}),
+    ...(change && 'removed' in change ? { ORCA_WORKSPACE_REMOVED_REPO: change.removed } : {})
   }
 }

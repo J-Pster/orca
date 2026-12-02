@@ -7,6 +7,7 @@ import {
   FolderWorkspaceCreate,
   FolderWorkspaceDelete,
   FolderWorkspacePathStatus,
+  FolderWorkspaceRemoveRepo,
   FolderWorkspaceSelector,
   FolderWorkspaceUpdate
 } from '../../../../../shared/rpc-contract/workspaces/folder-workspace-params'
@@ -74,6 +75,16 @@ export const FOLDER_WORKSPACE_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.addRepoToFolderWorkspace(params.folderWorkspaceId, params.repoId, {
         runSetup: params.runSetup
+      })
+  }),
+  defineMethod({
+    name: 'folderWorkspace.removeRepo',
+    permission: 'workspace',
+    params: FolderWorkspaceRemoveRepo,
+    handler: async (params, { runtime }) =>
+      runtime.removeRepoFromFolderWorkspace(params.folderWorkspaceId, params.repoId, {
+        runHooks: params.runHooks,
+        allowFailedArchiveHook: params.allowFailedArchiveHook
       })
   }),
   defineMethod({

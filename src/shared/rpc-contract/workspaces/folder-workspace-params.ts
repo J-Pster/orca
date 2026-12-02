@@ -157,3 +157,12 @@ export const FolderWorkspaceAddRepo = lazyZodSchema(() =>
     runSetup: z.boolean().optional()
   })
 )
+
+export const FolderWorkspaceRemoveRepo = lazyZodSchema(() =>
+  z.object({
+    folderWorkspaceId: requiredString('Missing folder workspace id'),
+    repoId: requiredString('Missing project id'),
+    runHooks: z.boolean().optional(),
+    allowFailedArchiveHook: z.boolean().optional()
+  })
+)

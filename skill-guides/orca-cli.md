@@ -162,7 +162,11 @@ ORCA worktree set --worktree id:<repoId>::<worktreePath> --parent-worktree folde
 ORCA worktree set --worktree active --gitlab-issue '#42' --gitlab-mr '!77' --json
 ORCA worktree set --worktree active --pr null --gitlab-mr null --json
 ORCA worktree rm --worktree id:<repoId>::<worktreePath> --force --json
+ORCA worktree add-repo --worktree current --repo <repo> --run-hooks --json
+ORCA worktree remove-repo --worktree current --repo <repo> --run-hooks --json
 ```
+
+Multi-repo workspaces: `worktree add-repo` adds a project of the group (its worktree goes in the workspace folder, on the workspace branch) and `worktree remove-repo` takes one out (its worktree and workspace branch go; the other projects stay). `--worktree` takes the workspace (`folder:<id>`) or any project worktree inside it, so `current` works from a checkout. `remove-repo` refuses, and removes nothing, while that checkout has uncommitted changes or commits not in its base branch. `--run-hooks` runs the group's setup (add) or archive (remove) script for that project, named in `ORCA_WORKSPACE_ADDED_REPO` or `ORCA_WORKSPACE_REMOVED_REPO`; pass it when the group's `orca.yaml` wires the workspace in (ports, links, services).
 
 `repo add` defaults to Git. Use `--kind folder` for an ordinary directory or a parent of separate Git repositories; worktrees attached to a folder workspace appear in its Source Control panel, one section each. With `--environment`, pass an absolute path on that server.
 

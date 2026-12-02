@@ -6,6 +6,7 @@ import { getAttachedWorktreesForFolderWorkspace } from './folder-workspace-attac
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { selectSidebarChildrenByParentIdentity } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
 import { FolderRepoCreateRows, FolderWorkspaceEmptyState } from './folder-workspace-empty-state'
+import { FolderRepoRemoveRows } from './FolderRepoRemoveRows'
 
 export default function FolderWorkspaceWorktreesPanel(): React.JSX.Element {
   const t = useTranslate()
@@ -74,11 +75,18 @@ export default function FolderWorkspaceWorktreesPanel(): React.JSX.Element {
             />
           </div>
           {folderWorkspace.repoWorkspace ? (
-            <FolderRepoCreateRows
-              folderWorkspace={folderWorkspace}
-              excludeRepoIds={memberRepoIds}
-              className="mt-3 max-w-none"
-            />
+            <>
+              <FolderRepoRemoveRows
+                folderWorkspace={folderWorkspace}
+                memberRepoIds={memberRepoIds}
+                className="mt-3"
+              />
+              <FolderRepoCreateRows
+                folderWorkspace={folderWorkspace}
+                excludeRepoIds={memberRepoIds}
+                className="mt-3 max-w-none"
+              />
+            </>
           ) : null}
         </div>
       )}

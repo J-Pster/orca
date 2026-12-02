@@ -12,6 +12,7 @@ import {
 import {
   FolderWorkspaceHookCreateShape,
   FolderWorkspaceAddRepo,
+  FolderWorkspaceRemoveRepo,
   FolderWorkspaceDelete,
   FolderWorkspaceSelector,
   assertFolderWorkspaceStartup
@@ -100,6 +101,8 @@ export const FolderWorkspaceSelectorArgs = lazyZodSchema(() =>
 export const FolderWorkspaceDeleteArgs = FolderWorkspaceDelete
 
 export const FolderWorkspaceAddRepoArgs = FolderWorkspaceAddRepo
+
+export const FolderWorkspaceRemoveRepoArgs = FolderWorkspaceRemoveRepo
 
 export const FolderWorkspaceGetArgs = FolderWorkspaceSelector
 

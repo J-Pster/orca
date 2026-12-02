@@ -39,6 +39,7 @@ beforeEach(() => {
   git(repo, 'worktree', 'add', '-q', '-b', 'ws/a', path, 'main')
   checkout = {
     worktreeId: `r::${path}`,
+    repoId: 'r',
     repo: 'api',
     repoPath: repo,
     path,

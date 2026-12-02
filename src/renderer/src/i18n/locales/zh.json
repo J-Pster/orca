@@ -19323,6 +19323,11 @@
           "createWorktree": "创建工作树",
           "created": "已在 {{repo}} 中创建工作树 {{name}}",
           "createFailed": "无法在 {{repo}} 中创建工作树"
+        },
+        "FolderRepoRemoveRows": {
+          "remove": "从工作区移除",
+          "removed": "已从 {{name}} 移除 {{repo}}",
+          "removeFailed": "无法从此工作区移除 {{repo}}。"
         }
       },
       "link": {

@@ -20271,6 +20271,11 @@
           "createWorktree": "Worktree erstellen",
           "created": "Worktree {{name}} in {{repo}} erstellt",
           "createFailed": "In {{repo}} konnte kein Worktree erstellt werden."
+        },
+        "FolderRepoRemoveRows": {
+          "remove": "Aus dem Workspace entfernen",
+          "removed": "{{repo}} aus {{name}} entfernt",
+          "removeFailed": "{{repo}} konnte nicht aus diesem Workspace entfernt werden."
         }
       },
       "link": {

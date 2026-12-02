@@ -1189,6 +1189,8 @@
 1 src/main/runtime/orchestration/workers/turn-stops/worker-turn-stop-report.ts # one savepoint per real worker presence change, around orchestration DB writes that were already synchronous, so the report and its record commit together
 2 src/main/runtime/push/push-unregister-outbox.ts
 1 src/main/runtime/repositories/folder-workspace-deletion.ts
+2 src/main/runtime/repositories/repo-workspace-operations.ts # one setup or archive hook run per project added to or removed from a multi-repo workspace, through the same hook helpers as folder-workspace-deletion.ts
+2 src/main/runtime/repositories/repo-workspace-setup.ts # reads and runs the group's setup hook once per project added to a multi-repo workspace, like runtime-group-folder-setup.ts
 2 src/main/runtime/repositories/runtime-nested-repo-import.ts
 1 src/main/runtime/repositories/runtime-project-host-setup-controller.ts
 3 src/main/runtime/repositories/runtime-repository-hooks-commands.ts

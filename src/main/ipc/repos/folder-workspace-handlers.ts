@@ -10,6 +10,7 @@ import {
   FolderWorkspacePathStatusArgs,
   FolderWorkspaceDeleteArgs,
   FolderWorkspaceGetArgs,
+  FolderWorkspaceRemoveRepoArgs,
   FolderWorkspaceUpdateArgs,
   parseProjectGroupIpcArgs
 } from './repo-ipc-arg-schemas'
@@ -27,7 +28,10 @@ export function registerFolderWorkspaceHandlers(
   store: Store,
   runtime: Pick<
     OrcaRuntimeService,
-    'deleteFolderWorkspace' | 'createFolderWorkspace' | 'addRepoToFolderWorkspace'
+    | 'deleteFolderWorkspace'
+    | 'createFolderWorkspace'
+    | 'addRepoToFolderWorkspace'
+    | 'removeRepoFromFolderWorkspace'
   > &
     Partial<Pick<OrcaRuntimeService, 'getExistingOrchestrationDb'>>
 ): void {
@@ -122,6 +126,17 @@ export function registerFolderWorkspaceHandlers(
     )
     return runtime.addRepoToFolderWorkspace(args.folderWorkspaceId, args.repoId, {
       runSetup: args.runSetup
+    })
+  })
+
+  ipcMain.handle('folderWorkspaces:removeRepo', async (_event, rawArgs: unknown) => {
+    const args = parseProjectGroupIpcArgs(
+      FolderWorkspaceRemoveRepoArgs,
+      rawArgs,
+      'invalid_folder_workspace_remove_repo_args'
+    )
+    return runtime.removeRepoFromFolderWorkspace(args.folderWorkspaceId, args.repoId, {
+      runHooks: args.runHooks
     })
   })
 

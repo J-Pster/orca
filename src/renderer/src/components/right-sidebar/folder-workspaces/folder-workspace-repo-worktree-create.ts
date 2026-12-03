@@ -5,6 +5,7 @@ import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/pro
 import { runtimeTargetSupportsCapability } from '@/runtime/rpc/compatibility/runtime-target-capability'
 import { runtimeRpcTargetForAuthorityKey } from '@/runtime/rpc/targets/runtime-client-target'
 import { useAppStore } from '@/store/index'
+import { addRepoOnOwner, repoWorkspaceOwner } from './repo-workspace-membership'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { WORKTREE_CREATE_EXACT_NAME_TAKEN_CODE } from '../../../../../shared/new-workspace/worktree-create-collision'
 import { hasRuntimeRpcErrorCode } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
@@ -76,10 +77,9 @@ export async function createFolderRepoWorktree(
  * group's setup again (once its trust is confirmed) so it can wire the new checkout in.
  */
 async function addToRepoWorkspace(folderWorkspace: FolderWorkspace, repo: Repo): Promise<void> {
-  const state = useAppStore.getState()
-  const group = state.projectGroups.find((entry) => entry.id === folderWorkspace.projectGroupId)
-  const owner = group ? projectGroupHookOwner(group) : null
   try {
+    const { target, group } = repoWorkspaceOwner(folderWorkspace)
+    const owner = group ? projectGroupHookOwner(group) : null
     const runSetup =
       owner && group
         ? (await ensureHooksConfirmed(
@@ -89,7 +89,7 @@ async function addToRepoWorkspace(folderWorkspace: FolderWorkspace, repo: Repo):
             getRepoExecutionHostId(group)
           )) === 'run'
         : false
-    const { warning } = await window.api.folderWorkspaces.addRepo({
+    const { warning } = await addRepoOnOwner(target, {
       folderWorkspaceId: folderWorkspace.id,
       repoId: repo.id,
       runSetup

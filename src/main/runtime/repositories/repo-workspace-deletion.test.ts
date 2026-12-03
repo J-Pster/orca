@@ -118,11 +118,22 @@ describe('discardWorkspaceBranch', () => {
       'work'
     )
     git(checkout.repoPath, 'worktree', 'remove', '--force', checkout.path)
-    await discardWorkspaceBranch(checkout)
-    await discardWorkspaceBranch(checkout)
+    await discardWorkspaceBranch(checkout, 'ws/a')
+    await discardWorkspaceBranch(checkout, 'ws/a')
     expect(
       execFileSync('git', ['branch', '--list', 'ws/a'], { cwd: checkout.repoPath }).toString()
     ).toBe('')
+  })
+
+  it('keeps a branch the checkout switched to that is not the workspace branch', async () => {
+    git(checkout.path, 'switch', '-q', '-c', 'feature/mine')
+    git(checkout.repoPath, 'worktree', 'remove', '--force', checkout.path)
+    await discardWorkspaceBranch({ ...checkout, branch: 'feature/mine' }, 'ws/a')
+    expect(
+      execFileSync('git', ['branch', '--list', 'feature/mine'], {
+        cwd: checkout.repoPath
+      }).toString()
+    ).toContain('feature/mine')
   })
 })
 
@@ -137,6 +148,43 @@ describe('removeRepoWorkspaceFolder', () => {
     await removeRepoWorkspaceFolder(folder)
     expect(existsSync(folder)).toBe(false)
     expect(existsSync(join(outside, 'keep.txt'))).toBe(true)
+  })
+
+  it('moves what is left to the recycle bin when the host has one', async () => {
+    const folder = join(root, 'g-ws-trash')
+    mkdirSync(folder)
+    writeFileSync(join(folder, 'notes.md'), 'x')
+    const trashed: string[] = []
+    await removeRepoWorkspaceFolder(folder, async (path) => {
+      trashed.push(path)
+      rmSync(path, { recursive: true, force: true })
+      return true
+    })
+    expect(trashed).toEqual([folder])
+    expect(existsSync(folder)).toBe(false)
+  })
+
+  it(
+    'deletes the folder when the recycle bin refuses it',
+    async () => {
+      const folder = join(root, 'g-ws-refused')
+      mkdirSync(folder)
+      writeFileSync(join(folder, 'notes.md'), 'x')
+      await removeRepoWorkspaceFolder(folder, async () => {
+        throw new Error('Failed to move item to trash')
+      })
+      expect(existsSync(folder)).toBe(false)
+    },
+    // The refused recycle bin is retried for about 5 s before the folder is deleted.
+    15_000
+  )
+
+  it('deletes the folder when the host has no recycle bin', async () => {
+    const folder = join(root, 'g-ws-headless')
+    mkdirSync(folder)
+    writeFileSync(join(folder, 'notes.md'), 'x')
+    await removeRepoWorkspaceFolder(folder, async () => false)
+    expect(existsSync(folder)).toBe(false)
   })
 
   it('waits for a process that still has the folder as its working directory', async () => {

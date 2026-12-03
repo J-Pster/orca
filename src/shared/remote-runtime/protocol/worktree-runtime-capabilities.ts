@@ -125,6 +125,11 @@ export const PROJECT_GROUP_FOLDER_SETUP_RUNTIME_CAPABILITY = 'projectGroup.folde
 export const PROJECT_GROUP_FOLDER_ARCHIVE_RUNTIME_CAPABILITY =
   'projectGroup.folder-archive.v1' as const
 
+// Hosts that create multi-repo workspaces (`repoIds` on folderWorkspace.create) and add or remove
+// their projects. An older host drops `repoIds` and would create a plain folder instead.
+export const PROJECT_GROUP_REPO_WORKSPACE_RUNTIME_CAPABILITY =
+  'projectGroup.repo-workspace.v1' as const
+
 // Hosts that honor branchIntent 'create-exact': the unsuffixed new branch, or a coded refusal.
 export const WORKTREE_CREATE_EXACT_NAME_RUNTIME_CAPABILITY =
   'worktree.create.exact-name.v1' as const
@@ -164,6 +169,7 @@ export const WORKTREE_RUNTIME_CAPABILITIES = [
   WORKTREE_FOLDER_SETUP_RUNTIME_CAPABILITY,
   PROJECT_GROUP_FOLDER_SETUP_RUNTIME_CAPABILITY,
   PROJECT_GROUP_FOLDER_ARCHIVE_RUNTIME_CAPABILITY,
+  PROJECT_GROUP_REPO_WORKSPACE_RUNTIME_CAPABILITY,
   WORKTREE_CREATE_EXACT_NAME_RUNTIME_CAPABILITY,
   ...(ORCA_SIDEBAR_INPUTS_IS_MAIN ? [] : [WORKTREE_ROWS_CHANGED_EVENT_RUNTIME_CAPABILITY])
 ] as const

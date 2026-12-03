@@ -29,6 +29,7 @@ import { emitRepoAdded } from './repo-added-telemetry'
 import { notifyReposChanged } from './repos-changed-notification'
 import { addLocalRepoFromPath } from './local-repo-registration'
 import { getDefaultCreateProjectParent } from '../../runtime/repositories/default-create-project-parent'
+import { findRepositoryHoldingParent } from '../../runtime/repositories/repository-create-parent'
 
 const GIT_AVAILABILITY_TIMEOUT_MS = 1500
 
@@ -111,6 +112,10 @@ export function registerRepoCreationHandlers(
       if (existing) {
         emitRepoAdded('folder_picker', true, repoKind === 'git')
         return { repo: existing }
+      }
+      const holdingRepository = await findRepositoryHoldingParent(parentPath)
+      if (holdingRepository) {
+        return repoCreateFailure('parentInsideRepository', { detail: holdingRepository })
       }
 
       // Accept empty preexisting folders without overwriting user files.

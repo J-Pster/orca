@@ -4,6 +4,8 @@ export const REPO_CREATE_FAILURE_COPY = {
   nameInvalid: 'Name cannot contain slashes or be "." / ".."',
   parentRequired: 'Parent directory is required',
   parentNotAbsolute: 'Parent directory must be an absolute path',
+  parentInsideRepository:
+    '{{detail}} is already a Git repository, so Orca will not create a new project inside it. To add that folder as a project, use Browse folder; to create a new project, choose a location outside it.',
   targetInaccessible: 'Cannot access target path: {{detail}}',
   targetNotEmpty: '"{{name}}" already exists at this location and is not empty.',
   targetNotFolder: '"{{name}}" already exists at this location and is not a folder.',

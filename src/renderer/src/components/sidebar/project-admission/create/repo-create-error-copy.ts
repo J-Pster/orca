@@ -14,6 +14,14 @@ const COPY: Record<RepoCreateFailureCode, (values: CopyValues) => string | null>
   parentRequired: () => translate('sidebar.createProject.errors.parentRequired', EN.parentRequired),
   parentNotAbsolute: () =>
     translate('sidebar.createProject.errors.parentNotAbsolute', EN.parentNotAbsolute),
+  parentInsideRepository: ({ detail }) =>
+    detail === null
+      ? null
+      : translate(
+          'sidebar.createProject.errors.parentInsideRepository',
+          EN.parentInsideRepository,
+          { detail }
+        ),
   targetInaccessible: ({ detail }) =>
     detail === null
       ? null

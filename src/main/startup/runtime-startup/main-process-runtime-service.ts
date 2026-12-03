@@ -15,6 +15,7 @@ import { sessionSearchScopeCatalogFromStore } from '../../ai-vault-search/scope/
 import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
 import { translateMain } from '../../i18n/main-i18n'
 import { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import { provideRepoWorkspaceRecycleBin } from '../../runtime/repositories/repo-workspace-recycle-bin'
 import { getLocalPtyProvider } from '../../ipc/pty/provider/registry'
 import { clearProviderPtyState } from '../../ipc/pty/provider/state-cleanup'
 import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
@@ -69,6 +70,8 @@ export function initializeMainProcessRuntime(
   installLegacyJournalRetirementReporting()
   // Process-scope subscription covers desktop, headless serve and fleet status.
   const observedPaneIdentities = new AgentStatusObservedPaneIdentities()
+  // What a deleted multi-repo workspace leaves at its root goes to the recycle bin, not away for good.
+  provideRepoWorkspaceRecycleBin(async (path) => (await import('electron')).shell.trashItem(path))
   const runtime = new OrcaRuntimeService(store, stats, {
     getSetupTerminalTitle: () => translateMain('worktree.setupTerminalTitle', 'Setup'),
     ...agentHookRuntimeDeps(agentHookServer, observedPaneIdentities, () => store.getSettings()),

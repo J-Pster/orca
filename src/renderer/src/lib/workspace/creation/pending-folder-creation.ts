@@ -69,6 +69,27 @@ export type PendingFolderCreation = {
   request: RepoWorkspaceCreationRequest
 }
 
+// Host and client clocks differ for a remote create, so a match may predate the attempt by this much.
+const CLOCK_SKEW_MS = 60_000
+
+/**
+ * True when a listed workspace is the one this create made. A remote host sends no progress, so its
+ * id is unknown until the reply: the group, the name and the creation time identify it meanwhile.
+ */
+export function isWorkspaceOfFolderCreation(
+  workspace: { id: string; projectGroupId: string; name: string; createdAt: number },
+  entry: Pick<PendingFolderCreation, 'folderWorkspaceId' | 'request' | 'startedAt'>
+): boolean {
+  if (entry.folderWorkspaceId !== undefined) {
+    return workspace.id === entry.folderWorkspaceId
+  }
+  return (
+    workspace.projectGroupId === entry.request.projectGroupId &&
+    workspace.name === entry.request.name &&
+    workspace.createdAt >= entry.startedAt - CLOCK_SKEW_MS
+  )
+}
+
 /** True when this create ends in a native chat, so its pending surface is the chat itself. */
 export function folderCreationOpensNativeChat(
   entry: Pick<PendingFolderCreation, 'request'>

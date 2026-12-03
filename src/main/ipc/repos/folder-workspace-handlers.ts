@@ -149,6 +149,7 @@ export function registerFolderWorkspaceHandlers(
     )
     return runtime.removeRepoFromFolderWorkspace(args.folderWorkspaceId, args.repoId, {
       runHooks: args.runHooks,
+      allowFailedArchiveHook: args.allowFailedArchiveHook,
       force: args.force
     })
   })

@@ -208,6 +208,11 @@ export class RuntimeRepositoryRegistrationController {
     if (existing) {
       return { repo: existing }
     }
+    const { findRepositoryHoldingParent } = await import('./repository-create-parent')
+    const holdingRepository = await findRepositoryHoldingParent(trimmedParentPath)
+    if (holdingRepository) {
+      return repoCreateFailure('parentInsideRepository', { detail: holdingRepository })
+    }
 
     let createdDir = false
     try {

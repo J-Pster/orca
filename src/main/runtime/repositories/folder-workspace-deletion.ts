@@ -14,6 +14,13 @@ import {
 import type { RuntimeProjectGroupDependencies } from './runtime-project-group-controller'
 import { repoWorkspaceHookEnv } from '../../../shared/project/groups/project-group-repo-workspaces'
 import type { RepoWorkspaceCheckout } from './repo-workspace-deletion'
+import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
+
+function hasRepoWorkspace(
+  workspace: FolderWorkspace | undefined
+): workspace is FolderWorkspace & { repoWorkspace: { branch: string } } {
+  return workspace?.repoWorkspace !== undefined
+}
 
 /**
  * Removes each worktree and its branch; throws when any stays, so the folder and row stay too.
@@ -21,14 +28,19 @@ import type { RepoWorkspaceCheckout } from './repo-workspace-deletion'
  */
 async function removeRepoWorkspaceCheckouts(
   deps: RuntimeProjectGroupDependencies,
+  workspace: FolderWorkspace & { repoWorkspace: { branch: string } },
   checkouts: readonly RepoWorkspaceCheckout[],
   force: boolean
 ): Promise<void> {
   if (!deps.managedWorktrees) {
     throw new Error('runtime_unavailable')
   }
-  const { unlinkDirectoryLinksIn, discardWorkspaceBranch } =
+  const { assertRepoWorkspaceRemovable, unlinkDirectoryLinksIn, discardWorkspaceBranch } =
     await import('./repo-workspace-deletion')
+  if (!force) {
+    // Checked again here: the archive script and the stopped terminals may have left new work.
+    await assertRepoWorkspaceRemovable(workspace.folderPath, checkouts)
+  }
   const kept: string[] = []
   for (const checkout of checkouts) {
     try {
@@ -39,7 +51,7 @@ async function removeRepoWorkspaceCheckouts(
         waitForBackgroundRemoval: true
       })
       if (force) {
-        await discardWorkspaceBranch(checkout)
+        await discardWorkspaceBranch(checkout, workspace.repoWorkspace.branch)
       }
     } catch (error) {
       kept.push(`${checkout.repo} (${error instanceof Error ? error.message : String(error)})`)
@@ -126,7 +138,7 @@ export async function deleteFolderWorkspaceRow(
   refuseUnsavedDrafts()
   // A multi-repo workspace owns the worktrees in its folder: refuse before anything runs when any
   // holds work that is not in its base branch yet, unless the caller chose to discard it.
-  const repoWorkspace = workspace?.repoWorkspace ? workspace : undefined
+  const repoWorkspace = hasRepoWorkspace(workspace) ? workspace : undefined
   let checkouts: RepoWorkspaceCheckout[] = []
   if (repoWorkspace) {
     const deletion = await import('./repo-workspace-deletion')
@@ -180,7 +192,7 @@ export async function deleteFolderWorkspaceRow(
           await deps.teardownFolderWorkspacePtys(worktreeId, connectionId)
         }
         refuseUnsavedDrafts()
-        await removeRepoWorkspaceCheckouts(deps, checkouts, options.force === true)
+        await removeRepoWorkspaceCheckouts(deps, repoWorkspace, checkouts, options.force === true)
       }
       if (connectionId !== undefined) {
         gate = await deps.acquireFileWatcherRemoval(workspace.folderPath, connectionId ?? undefined)
@@ -196,7 +208,8 @@ export async function deleteFolderWorkspaceRow(
       refuseUnsavedDrafts()
       if (repoWorkspace) {
         const { removeRepoWorkspaceFolder } = await import('./repo-workspace-deletion')
-        await removeRepoWorkspaceFolder(repoWorkspace.folderPath)
+        const { trashRepoWorkspaceFolder } = await import('./repo-workspace-recycle-bin')
+        await removeRepoWorkspaceFolder(repoWorkspace.folderPath, trashRepoWorkspaceFolder)
       }
       // Fired here (timing unchanged) but awaited at the end: the delete may
       // only resolve after the purge has landed. `folder:<uuid>` ids parse to

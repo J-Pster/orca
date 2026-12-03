@@ -3,7 +3,10 @@ import type { AppState } from '../types'
 import type { RepoSlice } from '../repos/repo-state'
 import type { FolderWorkspaceCreateResult } from '../../../../shared/folder-workspaces/folder-workspace-create'
 import { assertWorkspaceAttachmentWriteCapability } from '../../runtime/workspace-links/runtime-workspace-attachment-capabilities'
-import { WORKTREE_LINKED_WORK_ITEM_CONTEXT_RUNTIME_CAPABILITY } from '../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
+import {
+  PROJECT_GROUP_REPO_WORKSPACE_RUNTIME_CAPABILITY,
+  WORKTREE_LINKED_WORK_ITEM_CONTEXT_RUNTIME_CAPABILITY
+} from '../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
 import { assertRuntimeEnvironmentCapability } from '../../runtime/rpc/compatibility/runtime-capability-proof'
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import { runtimeTargetForOwnerEnvironment } from '../../runtime/rpc/targets/runtime-client-target'
@@ -13,6 +16,20 @@ import { holdCreatedSidebarWorkspace } from '@/components/sidebar/sidebar-feed/s
 import { getFolderWorkspaceHostId } from '../../../../shared/folder-workspaces/folder-workspace-host-id'
 import { mergeCreatedFolderWorkspace } from './folder-workspace-catalog'
 import { selectFolderWorkspaces } from '../workspaces/catalog/workspace-record-fields'
+
+/** Each project's checkout plus the group's setup, the same budget a worktree removal gets. */
+const REPO_WORKSPACE_CREATE_MS_PER_PROJECT = 180_000
+
+function remoteCreateTimeoutMs(args: {
+  agentLaunchMode?: 'structured'
+  repoIds?: string[]
+}): number {
+  const repoCount = args.repoIds?.length ?? 0
+  if (repoCount > 0) {
+    return (repoCount + 1) * REPO_WORKSPACE_CREATE_MS_PER_PROJECT
+  }
+  return args.agentLaunchMode === 'structured' ? 120_000 : 15_000
+}
 
 export function createFolderWorkspaceCreateAction(
   set: Parameters<StateCreator<AppState>>[0],
@@ -33,6 +50,14 @@ export function createFolderWorkspaceCreateAction(
           'Update the remote runtime to link Jira'
         )
       }
+      // An older host drops `repoIds` and would make a plain folder instead of the workspace.
+      if (target.kind === 'environment' && args.repoIds?.length) {
+        await assertRuntimeEnvironmentCapability(
+          target.environmentId,
+          PROJECT_GROUP_REPO_WORKSPACE_RUNTIME_CAPABILITY,
+          'Update Orca on the computer that owns this group to create multi-repo workspaces'
+        )
+      }
       const result =
         target.kind === 'local'
           ? await window.api.folderWorkspaces.create(args)
@@ -41,7 +66,7 @@ export function createFolderWorkspaceCreateAction(
               'folderWorkspace.create',
               args,
               {
-                timeoutMs: args.agentLaunchMode === 'structured' ? 120_000 : 15_000,
+                timeoutMs: remoteCreateTimeoutMs(args),
                 ...(args.agentLaunchMode === 'structured'
                   ? { signal: options.signal ?? new AbortController().signal }
                   : {})

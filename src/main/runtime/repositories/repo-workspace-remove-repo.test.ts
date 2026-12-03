@@ -115,7 +115,18 @@ describe('removeRepoFromRepoWorkspace', () => {
       force: true,
       waitForBackgroundRemoval: true
     })
-    expect(deletion.discardWorkspaceBranch).toHaveBeenCalledWith(web)
+    expect(deletion.discardWorkspaceBranch).toHaveBeenCalledWith(web, 'ws/a')
+  })
+
+  it('refuses when the archive script left work, before unlinking or removing anything', async () => {
+    deletion.findUnsavedWork.mockResolvedValueOnce([]).mockResolvedValueOnce(['1 untracked file'])
+    const { deps, removeManagedWorktree } = createDeps()
+
+    await expect(removeRepoFromRepoWorkspace(deps, 'fw-1', 'repo-web', {})).rejects.toThrow(
+      'web: 1 untracked file.'
+    )
+    expect(deletion.unlinkDirectoryLinksIn).not.toHaveBeenCalled()
+    expect(removeManagedWorktree).not.toHaveBeenCalled()
   })
 
   it('refuses a project with no worktree in the workspace', async () => {

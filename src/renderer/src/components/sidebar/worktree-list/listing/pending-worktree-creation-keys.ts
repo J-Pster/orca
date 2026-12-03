@@ -1,6 +1,8 @@
 import type { AppState } from '@/store/types'
 import type { PendingCreationRef } from '../../../../../../shared/sidebar-list/row-types'
 import { pendingWorktreeCreationIsVisible } from '@/lib/workspace/creation/pending-worktree-creation'
+import { isWorkspaceOfFolderCreation } from '@/lib/workspace/creation/pending-folder-creation'
+import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
 
 // Why frozen: the sidebar row model is always mounted and this list is empty
 // almost always, so one shared identity serves every read.
@@ -11,7 +13,10 @@ export const EMPTY_PENDING_WORKTREE_CREATION_KEYS: string[] = Object.freeze(
 const keysBySource = new WeakMap<object, { visible: string[]; hidden: string[] }>()
 
 type FolderKeys = { visible: string[]; hidden: string[] }
-type FolderCatalog = readonly { id: string }[]
+type FolderCatalog = readonly Pick<
+  FolderWorkspace,
+  'id' | 'projectGroupId' | 'name' | 'createdAt'
+>[]
 
 const GROUP_SEPARATOR = '\0'
 const folderKeysBySource = new WeakMap<object, WeakMap<object, FolderKeys>>()
@@ -32,10 +37,13 @@ function selectPendingFolderCreationKeys(
   let cached = byCatalog.get(folderCatalog)
   if (!cached) {
     cached = { visible: [], hidden: [] }
-    const listedIds = new Set(folderCatalog.map((workspace) => workspace.id))
     for (const creation of Object.values(pendingFolderCreations)) {
+      // A remote create reports no id until it replies; while it runs, its listed row is found by
+      // group and name. A local create always reports its id, so only that id counts for it.
       const listed =
-        creation.folderWorkspaceId !== undefined && listedIds.has(creation.folderWorkspaceId)
+        (creation.folderWorkspaceId !== undefined ||
+          (creation.indeterminate && creation.status === 'creating')) &&
+        folderCatalog.some((workspace) => isWorkspaceOfFolderCreation(workspace, creation))
       const visible = !listed && (creation.loaderVisible || creation.status === 'error')
       cached[visible ? 'visible' : 'hidden'].push(
         `${creation.creationId} ${creation.request.repoIds[0]}${GROUP_SEPARATOR}${creation.request.projectGroupId}`

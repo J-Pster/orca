@@ -6,11 +6,9 @@ import { activateAndRevealFolderWorkspace } from '@/lib/workspace/activation/wor
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
 import {
   folderCreationHeldMessage,
+  isWorkspaceOfFolderCreation,
   type PendingFolderCreation
 } from '@/lib/workspace/creation/pending-folder-creation'
-
-// Host and client clocks differ for a remote create, so a match may predate the attempt by this much.
-const CLOCK_SKEW_MS = 60_000
 
 /**
  * The workspace this attempt already created, when a failure arrived after the host made it: known from
@@ -19,18 +17,12 @@ const CLOCK_SKEW_MS = 60_000
 export function findCreatedFolderWorkspace(
   entry: Pick<PendingFolderCreation, 'folderWorkspaceId' | 'request' | 'startedAt'>
 ): Pick<FolderWorkspace, 'id'> | undefined {
-  const { folderWorkspaceId, request, startedAt } = entry
   // Main reported the record: it exists whether or not this window's catalog has merged it yet.
-  if (folderWorkspaceId !== undefined) {
-    return { id: folderWorkspaceId }
+  if (entry.folderWorkspaceId !== undefined) {
+    return { id: entry.folderWorkspaceId }
   }
   const workspaces = selectFolderWorkspaces(useAppStore.getState()) ?? []
-  return workspaces.find(
-    (workspace) =>
-      workspace.projectGroupId === request.projectGroupId &&
-      workspace.name === request.name &&
-      workspace.createdAt >= startedAt - CLOCK_SKEW_MS
-  )
+  return workspaces.find((workspace) => isWorkspaceOfFolderCreation(workspace, entry))
 }
 
 /** A held first message must reach the user when no chat will send it. */

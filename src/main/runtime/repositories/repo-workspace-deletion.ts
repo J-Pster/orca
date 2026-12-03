@@ -117,9 +117,13 @@ async function readDefaultBases(cwd: string): Promise<string[]> {
 /**
  * After a forced removal: the workspace branch still holds the discarded commits, and the safe
  * branch delete keeps a branch it cannot prove merged. The user chose to discard them, so it goes.
+ * Only the workspace's own branch: a checkout switched to another branch keeps that branch.
  */
-export async function discardWorkspaceBranch(checkout: RepoWorkspaceCheckout): Promise<void> {
-  if (!checkout.branch) {
+export async function discardWorkspaceBranch(
+  checkout: RepoWorkspaceCheckout,
+  workspaceBranch: string
+): Promise<void> {
+  if (!checkout.branch || checkout.branch !== workspaceBranch) {
     return
   }
   const exists = await git(checkout.repoPath, [
@@ -180,8 +184,15 @@ export async function assertRepoWorkspaceRemovable(
   }
 }
 
-/** Deletes the workspace folder without following links: each link inside is unlinked first. */
-export async function removeRepoWorkspaceFolder(folderPath: string): Promise<void> {
+/**
+ * Deletes the workspace folder without following links: each link inside is unlinked first. What
+ * remains is what the checkouts did not hold (setup files, notes): it goes to the recycle bin when
+ * the host has one, so a file the user kept there can be restored.
+ */
+export async function removeRepoWorkspaceFolder(
+  folderPath: string,
+  trashFolder?: (path: string) => Promise<boolean>
+): Promise<void> {
   const entries = await readdir(folderPath).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') {
       return null
@@ -194,7 +205,19 @@ export async function removeRepoWorkspaceFolder(folderPath: string): Promise<voi
   for (const entry of entries) {
     await unlinkLinksUnder(join(folderPath, entry))
   }
-  await removeFolderWhenReleased(folderPath)
+  const deleteFolder = (): Promise<void> => rm(folderPath, { recursive: true, force: true })
+  await removeFolderWhenReleased(folderPath, async () => {
+    if (!(trashFolder && (await trashFolder(folderPath)))) {
+      await deleteFolder()
+    }
+  }).catch(async (error: unknown) => {
+    // A folder the recycle bin refuses (a network share, a drive without one) is deleted as a
+    // headless host deletes it; any other failure stays loud.
+    if (!trashFolder || !(await pathExists(folderPath))) {
+      throw error
+    }
+    await removeFolderWhenReleased(folderPath, deleteFolder)
+  })
 }
 
 const BUSY_FOLDER_CODES = new Set(['EBUSY', 'EPERM', 'ENOTEMPTY'])
@@ -204,14 +227,19 @@ const BUSY_FOLDER_RETRY_DELAYS_MS = [100, 200, 300, 400, 500, 750, 1000, 1500]
  * Windows keeps a folder busy for a moment after the terminals inside it are stopped, while their
  * processes exit. Retry those errors for about 5 s, then fail loud with the last one.
  */
-async function removeFolderWhenReleased(folderPath: string): Promise<void> {
+async function removeFolderWhenReleased(
+  folderPath: string,
+  remove: () => Promise<void>
+): Promise<void> {
   for (const delay of [...BUSY_FOLDER_RETRY_DELAYS_MS, null]) {
     try {
-      await rm(folderPath, { recursive: true, force: true })
+      await remove()
       return
     } catch (error) {
       const code = error instanceof Error && 'code' in error ? String(error.code) : ''
-      if (delay === null || !BUSY_FOLDER_CODES.has(code)) {
+      // The recycle bin reports a busy folder without a code; only a gone folder ends its retries.
+      const busy = BUSY_FOLDER_CODES.has(code) || (code === '' && (await pathExists(folderPath)))
+      if (delay === null || !busy) {
         throw error
       }
       await new Promise((resolve) => setTimeout(resolve, delay))

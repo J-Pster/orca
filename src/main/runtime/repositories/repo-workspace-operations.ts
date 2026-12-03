@@ -174,14 +174,19 @@ export async function removeRepoFromRepoWorkspace(
         runtimeTarget: () => undefined
       })
     : undefined
+  // Checked again after the archive script ran: it may have left work, and nothing is changed yet.
+  const latest = options.force ? [] : await deletion.findUnsavedWork(checkout)
+  if (latest.length > 0) {
+    throw new Error(repoWorkspaceWorkRefusal('project', [`${checkout.repo}: ${latest.join(', ')}`]))
+  }
   await deletion.unlinkDirectoryLinksIn(checkout.path)
   await worktrees.removeManagedWorktree(`id:${checkout.worktreeId}`, {
     deleteBranch: true,
     force: options.force === true,
     waitForBackgroundRemoval: true
   })
-  if (options.force) {
-    await deletion.discardWorkspaceBranch(checkout)
+  if (options.force && workspace.repoWorkspace) {
+    await deletion.discardWorkspaceBranch(checkout, workspace.repoWorkspace.branch)
   }
   deps.notifyReposChanged()
   const { worktreeId: _id, repoId: _repoId, repoPath: _path, ...member } = checkout

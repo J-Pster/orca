@@ -20591,6 +20591,10 @@
           "removed": "Removed {{repo}} from {{name}}",
           "removeFailed": "Could not remove {{repo}} from this workspace.",
           "forceRemove": "Force Remove"
+        },
+        "repoWorkspaceMembership": {
+          "hostUnavailable": "The computer that owns this workspace is not connected.",
+          "updateRemote": "Update Orca on the computer that owns this workspace to add or remove its projects."
         }
       },
       "link": {

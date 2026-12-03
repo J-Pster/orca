@@ -3,6 +3,7 @@ import { translate } from '@/i18n/i18n'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { ensureHooksConfirmed } from '@/runtime/repo-hooks/ensure-hooks-confirmed'
 import { useAppStore } from '@/store/index'
+import { removeRepoOnOwner, repoWorkspaceOwner } from './repo-workspace-membership'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
@@ -60,8 +61,7 @@ export async function removeRepoFromRepoWorkspace(
   }
   setPending(key, true)
   try {
-    const state = useAppStore.getState()
-    const group = state.projectGroups.find((entry) => entry.id === folderWorkspace.projectGroupId)
+    const { target, group } = repoWorkspaceOwner(folderWorkspace)
     const owner = group ? projectGroupHookOwner(group) : null
     const runHooks =
       owner && group
@@ -72,7 +72,7 @@ export async function removeRepoFromRepoWorkspace(
             getRepoExecutionHostId(group)
           )) === 'run'
         : false
-    await window.api.folderWorkspaces.removeRepo({
+    await removeRepoOnOwner(target, {
       folderWorkspaceId: folderWorkspace.id,
       repoId: repo.id,
       runHooks,

@@ -1,5 +1,9 @@
 import type { AppState } from '@/store/types'
 import {
+  selectFolderWorkspaces,
+  selectWorktreesByRepo
+} from '@/store/workspaces/catalog/workspace-record-fields'
+import {
   getDefaultWakaTimeSettings,
   normalizeWakaTimeSettings,
   type WakaTimeActivityEvent,
@@ -59,7 +63,7 @@ export function resolveWorkspaceContext(
     return { isRemote: false }
   }
 
-  for (const worktrees of Object.values(state.worktreesByRepo)) {
+  for (const worktrees of Object.values(selectWorktreesByRepo(state))) {
     const worktree = worktrees.find((item) => item.id === targetId)
     if (worktree) {
       const repo = state.repos.find((item) => item.id === worktree.repoId)
@@ -75,7 +79,7 @@ export function resolveWorkspaceContext(
     }
   }
 
-  const folderWorkspace = state.folderWorkspaces.find((item) => item.id === targetId)
+  const folderWorkspace = selectFolderWorkspaces(state).find((item) => item.id === targetId)
   if (folderWorkspace) {
     const isRemote =
       folderWorkspace.executionHostId !== undefined && folderWorkspace.executionHostId !== 'local'

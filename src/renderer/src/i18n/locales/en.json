@@ -32273,7 +32273,6 @@
       "trackTerminal": "Terminals",
       "trackTerminalDesc": "Active terminal tabs and interactive shell work.",
       "trackAgents": "AI agent sessions & chat",
-      "trackAgentsDesc": "Track time spent collaborating with agents in chats and rooms.",
       "syncAiHeartbeats": "Sync AI heartbeats via CLI",
       "syncAiHeartbeatsDesc": "Invoke wakatime-cli --sync-ai-heartbeats after AI agent activity.",
       "trackGitReview": "Git diffs & PR review",
@@ -32283,7 +32282,8 @@
       "browserMode": "Browser entity detail",
       "browserModeDesc": "Domain only keeps URL paths private.",
       "domainOnly": "Domain only",
-      "fullUrl": "Full URL"
+      "fullUrl": "Full URL",
+      "trackAgentsContinuousDesc": "Continuously send heartbeats while AI agents are working (including in the background) and during agent chat."
     },
     "actions": {
       "resumeShort": "Resume",
@@ -32306,7 +32306,8 @@
       "noKey": "Click to configure your WakaTime API key.",
       "queuedAndSent": "{{queued}} queued · {{sent}} sent",
       "sentSession": "{{sent}} heartbeats sent this session",
-      "zeroMins": "0 mins"
+      "zeroMins": "0 mins",
+      "activeAgents": "{{count}} AI agent(s) actively tracked"
     },
     "keySource": {
       "orca": "Stored encrypted in Orca",

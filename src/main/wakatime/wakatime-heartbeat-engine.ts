@@ -277,6 +277,7 @@ export class WakaTimeHeartbeatEngine {
       currentActivity: this.currentActivity,
       queuedCount: this.buffer.queuedCount,
       sentCountSession: this.sentCountSession,
+      activeAgentCount: 0,
       lastSentAt: this.lastSentAt,
       recentEvents: this.buffer.getRecentEvents(),
       recentCliCalls: this.buffer.getRecentCliCalls()
@@ -284,18 +285,16 @@ export class WakaTimeHeartbeatEngine {
   }
 
   public async dispose(): Promise<void> {
-    if (this.aiSyncTimer) {
-      clearTimeout(this.aiSyncTimer)
-      this.aiSyncTimer = null
-    }
+    clearTimeout(this.aiSyncTimer ?? undefined)
+    this.aiSyncTimer = null
     await this.flush()
   }
 
   private scheduleFlush(delayMs: number): void {
+    if (this.flushTimer && delayMs > WRITE_FLUSH_DELAY_MS) {
+      return
+    }
     if (this.flushTimer) {
-      if (delayMs > WRITE_FLUSH_DELAY_MS) {
-        return
-      }
       clearTimeout(this.flushTimer)
     }
     this.flushTimer = setTimeout(() => {

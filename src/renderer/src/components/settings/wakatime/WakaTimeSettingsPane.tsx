@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
+import { runWithFinally } from '@/lib/run-with-finally'
 import {
   setWakaTimeStatusSnapshot,
   useWakaTimeStatus
@@ -63,54 +64,60 @@ export function WakaTimeSettingsPane({
     }
     setSavingKey(true)
     setKeyError(null)
-    try {
-      const next = await window.api.wakatime?.setApiKey(trimmed)
-      if (next) {
-        setWakaTimeStatusSnapshot(next)
-      }
-      setApiKeyDraft('')
-    } catch (error) {
-      setKeyError(error instanceof Error ? error.message : String(error))
-    } finally {
-      setSavingKey(false)
-    }
+    await runWithFinally(
+      async () => {
+        try {
+          const next = await window.api.wakatime?.setApiKey(trimmed)
+          if (next) {
+            setWakaTimeStatusSnapshot(next)
+          }
+          setApiKeyDraft('')
+        } catch (error) {
+          setKeyError(error instanceof Error ? error.message : String(error))
+        }
+      },
+      () => setSavingKey(false)
+    )
   }
 
   const handleClearApiKey = async (): Promise<void> => {
     setSavingKey(true)
     setKeyError(null)
-    try {
-      const next = await window.api.wakatime?.clearApiKey()
-      if (next) {
-        setWakaTimeStatusSnapshot(next)
-      }
-    } finally {
-      setSavingKey(false)
-    }
+    await runWithFinally(
+      async () => {
+        const next = await window.api.wakatime?.clearApiKey()
+        if (next) {
+          setWakaTimeStatusSnapshot(next)
+        }
+      },
+      () => setSavingKey(false)
+    )
   }
 
   const handleInstallCli = async (): Promise<void> => {
     setInstallingCli(true)
-    try {
-      const next = await window.api.wakatime?.installCli()
-      if (next) {
-        setWakaTimeStatusSnapshot(next)
-      }
-    } finally {
-      setInstallingCli(false)
-    }
+    await runWithFinally(
+      async () => {
+        const next = await window.api.wakatime?.installCli()
+        if (next) {
+          setWakaTimeStatusSnapshot(next)
+        }
+      },
+      () => setInstallingCli(false)
+    )
   }
 
   const handleHealthCheck = async (): Promise<void> => {
     setCheckingHealth(true)
-    try {
-      const result = await window.api.wakatime?.healthCheck()
-      if (result) {
-        setHealthResult(result)
-      }
-    } finally {
-      setCheckingHealth(false)
-    }
+    await runWithFinally(
+      async () => {
+        const result = await window.api.wakatime?.healthCheck()
+        if (result) {
+          setHealthResult(result)
+        }
+      },
+      () => setCheckingHealth(false)
+    )
   }
 
   const keySourceLabel = snapshot

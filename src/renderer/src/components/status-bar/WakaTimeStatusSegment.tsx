@@ -22,6 +22,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { runWithFinally } from '@/lib/run-with-finally'
 import {
   useWakaTimeStatus,
   setWakaTimeStatusSnapshot
@@ -111,15 +113,16 @@ export function WakaTimeStatusSegment(): React.JSX.Element | null {
       return
     }
     setIsSyncing(true)
-    try {
-      await window.api.wakatime?.flush()
-      const refreshed = await window.api.wakatime?.refreshToday()
-      if (refreshed) {
-        setWakaTimeStatusSnapshot(refreshed)
-      }
-    } finally {
-      setIsSyncing(false)
-    }
+    await runWithFinally(
+      async () => {
+        await window.api.wakatime?.flush()
+        const refreshed = await window.api.wakatime?.refreshToday()
+        if (refreshed) {
+          setWakaTimeStatusSnapshot(refreshed)
+        }
+      },
+      () => setIsSyncing(false)
+    )
   }
 
   const handleOpenSettings = (): void => {
@@ -128,7 +131,7 @@ export function WakaTimeStatusSegment(): React.JSX.Element | null {
   }
 
   const handleOpenDashboard = (): void => {
-    void window.api.shell.openUrl('https://wakatime.com/dashboard')
+    openAppHttpLink('https://wakatime.com/dashboard')
   }
 
   return (
@@ -170,6 +173,13 @@ export function WakaTimeStatusSegment(): React.JSX.Element | null {
               <div className="text-muted-foreground">
                 {activity.category}: {activity.entityLabel}
                 {activity.project ? ` (${activity.project})` : ''}
+              </div>
+            ) : null}
+            {snapshot.activeAgentCount > 0 ? (
+              <div className="text-muted-foreground">
+                {t('wakatime.statusBar.activeAgents', '{{count}} AI agent(s) actively tracked', {
+                  count: snapshot.activeAgentCount
+                })}
               </div>
             ) : null}
             {snapshot.lastError ? (

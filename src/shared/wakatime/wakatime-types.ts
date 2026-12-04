@@ -252,6 +252,7 @@ export type WakaTimeStatusSnapshot = {
   currentActivity: WakaTimeCurrentActivity | null
   queuedCount: number
   sentCountSession: number
+  activeAgentCount: number
   lastSentAt: number | null
   recentEvents: WakaTimePipelineEvent[]
   recentCliCalls: WakaTimeCliCallRecord[]

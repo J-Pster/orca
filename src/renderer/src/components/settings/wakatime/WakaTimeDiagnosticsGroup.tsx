@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pause, Play, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { runWithFinally } from '@/lib/run-with-finally'
 import { setWakaTimeStatusSnapshot } from '@/runtime/wakatime/wakatime-status-store'
 import type {
   WakaTimeSettings,
@@ -26,15 +27,16 @@ export function WakaTimeDiagnosticsGroup({
 
   const handleSyncNow = async (): Promise<void> => {
     setSyncing(true)
-    try {
-      await window.api.wakatime?.flush()
-      const next = await window.api.wakatime?.refreshToday()
-      if (next) {
-        setWakaTimeStatusSnapshot(next)
-      }
-    } finally {
-      setSyncing(false)
-    }
+    await runWithFinally(
+      async () => {
+        await window.api.wakatime?.flush()
+        const next = await window.api.wakatime?.refreshToday()
+        if (next) {
+          setWakaTimeStatusSnapshot(next)
+        }
+      },
+      () => setSyncing(false)
+    )
   }
 
   const handleTogglePause = async (): Promise<void> => {

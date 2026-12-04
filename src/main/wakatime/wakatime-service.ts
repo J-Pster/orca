@@ -10,13 +10,16 @@ import {
   type WakaTimeTodaySummary
 } from '../../shared/wakatime/wakatime-types'
 import { clearWakaTimeApiKey, saveWakaTimeApiKey } from './wakatime-api-key-store'
+import { WakaTimeAgentWorkTracker } from './wakatime-agent-work-tracker'
 import { WakaTimeHeartbeatEngine } from './wakatime-heartbeat-engine'
 
 const STATUS_BROADCAST_DEBOUNCE_MS = 150
 
 class WakaTimeService {
   private engine: WakaTimeHeartbeatEngine | null = null
+  private agentTracker: WakaTimeAgentWorkTracker | null = null
   private broadcastTimer: ReturnType<typeof setTimeout> | null = null
+  private heartbeatIntervalMs = 120_000
 
   public initialize(store: Store): void {
     if (this.engine) {
@@ -27,11 +30,21 @@ class WakaTimeService {
       store.getSettings().wakatime,
       getDefaultWakaTimeSettings()
     )
+    this.heartbeatIntervalMs = settings.heartbeatIntervalSeconds * 1000
     this.engine = new WakaTimeHeartbeatEngine({
       appVersion: app.getVersion(),
       settings,
       onStatusChanged: () => this.scheduleBroadcast()
     })
+    this.agentTracker = new WakaTimeAgentWorkTracker({
+      store,
+      getKeepaliveIntervalMs: () => this.heartbeatIntervalMs,
+      onEmitActivity: (event) => this.engine?.recordActivity(event),
+      onAiTurnCompleted: (project, projectFolder) =>
+        this.engine?.scheduleAiHeartbeatSync(project, projectFolder),
+      onActiveCountChanged: () => this.scheduleBroadcast()
+    })
+    this.agentTracker.start()
     void this.engine.initialize()
   }
 
@@ -39,7 +52,9 @@ class WakaTimeService {
     if (!this.engine) {
       return
     }
-    this.engine.updateSettings(normalizeWakaTimeSettings(raw, getDefaultWakaTimeSettings()))
+    const normalized = normalizeWakaTimeSettings(raw, getDefaultWakaTimeSettings())
+    this.heartbeatIntervalMs = normalized.heartbeatIntervalSeconds * 1000
+    this.engine.updateSettings(normalized)
   }
 
   public recordActivity(event: WakaTimeActivityEvent): void {
@@ -123,7 +138,14 @@ class WakaTimeService {
   }
 
   public getStatus(): WakaTimeStatusSnapshot | null {
-    return this.engine?.getSnapshot() ?? null
+    const snapshot = this.engine?.getSnapshot()
+    if (!snapshot) {
+      return null
+    }
+    return {
+      ...snapshot,
+      activeAgentCount: this.agentTracker?.activeCount ?? 0
+    }
   }
 
   public async dispose(): Promise<void> {
@@ -131,6 +153,8 @@ class WakaTimeService {
       clearTimeout(this.broadcastTimer)
       this.broadcastTimer = null
     }
+    this.agentTracker?.dispose()
+    this.agentTracker = null
     if (this.engine) {
       await this.engine.dispose()
     }
@@ -142,7 +166,7 @@ class WakaTimeService {
     }
     this.broadcastTimer = setTimeout(() => {
       this.broadcastTimer = null
-      const snapshot = this.engine?.getSnapshot()
+      const snapshot = this.getStatus()
       if (!snapshot) {
         return
       }

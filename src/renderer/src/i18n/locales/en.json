@@ -32175,7 +32175,6 @@
       "trackTerminal": "Terminals",
       "trackTerminalDesc": "Active terminal tabs and interactive shell work.",
       "trackAgents": "AI agent sessions & chat",
-      "trackAgentsDesc": "Track time spent collaborating with agents in chats and rooms.",
       "syncAiHeartbeats": "Sync AI heartbeats via CLI",
       "syncAiHeartbeatsDesc": "Invoke wakatime-cli --sync-ai-heartbeats after AI agent activity.",
       "trackGitReview": "Git diffs & PR review",
@@ -32195,7 +32194,8 @@
       "flushInterval": "Batch flush interval (seconds)",
       "flushIntervalDesc": "How often queued heartbeats are batched and sent to wakatime-cli (10 to 120s). File saves flush immediately.",
       "excludePatterns": "Excluded path segments",
-      "excludePatternsDesc": "Comma-separated folder or file names skipped from file heartbeats."
+      "excludePatternsDesc": "Comma-separated folder or file names skipped from file heartbeats.",
+      "trackAgentsContinuousDesc": "Continuously send heartbeats while AI agents are working (including in the background) and during agent chat."
     },
     "actions": {
       "resumeShort": "Resume",
@@ -32218,7 +32218,8 @@
       "noKey": "Click to configure your WakaTime API key.",
       "queuedAndSent": "{{queued}} queued · {{sent}} sent",
       "sentSession": "{{sent}} heartbeats sent this session",
-      "zeroMins": "0 mins"
+      "zeroMins": "0 mins",
+      "activeAgents": "{{count}} AI agent(s) actively tracked"
     },
     "keySource": {
       "orca": "Stored encrypted in Orca",

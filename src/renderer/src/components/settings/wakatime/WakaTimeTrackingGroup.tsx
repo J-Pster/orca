@@ -50,8 +50,8 @@ export function WakaTimeTrackingGroup({
       <SettingsSwitchRow
         label={t('wakatime.settings.trackAgents', 'AI agent sessions & chat')}
         description={t(
-          'wakatime.settings.trackAgentsDesc',
-          'Track time spent collaborating with agents in chats and rooms.'
+          'wakatime.settings.trackAgentsContinuousDesc',
+          'Continuously send heartbeats while AI agents are working (including in the background) and during agent chat.'
         )}
         checked={waka.trackAgents}
         onChange={() => patchWakaTime({ trackAgents: !waka.trackAgents })}

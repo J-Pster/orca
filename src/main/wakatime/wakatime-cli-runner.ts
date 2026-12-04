@@ -113,6 +113,47 @@ export async function runWakaTimeHeartbeatBatch(options: {
   }
 }
 
+export async function runWakaTimeOAuthTodaySummary(options: {
+  apiUrl: string
+  oauthToken: string
+  pluginUserAgent: string
+}): Promise<{
+  summary: WakaTimeTodaySummary | null
+  cliCall: Omit<WakaTimeCliCallRecord, 'id' | 'timestamp'>
+}> {
+  const startedAt = Date.now()
+  const url = `${options.apiUrl.replace(/\/+$/, '')}/users/current/summaries?range=today`
+  try {
+    const response = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${options.oauthToken}`,
+        'User-Agent': options.pluginUserAgent
+      }
+    })
+    const body = await response.text()
+    const summary = response.ok && body.trim() ? parseWakaTimeTodayJson(body, 'oauth') : null
+    return {
+      summary,
+      cliCall: {
+        kind: 'today',
+        exitCode: response.ok ? 0 : response.status,
+        durationMs: Date.now() - startedAt,
+        error: response.ok ? undefined : `OAuth summaries HTTP ${response.status}`
+      }
+    }
+  } catch (error) {
+    return {
+      summary: null,
+      cliCall: {
+        kind: 'today',
+        exitCode: null,
+        durationMs: Date.now() - startedAt,
+        error: error instanceof Error ? error.message : String(error)
+      }
+    }
+  }
+}
+
 export async function runWakaTimeTodaySummary(options: {
   cliPath: string
   baseArgs: readonly string[]
@@ -124,11 +165,13 @@ export async function runWakaTimeTodaySummary(options: {
   try {
     const result = await runProcess({
       program: options.cliPath,
-      args: [...options.baseArgs, '--today', '--output', 'json'],
+      args: [...options.baseArgs, '--today', '--output', 'raw-json'],
       timeoutMs: 15_000
     })
     const summary =
-      result.code === 0 && result.stdout.trim() ? parseWakaTimeTodayJson(result.stdout) : null
+      result.code === 0 && result.stdout.trim()
+        ? parseWakaTimeTodayJson(result.stdout, 'cli')
+        : null
     return {
       summary,
       cliCall: {
@@ -149,6 +192,27 @@ export async function runWakaTimeTodaySummary(options: {
       }
     }
   }
+}
+
+export async function runWakaTimeTodayWithFallback(options: {
+  apiUrl: string
+  oauthToken: string | null
+  pluginUserAgent: string
+  ensureCliReady: () => Promise<string | null>
+  baseArgs: () => string[]
+}): Promise<{
+  summary: WakaTimeTodaySummary | null
+  cliCall: Omit<WakaTimeCliCallRecord, 'id' | 'timestamp'>
+} | null> {
+  if (options.oauthToken) {
+    return runWakaTimeOAuthTodaySummary({
+      apiUrl: options.apiUrl,
+      oauthToken: options.oauthToken,
+      pluginUserAgent: options.pluginUserAgent
+    })
+  }
+  const cliPath = await options.ensureCliReady()
+  return cliPath ? runWakaTimeTodaySummary({ cliPath, baseArgs: options.baseArgs() }) : null
 }
 
 export async function runWakaTimeAiSync(options: {

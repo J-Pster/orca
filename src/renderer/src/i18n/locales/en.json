@@ -32234,6 +32234,16 @@
       "none": "Not configured",
       "loading": "Checking…"
     },
-    "title": "WakaTime"
+    "title": "WakaTime",
+    "oauth": {
+      "sourceOrca": "Stored encrypted in Orca. Used to read today’s hours and project breakdown.",
+      "sourceEnv": "Using WAKATIME_OAUTH_TOKEN.",
+      "sourceNone": "Optional personal OAuth token from wakatime.com/oauth to read today’s hours (API keys are write-only).",
+      "title": "Personal OAuth token (today’s hours)",
+      "replacePlaceholder": "Enter new OAuth token…",
+      "placeholder": "wakatok-…",
+      "clear": "Clear stored OAuth token",
+      "getToken": "Get token"
+    }
   }
 }

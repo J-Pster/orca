@@ -117,8 +117,8 @@ export class WakaTimeAgentWorkTracker {
 
   private emitForSession(session: ActiveAgentSession, isEdge: boolean): void {
     this.options.onEmitActivity({
-      entity: session.projectFolder ?? 'Orca AI Agent',
-      entityType: session.projectFolder ? 'file' : 'app',
+      entity: session.project ? `Orca AI (${session.project})` : 'Orca AI Agent',
+      entityType: 'app',
       category: 'coding',
       source: 'agent',
       isWrite: isEdge || undefined,

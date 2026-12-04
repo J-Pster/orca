@@ -1,7 +1,8 @@
 import {
   DEFAULT_WAKATIME_API_URL,
   type WakaTimeApiKeySource,
-  type WakaTimeCliState
+  type WakaTimeCliState,
+  type WakaTimeOAuthTokenSource
 } from '../../shared/wakatime/wakatime-types'
 import { resolveWakaTimeCredentials } from './wakatime-api-key-store'
 import { buildWakaTimeBaseCliArgs } from './wakatime-cli-codec'
@@ -14,6 +15,8 @@ export class WakaTimeRuntimeEnvironment {
   public cliPath: string | null = null
   public apiKey: string | null = null
   public apiKeySource: WakaTimeApiKeySource = 'none'
+  public oauthToken: string | null = null
+  public oauthTokenSource: WakaTimeOAuthTokenSource = 'none'
   public apiUrl: string = DEFAULT_WAKATIME_API_URL
   public lastCliError: string | null = null
   private cliEnsurePromise: Promise<string | null> | null = null
@@ -28,6 +31,8 @@ export class WakaTimeRuntimeEnvironment {
     const resolved = await resolveWakaTimeCredentials(settingsApiUrl)
     this.apiKey = resolved.apiKey
     this.apiKeySource = resolved.apiKeySource
+    this.oauthToken = resolved.oauthToken
+    this.oauthTokenSource = resolved.oauthTokenSource
     this.apiUrl = resolved.apiUrl
     this.onChanged()
   }

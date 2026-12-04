@@ -75,6 +75,17 @@ export function registerWakaTimeHandlers(store: Store): void {
     return wakatimeService.clearApiKey()
   })
 
+  ipcMain.handle('wakatime:set-oauth-token', async (_event, token: unknown) => {
+    if (typeof token !== 'string' || !token.trim()) {
+      throw new Error('WakaTime OAuth token is required')
+    }
+    return wakatimeService.setOAuthToken(token)
+  })
+
+  ipcMain.handle('wakatime:clear-oauth-token', async () => {
+    return wakatimeService.clearOAuthToken()
+  })
+
   ipcMain.handle('wakatime:install-cli', async () => {
     return wakatimeService.installCli()
   })

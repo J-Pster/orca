@@ -1,6 +1,9 @@
 import { runProcess } from '@orca/process-host'
 import { createEncryptedApiKeyFileStore } from '../credentials/encrypted-api-key-file-store'
-import type { WakaTimeApiKeySource } from '../../shared/wakatime/wakatime-types'
+import type {
+  WakaTimeApiKeySource,
+  WakaTimeOAuthTokenSource
+} from '../../shared/wakatime/wakatime-types'
 import {
   getWakaTimeConfigPath,
   normalizeWakaTimeApiUrl,
@@ -10,6 +13,8 @@ import {
 export type ResolvedWakaTimeCredentials = {
   apiKey: string | null
   apiKeySource: WakaTimeApiKeySource
+  oauthToken: string | null
+  oauthTokenSource: WakaTimeOAuthTokenSource
   apiUrl: string
 }
 
@@ -17,6 +22,13 @@ const wakatimeApiKeyStore = createEncryptedApiKeyFileStore({
   fileName: 'wakatime-api-key.enc',
   envelopePrefix: 'orca-wakatime-key:v1:',
   providerLabel: 'WakaTime',
+  logScope: 'wakatime'
+})
+
+const wakatimeOAuthTokenStore = createEncryptedApiKeyFileStore({
+  fileName: 'wakatime-oauth-token.enc',
+  envelopePrefix: 'orca-wakatime-oauth:v1:',
+  providerLabel: 'WakaTime OAuth',
   logScope: 'wakatime'
 })
 
@@ -81,6 +93,33 @@ export async function clearWakaTimeApiKey(): Promise<void> {
   await wakatimeApiKeyStore.clear()
 }
 
+export async function saveWakaTimeOAuthToken(token: string): Promise<void> {
+  await wakatimeOAuthTokenStore.save(token)
+}
+
+export async function clearWakaTimeOAuthToken(): Promise<void> {
+  await wakatimeOAuthTokenStore.clear()
+}
+
+async function resolveOAuthToken(): Promise<{
+  oauthToken: string | null
+  oauthTokenSource: WakaTimeOAuthTokenSource
+}> {
+  try {
+    const stored = await wakatimeOAuthTokenStore.read()
+    if (stored && stored.trim().length > 0) {
+      return { oauthToken: stored.trim(), oauthTokenSource: 'orca' }
+    }
+  } catch {
+    // Ignore unreadable store and fall through to env var.
+  }
+  const envToken = process.env.WAKATIME_OAUTH_TOKEN?.trim()
+  if (envToken) {
+    return { oauthToken: envToken, oauthTokenSource: 'env' }
+  }
+  return { oauthToken: null, oauthTokenSource: 'none' }
+}
+
 export async function resolveWakaTimeCredentials(
   settingsApiUrl: string | undefined
 ): Promise<ResolvedWakaTimeCredentials> {
@@ -90,11 +129,12 @@ export async function resolveWakaTimeCredentials(
   const apiUrl = normalizeWakaTimeApiUrl(
     settingsApiUrl?.trim() || process.env.WAKATIME_API_URL?.trim() || cfgApiUrl
   )
+  const oauth = await resolveOAuthToken()
 
   try {
     const storedKey = await wakatimeApiKeyStore.read()
     if (storedKey && storedKey.trim().length > 0) {
-      return { apiKey: storedKey.trim(), apiKeySource: 'orca', apiUrl }
+      return { apiKey: storedKey.trim(), apiKeySource: 'orca', ...oauth, apiUrl }
     }
   } catch {
     // Ignore unreadable encrypted store and fall through to env / ~/.wakatime.cfg.
@@ -102,21 +142,21 @@ export async function resolveWakaTimeCredentials(
 
   const envKey = process.env.WAKATIME_API_KEY?.trim()
   if (envKey) {
-    return { apiKey: envKey, apiKeySource: 'env', apiUrl }
+    return { apiKey: envKey, apiKeySource: 'env', ...oauth, apiUrl }
   }
 
   const cfgKey = await readIniSetting(cfgPath, 'settings', 'api_key')
   if (cfgKey) {
-    return { apiKey: cfgKey, apiKeySource: 'wakatime-cfg', apiUrl }
+    return { apiKey: cfgKey, apiKeySource: 'wakatime-cfg', ...oauth, apiUrl }
   }
 
   const vaultCmd = await readIniSetting(cfgPath, 'settings', 'api_key_vault_cmd')
   if (vaultCmd) {
     const vaultKey = await resolveVaultApiKey(vaultCmd)
     if (vaultKey) {
-      return { apiKey: vaultKey, apiKeySource: 'vault', apiUrl }
+      return { apiKey: vaultKey, apiKeySource: 'vault', ...oauth, apiUrl }
     }
   }
 
-  return { apiKey: null, apiKeySource: 'none', apiUrl }
+  return { apiKey: null, apiKeySource: 'none', ...oauth, apiUrl }
 }

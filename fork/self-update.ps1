@@ -1,18 +1,20 @@
 # Fork-only: self-healing detached updater for Orca on Windows.
 # Safe to trigger from an AI agent or terminal running INSIDE Orca:
-#   pwsh -File I:\Repos\orca\fork\self-update.ps1
+#   pwsh -NoProfile -File I:\Repos\orca\fork\self-update.ps1
 # Flags:
 #   -Build           Run fork\update.ps1 -SkipPull -NoInstall first while Orca is still open.
 #   -DelaySeconds N  Grace period before closing Orca so the caller finishes cleanly (default: 3).
 #   -HealthSeconds N Seconds to verify the newly launched Orca stays alive before accepting (default: 12).
 #   -KeepBackups N   Number of recent self-update backups to retain (default: 5).
 #   -Worker          Internal flag used by the detached worker process.
+#   -TaskName        Internal scheduled task name to clean up when the worker exits.
 param(
   [switch]$Build,
   [int]$DelaySeconds = 3,
   [int]$HealthSeconds = 12,
   [int]$KeepBackups = 5,
-  [switch]$Worker
+  [switch]$Worker,
+  [string]$TaskName = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,6 +44,20 @@ function Find-Installer {
   return Get-ChildItem -Recurse -Filter 'orca-windows-setup.exe' $distDir |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1
+}
+
+function Test-LockActive {
+  if (-not (Test-Path -LiteralPath $lockPath)) { return $false }
+  $rawPid = (Get-Content -LiteralPath $lockPath -Raw -ErrorAction SilentlyContinue)
+  $parsedPid = 0
+  if ($rawPid -and [int]::TryParse($rawPid.Trim(), [ref]$parsedPid) -and $parsedPid -gt 0) {
+    if (Get-Process -Id $parsedPid -ErrorAction SilentlyContinue) {
+      return $true
+    }
+  }
+  Write-Log "Removing stale self-update lock (PID=$rawPid)."
+  Remove-Item -LiteralPath $lockPath -Force -ErrorAction SilentlyContinue
+  return $false
 }
 
 function Wait-OrcaStopped([int]$TimeoutSeconds) {
@@ -75,7 +91,6 @@ function Stop-OrcaGracefully {
       throw 'Timed out waiting for Orca processes to exit.'
     }
   }
-  # Brief pause so Windows releases file handles on the install and profile folders.
   Start-Sleep -Seconds 2
 }
 
@@ -95,13 +110,12 @@ function Test-OrcaHealthy([int]$Seconds) {
   }
   if (-not (Get-Process -Name 'Orca' -ErrorAction SilentlyContinue)) {
     Write-Log "Launching $orcaExe..."
-    Start-Process -FilePath $orcaExe | Out-Null
+    Start-Process -FilePath $orcaExe -WorkingDirectory $installDir | Out-Null
   } else {
     Write-Log 'Orca was already launched by the installer.'
   }
 
-  # Wait up to 8s for initial process to appear.
-  $appearDeadline = (Get-Date).AddSeconds(8)
+  $appearDeadline = (Get-Date).AddSeconds(10)
   while ((Get-Date) -lt $appearDeadline) {
     if (Get-Process -Name 'Orca' -ErrorAction SilentlyContinue) { break }
     Start-Sleep -Milliseconds 300
@@ -130,8 +144,8 @@ function Prune-OldBackups([int]$Keep) {
 }
 
 # --- LAUNCHER MODE ---
-# Spawns the worker via WMI (Win32_Process.Create) so it runs under WmiPrvSE.exe,
-# completely detached from Orca's ConPTY Job Object and process tree.
+# Uses a one-shot interactive Scheduled Task so the worker runs in the user's real desktop
+# session (can close/reopen Orca visibly) AND completely outside Orca's ConPTY Job Object.
 if (-not $Worker) {
   if ($Build) {
     Write-Host 'Building installer before detached self-update...'
@@ -146,17 +160,16 @@ if (-not $Worker) {
 
   $pwshExe = (Get-Command pwsh -ErrorAction Stop).Source
   $scriptPath = $PSCommandPath
-  $cmdLine = "`"$pwshExe`" -NoProfile -WindowStyle Hidden -File `"$scriptPath`" -Worker -DelaySeconds $DelaySeconds -HealthSeconds $HealthSeconds -KeepBackups $KeepBackups"
+  $taskId = 'OrcaSelfUpdate-' + (Get-Date -Format 'yyyyMMddHHmmss')
+  $argString = "-NoProfile -WindowStyle Hidden -File `"$scriptPath`" -Worker -TaskName `"$taskId`" -DelaySeconds $DelaySeconds -HealthSeconds $HealthSeconds -KeepBackups $KeepBackups"
 
-  $cimResult = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
-    CommandLine = $cmdLine
-    CurrentDirectory = $repo
-  }
-  if ($cimResult.ReturnValue -ne 0) {
-    throw "Failed to spawn detached updater via WMI (ReturnValue=$($cimResult.ReturnValue))."
-  }
+  $action = New-ScheduledTaskAction -Execute $pwshExe -Argument $argString -WorkingDirectory $repo
+  $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
+  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+  Register-ScheduledTask -TaskName $taskId -Action $action -Principal $principal -Settings $settings -Force | Out-Null
+  Start-ScheduledTask -TaskName $taskId
 
-  Write-Host "Detached self-updater started (PID=$($cimResult.ProcessId))."
+  Write-Host "Detached interactive self-updater started (Task=$taskId)."
   Write-Host "Orca will close in ${DelaySeconds}s, install $($installer.Name), verify health, and reopen."
   Write-Host "Log:    $logPath"
   Write-Host "Status: $statusPath"
@@ -170,14 +183,14 @@ $profileBackup = Join-Path $backupDir 'profile'
 $appBackup = Join-Path $backupDir 'app-prev'
 $installer = Find-Installer
 
-if (Test-Path -LiteralPath $lockPath) {
-  Write-Log "Another self-update lock exists at $lockPath; aborting."
+if (Test-LockActive) {
+  Write-Log "Another active self-update lock exists at $lockPath; aborting."
   exit 1
 }
 
 try {
   Set-Content -Path $lockPath -Value $PID -Encoding ASCII
-  Write-Log "=== Self-update worker started (PID=$PID) ==="
+  Write-Log "=== Self-update worker started (PID=$PID, session=$((Get-Process -Id $PID).SessionId)) ==="
   if (-not $installer) { throw 'Installer not found under dist\' }
   Write-Log "Installer: $($installer.FullName) ($($installer.Length) bytes)"
 
@@ -188,7 +201,6 @@ try {
 
   Stop-OrcaGracefully
 
-  # 1. Back up profile and previous installed app for automatic rollback.
   if (Test-Path -LiteralPath $profileDir) {
     Write-Log "Backing up profile to $profileBackup..."
     Invoke-Robocopy -Source $profileDir -Dest $profileBackup
@@ -198,9 +210,8 @@ try {
     Invoke-Robocopy -Source $installDir -Dest $appBackup
   }
 
-  # 2. Run silent NSIS installer with bounded timeout.
-  Write-Log "Running silent installer: $($installer.FullName) /S"
-  $proc = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -PassThru
+  Write-Log "Running silent installer: $($installer.FullName) /S --force-run"
+  $proc = Start-Process -FilePath $installer.FullName -ArgumentList '/S', '--force-run' -PassThru
   if (-not $proc.WaitForExit(120000)) {
     try { $proc.Kill() } catch {}
     throw 'Installer timed out after 120s.'
@@ -210,7 +221,6 @@ try {
   }
   Write-Log 'Installer completed with exit code 0.'
 
-  # 3. Verify the newly installed Orca boots and stays alive.
   if (-not (Test-OrcaHealthy -Seconds $HealthSeconds)) {
     throw "New Orca build failed health check (${HealthSeconds}s)."
   }
@@ -245,7 +255,7 @@ try {
     }
     if (Test-Path -LiteralPath $orcaExe) {
       Write-Log "Relaunching restored $orcaExe..."
-      Start-Process -FilePath $orcaExe | Out-Null
+      Start-Process -FilePath $orcaExe -WorkingDirectory $installDir | Out-Null
     }
     Write-Log 'Rollback completed and previous Orca relaunched.'
   } catch {
@@ -266,4 +276,7 @@ try {
   exit 1
 } finally {
   Remove-Item -LiteralPath $lockPath -Force -ErrorAction SilentlyContinue
+  if ($TaskName) {
+    Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
+  }
 }

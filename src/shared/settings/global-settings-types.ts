@@ -7,6 +7,7 @@ import type { OrcaWorkspaceLayout } from '../worktree/paths/orca-workspace-layou
 import type { GitHubProjectSettings } from '../github/projects/project-types'
 import type { VoiceSettings } from '../speech/speech-types'
 import type { AiVaultSearchSettings } from '../ai-vault/search/ai-vault-search-settings'
+import type { WakaTimeSettings } from '../wakatime/wakatime-types'
 import type { GitLabProjectSettings } from '../gitlab/gitlab-types'
 import type { TaskProvider } from '../work-items/task-providers'
 import type { AppIconId } from '../app-lifecycle/identity/app-icon'
@@ -498,4 +499,6 @@ export type GlobalSettings = GlobalSettingsBase & {
   voiceDictationModeDefaultedToAuto?: boolean
   /** Transcript full-text search consent + retention. Absent means off; nothing indexes until the user opts in. */
   aiVaultSearch?: AiVaultSearchSettings
+  /** WakaTime coding activity tracking settings; API key is stored separately in encrypted credential storage. */
+  wakatime?: WakaTimeSettings
 }

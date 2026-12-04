@@ -1,12 +1,14 @@
 import type {
   WakaTimeActivityEvent,
   WakaTimeHealthCheckResult,
+  WakaTimeOpenProject,
   WakaTimeStatusSnapshot
 } from '../../../shared/wakatime/wakatime-types'
 
 export type WakaTimeApi = {
   getStatus: () => Promise<WakaTimeStatusSnapshot | null>
   recordActivity: (event: WakaTimeActivityEvent) => void
+  syncOpenProjects: (projects: WakaTimeOpenProject[]) => void
   flush: () => Promise<WakaTimeStatusSnapshot | null>
   togglePause: () => Promise<WakaTimeStatusSnapshot | null>
   setApiKey: (apiKey: string) => Promise<WakaTimeStatusSnapshot | null>

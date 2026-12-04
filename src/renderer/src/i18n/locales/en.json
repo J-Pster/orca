@@ -32283,7 +32283,11 @@
       "browserModeDesc": "Domain only keeps URL paths private.",
       "domainOnly": "Domain only",
       "fullUrl": "Full URL",
-      "trackAgentsContinuousDesc": "Continuously send heartbeats while AI agents are working (including in the background) and during agent chat."
+      "trackAgentsContinuousDesc": "Continuously send heartbeats while AI agents are working (including in the background) and during agent chat.",
+      "relayModeTitle": "Relay mode (continuous keepalive)",
+      "relayModeDesc": "Periodically send heartbeats while Orca is open for every project with at least one open tab, regardless of input focus.",
+      "relayIntervalTitle": "Relay interval (minutes)",
+      "relayIntervalDesc": "How often Relay mode sends keepalive heartbeats for open projects (1 to 30 minutes)."
     },
     "actions": {
       "resumeShort": "Resume",
@@ -32307,7 +32311,8 @@
       "queuedAndSent": "{{queued}} queued · {{sent}} sent",
       "sentSession": "{{sent}} heartbeats sent this session",
       "zeroMins": "0 mins",
-      "activeAgents": "{{count}} AI agent(s) actively tracked"
+      "activeAgents": "{{count}} AI agent(s) actively tracked",
+      "relayActive": "Relay active · {{count}} open project(s)"
     },
     "keySource": {
       "orca": "Stored encrypted in Orca",

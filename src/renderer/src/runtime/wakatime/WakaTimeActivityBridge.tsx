@@ -7,6 +7,7 @@ import {
 import {
   inferFileCategory,
   resolveCurrentActivityEvent,
+  resolveOpenProjects,
   resolveWorkspaceContext
 } from './wakatime-activity-resolver'
 import { subscribeWakaTimeEditorSignal } from './wakatime-editor-signal'
@@ -26,8 +27,22 @@ export function WakaTimeActivityBridge(): null {
     let windowFocused = typeof document !== 'undefined' ? document.hasFocus() : true
     let lastInteractionEmitAt = 0
     let lastObservedKey = ''
+    let lastOpenProjectsKey = ''
     let editorDebounceTimer: ReturnType<typeof setTimeout> | null = null
     const recentSwitchTimestamps: number[] = []
+
+    const syncOpenProjectsIfChanged = (): void => {
+      const openProjects = resolveOpenProjects(useAppStore.getState())
+      const nextKey = openProjects
+        .map((item) => `${item.projectFolder}|${item.branch ?? ''}`)
+        .sort()
+        .join('\n')
+      if (nextKey === lastOpenProjectsKey) {
+        return
+      }
+      lastOpenProjectsKey = nextKey
+      api.syncOpenProjects(openProjects)
+    }
 
     const emitCurrentContext = (isRapidTabSwitching = false): void => {
       if (!windowFocused || document.visibilityState === 'hidden') {
@@ -96,6 +111,7 @@ export function WakaTimeActivityBridge(): null {
     }
 
     const unsubscribeStore = useAppStore.subscribe((state) => {
+      syncOpenProjectsIfChanged()
       const worktreeId = state.activeWorktreeId
       const activeTab = worktreeId ? state.getActiveTab(worktreeId) : null
       const browserUrl =
@@ -128,11 +144,13 @@ export function WakaTimeActivityBridge(): null {
         return
       }
       lastInteractionEmitAt = now
+      syncOpenProjectsIfChanged()
       emitCurrentContext(false)
     }
 
     const onFocus = (): void => {
       windowFocused = true
+      syncOpenProjectsIfChanged()
       emitCurrentContext(false)
     }
 
@@ -143,6 +161,7 @@ export function WakaTimeActivityBridge(): null {
     const onVisibilityChange = (): void => {
       if (document.visibilityState === 'visible' && document.hasFocus()) {
         windowFocused = true
+        syncOpenProjectsIfChanged()
         emitCurrentContext(false)
       }
     }
@@ -154,6 +173,7 @@ export function WakaTimeActivityBridge(): null {
     window.addEventListener('blur', onBlur)
     document.addEventListener('visibilitychange', onVisibilityChange)
 
+    syncOpenProjectsIfChanged()
     emitCurrentContext(false)
 
     return () => {

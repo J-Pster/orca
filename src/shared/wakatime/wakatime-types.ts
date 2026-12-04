@@ -29,6 +29,14 @@ export type WakaTimeActivitySource =
   | 'git-review'
   | 'browser'
   | 'workspace'
+  | 'relay'
+
+export type WakaTimeOpenProject = {
+  project: string
+  projectFolder: string
+  branch?: string
+  isRemote: boolean
+}
 
 export type WakaTimeBrowserTrackMode = 'domain' | 'url'
 
@@ -58,6 +66,8 @@ export type WakaTimeSettings = {
   browserTrackMode: WakaTimeBrowserTrackMode
   trackGitReview: boolean
   syncAiHeartbeats: boolean
+  relayModeEnabled: boolean
+  relayIntervalMinutes: number
   heartbeatIntervalSeconds: number
   flushIntervalSeconds: number
   debugLogging: boolean
@@ -90,6 +100,8 @@ export function getDefaultWakaTimeSettings(): WakaTimeSettings {
     browserTrackMode: 'domain',
     trackGitReview: true,
     syncAiHeartbeats: true,
+    relayModeEnabled: false,
+    relayIntervalMinutes: 2,
     heartbeatIntervalSeconds: 120,
     flushIntervalSeconds: 30,
     debugLogging: false,
@@ -144,6 +156,14 @@ export function normalizeWakaTimeSettings(
       typeof input.trackGitReview === 'boolean' ? input.trackGitReview : base.trackGitReview,
     syncAiHeartbeats:
       typeof input.syncAiHeartbeats === 'boolean' ? input.syncAiHeartbeats : base.syncAiHeartbeats,
+    relayModeEnabled:
+      typeof input.relayModeEnabled === 'boolean' ? input.relayModeEnabled : base.relayModeEnabled,
+    relayIntervalMinutes: clampInteger(
+      input.relayIntervalMinutes,
+      base.relayIntervalMinutes,
+      1,
+      30
+    ),
     heartbeatIntervalSeconds: clampInteger(
       input.heartbeatIntervalSeconds,
       base.heartbeatIntervalSeconds,
@@ -253,6 +273,8 @@ export type WakaTimeStatusSnapshot = {
   queuedCount: number
   sentCountSession: number
   activeAgentCount: number
+  relayActive: boolean
+  openProjectCount: number
   lastSentAt: number | null
   recentEvents: WakaTimePipelineEvent[]
   recentCliCalls: WakaTimeCliCallRecord[]

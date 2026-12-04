@@ -93,6 +93,8 @@ export function isWakaTimeSourceEnabled(
       return settings.trackGitReview
     case 'browser':
       return settings.trackBrowser
+    case 'relay':
+      return settings.relayModeEnabled
     case 'workspace':
       return true
   }

@@ -150,9 +150,7 @@ export class WakaTimeHeartbeatEngine {
     ) {
       return
     }
-    if (this.aiSyncTimer) {
-      clearTimeout(this.aiSyncTimer)
-    }
+    clearTimeout(this.aiSyncTimer ?? undefined)
     this.aiSyncTimer = setTimeout(() => {
       this.aiSyncTimer = null
       void this.syncAi(project, projectFolder)
@@ -160,10 +158,8 @@ export class WakaTimeHeartbeatEngine {
   }
 
   public async flush(): Promise<void> {
-    if (this.flushTimer) {
-      clearTimeout(this.flushTimer)
-      this.flushTimer = null
-    }
+    clearTimeout(this.flushTimer ?? undefined)
+    this.flushTimer = null
     if (this.isSending || this.buffer.queuedCount === 0) {
       return
     }
@@ -278,6 +274,8 @@ export class WakaTimeHeartbeatEngine {
       queuedCount: this.buffer.queuedCount,
       sentCountSession: this.sentCountSession,
       activeAgentCount: 0,
+      relayActive: false,
+      openProjectCount: 0,
       lastSentAt: this.lastSentAt,
       recentEvents: this.buffer.getRecentEvents(),
       recentCliCalls: this.buffer.getRecentCliCalls()

@@ -7,6 +7,9 @@ export const wakatimeApi: WakaTimeApi = {
   recordActivity: (event) => {
     ipcRenderer.send('wakatime:record-activity', event)
   },
+  syncOpenProjects: (projects) => {
+    ipcRenderer.send('wakatime:sync-open-projects', projects)
+  },
   flush: () => ipcRenderer.invoke('wakatime:flush'),
   togglePause: () => ipcRenderer.invoke('wakatime:toggle-pause'),
   setApiKey: (apiKey) => ipcRenderer.invoke('wakatime:set-api-key', apiKey),

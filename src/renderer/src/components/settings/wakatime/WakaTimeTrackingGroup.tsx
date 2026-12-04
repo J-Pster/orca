@@ -1,3 +1,4 @@
+import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
   WakaTimeBrowserTrackMode,
@@ -98,6 +99,40 @@ export function WakaTimeTrackingGroup({
                 { value: 'domain', label: t('wakatime.settings.domainOnly', 'Domain only') },
                 { value: 'url', label: t('wakatime.settings.fullUrl', 'Full URL') }
               ]}
+            />
+          }
+        />
+      ) : null}
+      <SettingsSwitchRow
+        label={t('wakatime.settings.relayModeTitle', 'Relay mode (continuous keepalive)')}
+        description={t(
+          'wakatime.settings.relayModeDesc',
+          'Periodically send heartbeats while Orca is open for every project with at least one open tab, regardless of input focus.'
+        )}
+        checked={waka.relayModeEnabled}
+        onChange={() => patchWakaTime({ relayModeEnabled: !waka.relayModeEnabled })}
+      />
+      {waka.relayModeEnabled ? (
+        <SettingsRow
+          label={t('wakatime.settings.relayIntervalTitle', 'Relay interval (minutes)')}
+          description={t(
+            'wakatime.settings.relayIntervalDesc',
+            'How often Relay mode sends keepalive heartbeats for open projects (1 to 30 minutes).'
+          )}
+          control={
+            <Input
+              type="number"
+              variant="code"
+              min={1}
+              max={30}
+              value={waka.relayIntervalMinutes}
+              onChange={(event) => {
+                const parsed = Number.parseInt(event.target.value, 10)
+                if (Number.isFinite(parsed)) {
+                  patchWakaTime({ relayIntervalMinutes: parsed })
+                }
+              }}
+              className="h-8 w-24"
             />
           }
         />

@@ -182,6 +182,13 @@ export function WakaTimeStatusSegment(): React.JSX.Element | null {
                 })}
               </div>
             ) : null}
+            {snapshot.relayActive ? (
+              <div className="text-muted-foreground">
+                {t('wakatime.statusBar.relayActive', 'Relay active · {{count}} open project(s)', {
+                  count: snapshot.openProjectCount
+                })}
+              </div>
+            ) : null}
             {snapshot.lastError ? (
               <div className="text-destructive">{snapshot.lastError}</div>
             ) : (

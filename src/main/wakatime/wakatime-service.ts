@@ -5,6 +5,7 @@ import {
   normalizeWakaTimeSettings,
   type WakaTimeActivityEvent,
   type WakaTimeHealthCheckResult,
+  type WakaTimeOpenProject,
   type WakaTimeSettings,
   type WakaTimeStatusSnapshot,
   type WakaTimeTodaySummary
@@ -12,14 +13,16 @@ import {
 import { clearWakaTimeApiKey, saveWakaTimeApiKey } from './wakatime-api-key-store'
 import { WakaTimeAgentWorkTracker } from './wakatime-agent-work-tracker'
 import { WakaTimeHeartbeatEngine } from './wakatime-heartbeat-engine'
+import { WakaTimeRelayScheduler } from './wakatime-relay-scheduler'
 
 const STATUS_BROADCAST_DEBOUNCE_MS = 150
 
 class WakaTimeService {
   private engine: WakaTimeHeartbeatEngine | null = null
   private agentTracker: WakaTimeAgentWorkTracker | null = null
+  private relayScheduler: WakaTimeRelayScheduler | null = null
   private broadcastTimer: ReturnType<typeof setTimeout> | null = null
-  private heartbeatIntervalMs = 120_000
+  private currentSettings: WakaTimeSettings = getDefaultWakaTimeSettings()
 
   public initialize(store: Store): void {
     if (this.engine) {
@@ -30,7 +33,7 @@ class WakaTimeService {
       store.getSettings().wakatime,
       getDefaultWakaTimeSettings()
     )
-    this.heartbeatIntervalMs = settings.heartbeatIntervalSeconds * 1000
+    this.currentSettings = settings
     this.engine = new WakaTimeHeartbeatEngine({
       appVersion: app.getVersion(),
       settings,
@@ -38,13 +41,15 @@ class WakaTimeService {
     })
     this.agentTracker = new WakaTimeAgentWorkTracker({
       store,
-      getKeepaliveIntervalMs: () => this.heartbeatIntervalMs,
+      getKeepaliveIntervalMs: () => this.currentSettings.heartbeatIntervalSeconds * 1000,
       onEmitActivity: (event) => this.engine?.recordActivity(event),
       onAiTurnCompleted: (project, projectFolder) =>
         this.engine?.scheduleAiHeartbeatSync(project, projectFolder),
       onActiveCountChanged: () => this.scheduleBroadcast()
     })
+    this.relayScheduler = new WakaTimeRelayScheduler((event) => this.engine?.recordActivity(event))
     this.agentTracker.start()
+    this.syncRelayState()
     void this.engine.initialize()
   }
 
@@ -53,8 +58,14 @@ class WakaTimeService {
       return
     }
     const normalized = normalizeWakaTimeSettings(raw, getDefaultWakaTimeSettings())
-    this.heartbeatIntervalMs = normalized.heartbeatIntervalSeconds * 1000
+    this.currentSettings = normalized
     this.engine.updateSettings(normalized)
+    this.syncRelayState()
+  }
+
+  public syncOpenProjects(projects: readonly WakaTimeOpenProject[]): void {
+    this.relayScheduler?.setOpenProjects(projects)
+    this.scheduleBroadcast()
   }
 
   public recordActivity(event: WakaTimeActivityEvent): void {
@@ -78,7 +89,8 @@ class WakaTimeService {
       return null
     }
     this.engine.togglePause()
-    return this.engine.getSnapshot()
+    this.syncRelayState()
+    return this.getStatus()
   }
 
   public async setApiKey(apiKey: string): Promise<WakaTimeStatusSnapshot | null> {
@@ -144,7 +156,9 @@ class WakaTimeService {
     }
     return {
       ...snapshot,
-      activeAgentCount: this.agentTracker?.activeCount ?? 0
+      activeAgentCount: this.agentTracker?.activeCount ?? 0,
+      relayActive: this.relayScheduler?.isActive ?? false,
+      openProjectCount: this.relayScheduler?.openProjectCount ?? 0
     }
   }
 
@@ -153,11 +167,21 @@ class WakaTimeService {
       clearTimeout(this.broadcastTimer)
       this.broadcastTimer = null
     }
+    this.relayScheduler?.dispose()
+    this.relayScheduler = null
     this.agentTracker?.dispose()
     this.agentTracker = null
     if (this.engine) {
       await this.engine.dispose()
     }
+  }
+
+  private syncRelayState(): void {
+    const paused = this.engine?.getSnapshot().paused ?? false
+    this.relayScheduler?.configure({
+      active: this.currentSettings.enabled && !paused && this.currentSettings.relayModeEnabled,
+      intervalMinutes: this.currentSettings.relayIntervalMinutes
+    })
   }
 
   private scheduleBroadcast(): void {

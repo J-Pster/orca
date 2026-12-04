@@ -1,6 +1,9 @@
 import { ipcMain } from 'electron'
 import type { Store } from '../persistence/loading-store/store'
-import type { WakaTimeActivityEvent } from '../../shared/wakatime/wakatime-types'
+import type {
+  WakaTimeActivityEvent,
+  WakaTimeOpenProject
+} from '../../shared/wakatime/wakatime-types'
 import { wakatimeService } from '../wakatime/wakatime-service'
 
 function isWakaTimeActivityEvent(value: unknown): value is WakaTimeActivityEvent {
@@ -13,6 +16,19 @@ function isWakaTimeActivityEvent(value: unknown): value is WakaTimeActivityEvent
     typeof candidate.entityType === 'string' &&
     typeof candidate.category === 'string' &&
     typeof candidate.source === 'string'
+  )
+}
+
+function isWakaTimeOpenProject(value: unknown): value is WakaTimeOpenProject {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    'project' in value &&
+    typeof value.project === 'string' &&
+    'projectFolder' in value &&
+    typeof value.projectFolder === 'string' &&
+    'isRemote' in value &&
+    typeof value.isRemote === 'boolean'
   )
 }
 
@@ -31,6 +47,13 @@ export function registerWakaTimeHandlers(store: Store): void {
     if (payload.isAiActivity) {
       wakatimeService.notifyAiActivity(payload.project, payload.projectFolder)
     }
+  })
+
+  ipcMain.on('wakatime:sync-open-projects', (_event, payload: unknown) => {
+    if (!Array.isArray(payload)) {
+      return
+    }
+    wakatimeService.syncOpenProjects(payload.filter(isWakaTimeOpenProject))
   })
 
   ipcMain.handle('wakatime:flush', async () => {

@@ -196,6 +196,11 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
   const wakatimeFocusSub = editorInstance.onDidFocusEditorText(() => {
     emitEditorActivity('focus')
   })
+  const wakatimeScrollSub = editorInstance.onDidScrollChange((event) => {
+    if (event.scrollTopChanged) {
+      emitEditorActivity('read')
+    }
+  })
 
   return {
     disposeInputBindings: () => {
@@ -209,6 +214,7 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
       wakatimeCursorSub.dispose()
       wakatimeSelectionSub.dispose()
       wakatimeFocusSub.dispose()
+      wakatimeScrollSub.dispose()
     }
   }
 }

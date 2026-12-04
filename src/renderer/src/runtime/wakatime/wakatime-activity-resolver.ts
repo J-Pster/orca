@@ -7,7 +7,8 @@ import {
   getDefaultWakaTimeSettings,
   normalizeWakaTimeSettings,
   type WakaTimeActivityEvent,
-  type WakaTimeCategory
+  type WakaTimeCategory,
+  type WakaTimeOpenProject
 } from '../../../../shared/wakatime/wakatime-types'
 
 export type ResolvedWorkspaceContext = {
@@ -91,6 +92,40 @@ export function resolveWorkspaceContext(
   }
 
   return { isRemote: false }
+}
+
+export function resolveOpenProjects(state: AppState): WakaTimeOpenProject[] {
+  const worktreeIds = new Set<string>()
+  for (const [worktreeId, tabs] of Object.entries(state.unifiedTabsByWorktree)) {
+    if (tabs.length > 0) {
+      worktreeIds.add(worktreeId)
+    }
+  }
+  for (const file of state.openFiles) {
+    if (file.worktreeId) {
+      worktreeIds.add(file.worktreeId)
+    }
+  }
+  if (state.activeWorktreeId) {
+    worktreeIds.add(state.activeWorktreeId)
+  }
+
+  const byFolder = new Map<string, WakaTimeOpenProject>()
+  for (const worktreeId of worktreeIds) {
+    const ctx = resolveWorkspaceContext(state, worktreeId)
+    if (!ctx.projectFolder || !ctx.project) {
+      continue
+    }
+    if (!byFolder.has(ctx.projectFolder)) {
+      byFolder.set(ctx.projectFolder, {
+        project: ctx.project,
+        projectFolder: ctx.projectFolder,
+        branch: ctx.branch,
+        isRemote: ctx.isRemote
+      })
+    }
+  }
+  return [...byFolder.values()]
 }
 
 function resolveBrowserEntity(

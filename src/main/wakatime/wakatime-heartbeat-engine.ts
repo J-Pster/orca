@@ -15,7 +15,7 @@ import {
 import {
   runWakaTimeAiSync,
   runWakaTimeHeartbeatBatch,
-  runWakaTimeTodaySummary
+  runWakaTimeTodayWithFallback
 } from './wakatime-cli-runner'
 import { buildWakaTimeHealthCheckResult } from './wakatime-health-check'
 import { WakaTimeHeartbeatBuffer } from './wakatime-heartbeat-buffer'
@@ -54,12 +54,8 @@ export class WakaTimeHeartbeatEngine {
 
   public async initialize(): Promise<void> {
     await this.refreshCredentials()
-    if (this.settings.enabled && this.env.apiKey) {
-      void this.ensureCliReady().then((cli) => {
-        if (cli) {
-          void this.refreshToday(false)
-        }
-      })
+    if (this.settings.enabled && (this.env.apiKey || this.env.oauthToken)) {
+      void this.ensureCliReady().then(() => void this.refreshToday(false))
     }
     this.onStatusChanged()
   }
@@ -215,15 +211,21 @@ export class WakaTimeHeartbeatEngine {
 
   public async refreshToday(force: boolean): Promise<WakaTimeTodaySummary | null> {
     const now = Date.now()
-    if (!this.env.apiKey || (!force && now - this.lastTodayFetchAt < TODAY_FETCH_THROTTLE_MS)) {
-      return this.env.apiKey ? this.today : null
-    }
-    const cliPath = await this.ensureCliReady()
-    if (!cliPath) {
-      return null
+    const hasAuth = Boolean(this.env.oauthToken || this.env.apiKey)
+    if (!hasAuth || (!force && now - this.lastTodayFetchAt < TODAY_FETCH_THROTTLE_MS)) {
+      return hasAuth ? this.today : null
     }
     this.lastTodayFetchAt = now
-    const result = await runWakaTimeTodaySummary({ cliPath, baseArgs: this.env.baseCliArgs() })
+    const result = await runWakaTimeTodayWithFallback({
+      apiUrl: this.env.apiUrl,
+      oauthToken: this.env.oauthToken,
+      pluginUserAgent: this.env.pluginUserAgent,
+      ensureCliReady: () => this.ensureCliReady(),
+      baseArgs: () => this.env.baseCliArgs()
+    })
+    if (!result) {
+      return this.today
+    }
     this.buffer.recordCliCall(result.cliCall)
     if (result.summary) {
       this.today = result.summary
@@ -239,15 +241,14 @@ export class WakaTimeHeartbeatEngine {
   public async runHealthCheck(): Promise<WakaTimeHealthCheckResult> {
     await this.refreshCredentials()
     const cliPath = await this.ensureCliReady()
-    const today = cliPath && this.env.apiKey ? await this.refreshToday(true) : null
-    const { cliVersion, apiKey, apiKeySource, apiUrl } = this.env
+    const today = cliPath || this.env.oauthToken ? await this.refreshToday(true) : null
     return buildWakaTimeHealthCheckResult({
       cliPath,
-      cliVersion,
+      cliVersion: this.env.cliVersion,
       lastError: this.lastError,
-      apiKey,
-      apiKeySource,
-      apiUrl,
+      apiKey: this.env.apiKey,
+      apiKeySource: this.env.apiKeySource,
+      apiUrl: this.env.apiUrl,
       enabled: this.settings.enabled,
       paused: this.paused,
       today,
@@ -257,16 +258,18 @@ export class WakaTimeHeartbeatEngine {
   }
 
   public getSnapshot(): WakaTimeStatusSnapshot {
-    const { cliState, cliVersion, cliPath, apiKey, apiKeySource, apiUrl } = this.env
+    const e = this.env
     return {
       enabled: this.settings.enabled,
       paused: this.paused,
-      cliState,
-      cliVersion,
-      cliPath,
-      hasApiKey: Boolean(apiKey),
-      apiKeySource,
-      apiUrl,
+      cliState: e.cliState,
+      cliVersion: e.cliVersion,
+      cliPath: e.cliPath,
+      hasApiKey: Boolean(e.apiKey),
+      apiKeySource: e.apiKeySource,
+      hasOAuthToken: Boolean(e.oauthToken),
+      oauthTokenSource: e.oauthTokenSource,
+      apiUrl: e.apiUrl,
       connectionState: this.connectionState,
       lastError: this.lastError,
       today: this.today,

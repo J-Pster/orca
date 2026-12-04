@@ -235,23 +235,42 @@ function parseBreakdownItems(value: unknown): WakaTimeTodayBreakdownItem[] {
   return items
 }
 
-export function parseWakaTimeTodayJson(raw: string): WakaTimeTodaySummary | null {
+export function parseWakaTimeTodayJson(
+  raw: string,
+  source: 'oauth' | 'cli' = 'cli'
+): WakaTimeTodaySummary | null {
   try {
     const parsed: unknown = JSON.parse(raw)
     if (!isRecord(parsed)) {
       return null
     }
-    const data = isRecord(parsed.data) ? parsed.data : parsed
-    const grandTotal = isRecord(data.grand_total) ? data.grand_total : null
-    const text = typeof grandTotal?.text === 'string' ? grandTotal.text : '0 mins'
+    // OAuth /summaries?range=today returns { data: [{ grand_total, projects, categories }] };
+    // CLI --today --output raw-json returns { data: { grand_total, projects, categories } };
+    // CLI --today --output json returns { text: "2 hrs 14 mins", has_team_features: true }.
+    const dataNode = Array.isArray(parsed.data)
+      ? isRecord(parsed.data[0])
+        ? parsed.data[0]
+        : null
+      : isRecord(parsed.data)
+        ? parsed.data
+        : parsed
+
+    const grandTotal = dataNode && isRecord(dataNode.grand_total) ? dataNode.grand_total : null
+    const rawText =
+      typeof grandTotal?.text === 'string' && grandTotal.text.trim().length > 0
+        ? grandTotal.text.trim()
+        : typeof parsed.text === 'string' && parsed.text.trim().length > 0
+          ? parsed.text.trim()
+          : '0 mins'
     const totalSeconds =
       typeof grandTotal?.total_seconds === 'number' ? grandTotal.total_seconds : 0
     return {
-      text,
+      text: rawText,
       totalSeconds,
-      projects: parseBreakdownItems(data.projects),
-      categories: parseBreakdownItems(data.categories),
-      fetchedAt: Date.now()
+      projects: dataNode ? parseBreakdownItems(dataNode.projects) : [],
+      categories: dataNode ? parseBreakdownItems(dataNode.categories) : [],
+      fetchedAt: Date.now(),
+      source
     }
   } catch {
     return null

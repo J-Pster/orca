@@ -42,6 +42,8 @@ export type WakaTimeBrowserTrackMode = 'domain' | 'url'
 
 export type WakaTimeApiKeySource = 'orca' | 'env' | 'wakatime-cfg' | 'vault' | 'none'
 
+export type WakaTimeOAuthTokenSource = 'orca' | 'env' | 'none'
+
 export type WakaTimeCliState = 'unknown' | 'checking' | 'downloading' | 'ready' | 'error'
 
 export type WakaTimeConnectionState =
@@ -212,6 +214,7 @@ export type WakaTimeTodaySummary = {
   projects: WakaTimeTodayBreakdownItem[]
   categories: WakaTimeTodayBreakdownItem[]
   fetchedAt: number
+  source?: 'oauth' | 'cli'
 }
 
 export type WakaTimePipelineStage =
@@ -265,6 +268,8 @@ export type WakaTimeStatusSnapshot = {
   cliPath: string | null
   hasApiKey: boolean
   apiKeySource: WakaTimeApiKeySource
+  hasOAuthToken: boolean
+  oauthTokenSource: WakaTimeOAuthTokenSource
   apiUrl: string
   connectionState: WakaTimeConnectionState
   lastError: string | null

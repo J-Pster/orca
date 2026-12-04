@@ -10,7 +10,12 @@ import {
   type WakaTimeStatusSnapshot,
   type WakaTimeTodaySummary
 } from '../../shared/wakatime/wakatime-types'
-import { clearWakaTimeApiKey, saveWakaTimeApiKey } from './wakatime-api-key-store'
+import {
+  clearWakaTimeApiKey,
+  clearWakaTimeOAuthToken,
+  saveWakaTimeApiKey,
+  saveWakaTimeOAuthToken
+} from './wakatime-api-key-store'
 import { WakaTimeAgentWorkTracker } from './wakatime-agent-work-tracker'
 import { WakaTimeHeartbeatEngine } from './wakatime-heartbeat-engine'
 import { WakaTimeRelayScheduler } from './wakatime-relay-scheduler'
@@ -113,7 +118,26 @@ class WakaTimeService {
       return null
     }
     await this.engine.refreshCredentials()
-    return this.engine.getSnapshot()
+    return this.getStatus()
+  }
+
+  public async setOAuthToken(token: string): Promise<WakaTimeStatusSnapshot | null> {
+    await saveWakaTimeOAuthToken(token)
+    if (!this.engine) {
+      return null
+    }
+    await this.engine.refreshCredentials()
+    await this.engine.refreshToday(true)
+    return this.getStatus()
+  }
+
+  public async clearOAuthToken(): Promise<WakaTimeStatusSnapshot | null> {
+    await clearWakaTimeOAuthToken()
+    if (!this.engine) {
+      return null
+    }
+    await this.engine.refreshCredentials()
+    return this.getStatus()
   }
 
   public async installCli(): Promise<WakaTimeStatusSnapshot | null> {

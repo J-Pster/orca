@@ -25,18 +25,21 @@ describe('WakaTimeRelayScheduler', () => {
     expect(scheduler.openProjectCount).toBe(2)
     expect(events).toHaveLength(2)
     expect(events[0]).toMatchObject({
-      entity: '/repos/orca',
-      entityType: 'file',
+      entity: 'Orca (orca)',
+      entityType: 'app',
       source: 'relay',
       category: 'coding',
       project: 'orca',
+      projectFolder: '/repos/orca',
       branch: 'pster-main',
       isWrite: true,
       isRemote: false
     })
     expect(events[1]).toMatchObject({
-      entity: '/repos/api',
+      entity: 'Orca (api)',
+      entityType: 'app',
       project: 'api',
+      projectFolder: '/repos/api',
       isRemote: true
     })
 

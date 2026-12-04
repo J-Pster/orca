@@ -78,8 +78,8 @@ export class WakaTimeRelayScheduler {
     }
     for (const item of this.openProjects) {
       this.onEmit({
-        entity: item.projectFolder,
-        entityType: 'file',
+        entity: item.project ? `Orca (${item.project})` : 'Orca',
+        entityType: 'app',
         category: 'coding',
         source: 'relay',
         isWrite: true,

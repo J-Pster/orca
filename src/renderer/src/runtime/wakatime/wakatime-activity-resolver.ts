@@ -49,10 +49,7 @@ export function inferFileCategory(
   if (TEST_FILE_PATTERN.test(filePath)) {
     return 'writing tests'
   }
-  if (isReading) {
-    return 'researching'
-  }
-  return 'coding'
+  return isReading ? 'researching' : 'coding'
 }
 
 export function resolveWorkspaceContext(
@@ -150,6 +147,22 @@ function resolveBrowserEntity(
   }
 }
 
+function buildEditorFileEvent(
+  file: AppState['openFiles'][number],
+  ctx: ResolvedWorkspaceContext,
+  isRapidTabSwitching?: boolean
+): WakaTimeActivityEvent {
+  return {
+    entity: file.filePath,
+    entityType: 'file',
+    category: isRapidTabSwitching ? 'browsing' : inferFileCategory(file.filePath, file.mode),
+    source: file.mode === 'diff' || file.mode === 'conflict-review' ? 'git-review' : 'editor',
+    language: file.language,
+    isUnsavedEntity: file.isDirty || undefined,
+    ...ctx
+  }
+}
+
 export function resolveCurrentActivityEvent(
   state: AppState,
   options?: { isRapidTabSwitching?: boolean }
@@ -209,23 +222,24 @@ export function resolveCurrentActivityEvent(
     }
 
     if (activeTab.contentType === 'agent-session' || activeTab.contentType === 'room') {
-      const label = activeTab.agentSessionAgent
+      const base = activeTab.agentSessionAgent
         ? `Orca Agent (${activeTab.agentSessionAgent})`
         : 'Orca Agent Session'
       return {
-        entity: ctx.projectFolder ?? label,
-        entityType: ctx.projectFolder ? 'file' : 'app',
+        entity: ctx.project ? `${base} - ${ctx.project}` : base,
+        entityType: 'app',
         category: 'communicating',
         source: 'agent',
         isAiActivity: true,
         ...ctx
       }
     }
-
     if (activeTab.contentType === 'terminal') {
       return {
-        entity: ctx.projectFolder ?? activeTab.label ?? 'Orca Terminal',
-        entityType: ctx.projectFolder ? 'file' : 'app',
+        entity: ctx.project
+          ? `Orca Terminal (${ctx.project})`
+          : (activeTab.label ?? 'Orca Terminal'),
+        entityType: 'app',
         category: 'coding',
         source: 'terminal',
         ...ctx
@@ -235,8 +249,10 @@ export function resolveCurrentActivityEvent(
     if (activeTab.contentType === 'diff' || activeTab.contentType === 'conflict-review') {
       const file = state.openFiles.find((f) => f.id === activeTab.entityId)
       return {
-        entity: file?.filePath ?? ctx.projectFolder ?? activeTab.label ?? 'Orca Diff',
-        entityType: file?.filePath || ctx.projectFolder ? 'file' : 'app',
+        entity:
+          file?.filePath ??
+          (ctx.project ? `Orca Diff (${ctx.project})` : (activeTab.label ?? 'Orca Diff')),
+        entityType: file?.filePath ? 'file' : 'app',
         category: 'code reviewing',
         source: 'git-review',
         language: file?.language,
@@ -246,8 +262,8 @@ export function resolveCurrentActivityEvent(
 
     if (activeTab.contentType === 'check-details') {
       return {
-        entity: ctx.projectFolder ?? activeTab.label ?? 'Orca Checks',
-        entityType: ctx.projectFolder ? 'file' : 'app',
+        entity: ctx.project ? `Orca Checks (${ctx.project})` : (activeTab.label ?? 'Orca Checks'),
+        entityType: 'app',
         category: 'debugging',
         source: 'git-review',
         ...ctx
@@ -256,8 +272,8 @@ export function resolveCurrentActivityEvent(
 
     if (activeTab.contentType === 'git-graph') {
       return {
-        entity: ctx.projectFolder ?? 'Orca Git Graph',
-        entityType: ctx.projectFolder ? 'file' : 'app',
+        entity: ctx.project ? `Orca Git Graph (${ctx.project})` : 'Orca Git Graph',
+        entityType: 'app',
         category: 'browsing',
         source: 'git-review',
         ...ctx
@@ -266,8 +282,10 @@ export function resolveCurrentActivityEvent(
 
     if (activeTab.contentType === 'simulator') {
       return {
-        entity: ctx.projectFolder ?? activeTab.label ?? 'Orca Mobile Simulator',
-        entityType: ctx.projectFolder ? 'file' : 'app',
+        entity: ctx.project
+          ? `Orca Simulator (${ctx.project})`
+          : (activeTab.label ?? 'Orca Mobile Simulator'),
+        entityType: 'app',
         category: 'manual testing',
         source: 'workspace',
         ...ctx
@@ -277,18 +295,7 @@ export function resolveCurrentActivityEvent(
     if (activeTab.contentType === 'editor') {
       const file = state.openFiles.find((f) => f.id === activeTab.entityId)
       if (file) {
-        const category = options?.isRapidTabSwitching
-          ? 'browsing'
-          : inferFileCategory(file.filePath, file.mode)
-        return {
-          entity: file.filePath,
-          entityType: 'file',
-          category,
-          source: file.mode === 'diff' || file.mode === 'conflict-review' ? 'git-review' : 'editor',
-          language: file.language,
-          isUnsavedEntity: file.isDirty || undefined,
-          ...ctx
-        }
+        return buildEditorFileEvent(file, ctx, options?.isRapidTabSwitching)
       }
     }
   }
@@ -296,24 +303,14 @@ export function resolveCurrentActivityEvent(
   if (state.activeFileId) {
     const file = state.openFiles.find((f) => f.id === state.activeFileId)
     if (file) {
-      return {
-        entity: file.filePath,
-        entityType: 'file',
-        category: options?.isRapidTabSwitching
-          ? 'browsing'
-          : inferFileCategory(file.filePath, file.mode),
-        source: file.mode === 'diff' || file.mode === 'conflict-review' ? 'git-review' : 'editor',
-        language: file.language,
-        isUnsavedEntity: file.isDirty || undefined,
-        ...ctx
-      }
+      return buildEditorFileEvent(file, ctx, options?.isRapidTabSwitching)
     }
   }
 
   if (ctx.projectFolder) {
     return {
-      entity: ctx.projectFolder,
-      entityType: 'file',
+      entity: ctx.project ? `Orca (${ctx.project})` : 'Orca',
+      entityType: 'app',
       category: 'coding',
       source: 'workspace',
       ...ctx

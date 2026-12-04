@@ -27,6 +27,7 @@ import {
 import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { WakaTimeDiagnosticsGroup } from './WakaTimeDiagnosticsGroup'
+import { WakaTimeOAuthTokenRow } from './WakaTimeOAuthTokenRow'
 import { WakaTimeTrackingGroup } from './WakaTimeTrackingGroup'
 
 type WakaTimeSettingsPaneProps = {
@@ -201,6 +202,8 @@ export function WakaTimeSettingsPane({
             </div>
           }
         />
+
+        <WakaTimeOAuthTokenRow snapshot={snapshot} />
 
         <SettingsRow
           label={t('wakatime.settings.apiUrlTitle', 'API URL')}

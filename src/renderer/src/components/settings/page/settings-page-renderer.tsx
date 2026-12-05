@@ -11,6 +11,7 @@ import type { SettingsRenderContext } from './settings-render-context'
 import {
   renderAccountsSettingsSection,
   renderAgentsSettingsSection,
+  renderAiMemorySettingsSection,
   renderDesktopCapabilitySettingsSections,
   renderLinearSettingsSection,
   renderMcpServersSettingsSection,
@@ -177,6 +178,7 @@ export function renderSettingsPage(
               <SettingsContentScrollElementProvider value={interactions.contentScrollElement}>
                 <ActiveSettingsSectionProvider value={model.activeSectionId}>
                   {renderAgentsSettingsSection(context, t)}
+                  {renderAiMemorySettingsSection(context, t)}
                   {renderMcpServersSettingsSection(context, t)}
                   {renderAccountsSettingsSection(context, t)}
                   {renderOrchestrationSettingsSection(context, t)}

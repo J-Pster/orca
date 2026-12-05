@@ -1,5 +1,14 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Blocks, BookOpen, CalendarClock, Files, Layers, List, Smartphone } from 'lucide-react'
+import {
+  Blocks,
+  BookOpen,
+  Brain,
+  CalendarClock,
+  Files,
+  Layers,
+  List,
+  Smartphone
+} from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
@@ -203,6 +212,8 @@ export function AppRail({
         return t('auto.components.sidebar.SidebarNav.artifacts', 'Artifacts')
       case 'skills':
         return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
+      case 'ai-memory':
+        return t('aiMemory.sidebarNav.label', 'AI Memory')
       case 'plugins':
         return t('auto.components.settings.PluginsSettingsSection.title', 'Plugins')
       case 'mobile':
@@ -225,6 +236,8 @@ export function AppRail({
         return <Files {...props} />
       case 'skills':
         return <BookOpen {...props} />
+      case 'ai-memory':
+        return <Brain {...props} />
       case 'plugins':
         return <Blocks {...props} />
       case 'mobile':

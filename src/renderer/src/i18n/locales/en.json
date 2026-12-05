@@ -2480,6 +2480,51 @@
         "configureServerUrlPrompt": "and enter your Gitea server URL below (or set",
         "configureServerUrlPromptSuffix": ") for private repositories."
       }
+    },
+    "aiMemory": {
+      "providerTitle": "Memory provider",
+      "providerDesc": "Pluggable memory backend. Additional providers can be registered alongside AI Memory (Akita).",
+      "connectionTitle": "Server & binary",
+      "connectionDesc": "Connection details for the active provider. Auto-detected from your local installation when available.",
+      "projectLinksTitle": "Linked projects",
+      "projectLinksDesc": "Map each Orca repository or folder workspace to its AI Memory project.",
+      "saved": "AI Memory configuration saved.",
+      "connectedToast": "Connected to {{provider}} ({{count}} projects).",
+      "unreachable": "Server is unreachable.",
+      "unlinked": "Project unlinked from Orca.",
+      "loading": "Loading AI Memory configuration...",
+      "openViewer": "Open Memory Viewer",
+      "active": "Active",
+      "select": "Select",
+      "connected": "Connected",
+      "offline": "Offline",
+      "openWebUi": "Web UI",
+      "testConnection": "Test connection",
+      "serverUrl": "Server URL",
+      "defaultWorkspace": "Default workspace",
+      "dataDir": "Data directory",
+      "binaryPath": "CLI binary path",
+      "authToken": "Auth token (optional)",
+      "authTokenPlaceholder": "Bearer token if auth is enabled",
+      "save": "Save configuration",
+      "noRepos": "No repositories or folder workspaces added in Orca yet.",
+      "notLinked": "Not linked",
+      "changeLink": "Change",
+      "link": "Link",
+      "unlink": "Unlink",
+      "title": "AI Memory",
+      "description": "Configure persistent AI memory providers and link projects.",
+      "serverUrlPlaceholder": "Local server URL",
+      "workspacePlaceholder": "Workspace name"
+    },
+    "repoAiMemory": {
+      "title": "AI Memory",
+      "description": "Link this repository to an AI Memory project so agents share persistent knowledge across sessions.",
+      "linked": "Linked project",
+      "unlinked": "No memory project linked",
+      "markerPath": "Marker file: {{path}}",
+      "hint": "Link an existing project or create a new one with .ai-memory.toml.",
+      "view": "View"
     }
   },
   "menu": {
@@ -25797,7 +25842,10 @@
     "unassigned": "Unassigned",
     "copy": "Copy",
     "delete": "Delete",
-    "close": "Close"
+    "close": "Close",
+    "refresh": "Refresh",
+    "save": "Save",
+    "edit": "Edit"
   },
   "terminal": {
     "recentImages": {
@@ -32111,6 +32159,125 @@
     "progressNote": {
       "earlierSuffix": "(earlier note)",
       "fromSuffix": "(note from {{clock}})"
+    }
+  },
+  "aiMemory": {
+    "createDialog": {
+      "titleRequired": "Enter a page title.",
+      "created": "Memory page created.",
+      "title": "New memory page",
+      "description": "Create a durable wiki page in {{scope}}.",
+      "kind": "Category",
+      "pageTitle": "Title",
+      "titlePlaceholder": "Architecture decision",
+      "path": "Wiki path",
+      "content": "Markdown content",
+      "contentPlaceholder": "Write durable project knowledge, decisions, or gotchas...",
+      "pin": "Pin page for high-priority recall",
+      "confirm": "Create page"
+    },
+    "exportDialog": {
+      "pickTitle": "Choose export destination",
+      "pathRequired": "Choose a destination path first.",
+      "title": "Export memory",
+      "description": "Export memory from {{scope}}.",
+      "format": "Export format",
+      "destination": "Destination path",
+      "confirm": "Export",
+      "formatOkf": "Portable OKF v0.2 bundle (.tar.gz)",
+      "formatMarkdown": "Markdown folder (.md files)",
+      "formatBackup": "Full AI Memory backup (.tar.gz)",
+      "folderPlaceholder": "Choose destination folder",
+      "filePlaceholder": "Choose archive file path"
+    },
+    "browse": "Browse",
+    "importDialog": {
+      "pickTitle": "Select import source",
+      "pathRequired": "Choose a source file or folder first.",
+      "title": "Import memory",
+      "description": "Import pages or backups into {{scope}}.",
+      "format": "Source format",
+      "sourcePath": "Source path",
+      "dryRun": "Dry run",
+      "pinImported": "Pin imported pages",
+      "preview": "Preview import",
+      "confirm": "Import",
+      "formatMarkdown": "Markdown folder (.md files)",
+      "formatOkf": "OKF v0.2 bundle (.tar.gz / folder)",
+      "formatBackup": "AI Memory backup (.tar.gz)",
+      "formatClaude": "Claude Memory (memory.jsonl)",
+      "formatOmc": "OMC Karpathy Wiki folder",
+      "folderPlaceholder": "Choose folder path",
+      "filePlaceholder": "Choose file path"
+    },
+    "linkDialog": {
+      "selectProjectError": "Select an existing memory project.",
+      "projectNameRequired": "Enter a project name.",
+      "linkedToast": "Linked {{repo}} to {{project}}.",
+      "title": "Link project to AI Memory",
+      "description": "Connect an Orca repository or folder workspace to an existing memory project or initialize a new one.",
+      "orcaProject": "Orca project",
+      "existingProject": "Existing memory project",
+      "newProject": "Create new project",
+      "memoryProject": "Memory project",
+      "workspace": "Workspace",
+      "projectName": "Project name",
+      "writeMarkerTitle": "Write .ai-memory.toml marker",
+      "writeMarkerDesc": "Saves workspace and project scope in the repository root so CLI agents auto-detect it.",
+      "confirm": "Link project",
+      "projectWithCount": "{{project}} ({{count}} pages)",
+      "workspacePlaceholder": "Workspace name",
+      "projectPlaceholder": "Project slug"
+    },
+    "page": {
+      "title": "AI Memory",
+      "newPage": "New page",
+      "import": "Import",
+      "export": "Export",
+      "maintain": "Maintain",
+      "linkProject": "Link project",
+      "openWebUi": "Open Web UI",
+      "settings": "AI Memory settings",
+      "loading": "Loading AI Memory...",
+      "offlineTitle": "AI Memory server is not reachable",
+      "offlineDesc": "Configure your server URL and binary path in AI Memory settings, then test the connection.",
+      "openSettings": "Open Settings"
+    },
+    "viewer": {
+      "loadingPage": "Loading page...",
+      "emptyTitle": "Select a memory page",
+      "emptyDescription": "Choose any page from the project tree on the left, search across memories, or create a new durable page.",
+      "saved": "Memory page saved.",
+      "deleted": "Memory page deleted.",
+      "pinned": "Pinned",
+      "relatedPages": "Related pages",
+      "deleteTitle": "Delete memory page?",
+      "deleteDescription": "This removes {{path}} from {{scope}}."
+    },
+    "rail": {
+      "projects": "Projects",
+      "link": "Link",
+      "unlinked": "Link",
+      "searchPlaceholder": "Search memory...",
+      "searching": "Searching...",
+      "loadingPages": "Loading pages...",
+      "searchResults": "{{count}} results",
+      "noPages": "No pages in this project yet.",
+      "selectProject": "Select or link a project to browse memory."
+    },
+    "sidebarNav": {
+      "label": "AI Memory"
+    },
+    "maintenance": {
+      "lint": "Lint wiki",
+      "consolidate": "Consolidate sessions",
+      "autoImprove": "Auto-improve",
+      "forgetSweep": "Forget sweep",
+      "reindex": "Reindex SQLite",
+      "bootstrap": "Bootstrap from repo"
+    },
+    "web": {
+      "desktopOnly": "Available in Orca desktop app."
     }
   }
 }

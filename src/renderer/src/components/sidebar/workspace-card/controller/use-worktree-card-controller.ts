@@ -27,6 +27,8 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
   })
   const linked = useWorktreeCardLinkedDetails({
     worktree,
+    repo,
+    repoWorkspaceParentName: foundation.repoWorkspaceParentName,
     newCardStyle: foundation.newCardStyle,
     deleteState: foundation.deleteState,
     branch: review.branch,

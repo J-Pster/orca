@@ -155,7 +155,8 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
       }
     )
     const { placeInRepoWorkspace } = await import('./repo-workspace-placement')
-    const placedArgs = await placeInRepoWorkspace(args, repo, lineageResolution, store)
+    const placed = await placeInRepoWorkspace(args, repo, lineageResolution, store)
+    const placedArgs = placed.args
     if (createRoute.kind === 'runtime') {
       throw new ExecutionHostNotDispatchableError(createRoute.hostId)
     }
@@ -218,6 +219,11 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
     this.invalidateWorktreeScanCacheForRepo(repo.id)
     // Invalidate this repo's authorized-root cache so CLI creates work; global invalidation needlessly rescans every repo.
     invalidateAuthorizedRootsCacheForRepo(store, repo)
+
+    const groupSetupWarning = await placed.runGroupSetup?.()
+    if (groupSetupWarning) {
+      warning = [warning, groupSetupWarning].filter(Boolean).join(' ')
+    }
 
     notifyLineageRepos(this.notifyWorktreesChanged.bind(this), repo.id, lineage?.parentWorktreeId)
     const {

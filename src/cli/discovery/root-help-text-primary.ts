@@ -135,6 +135,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  worktree activate         Ask its host to open a worktree, waking a sleeping recipe VM',
   '  worktree current          Show the Orca-managed worktree for the current directory',
   '  worktree create           Create a new Orca-managed worktree',
+  '  worktree create-multi     Create a multi-repo workspace for a project group',
   '  worktree set              Update Orca metadata for a worktree',
   '  worktree rm               Remove a worktree from Orca and git',
   '  worktree add-repo         Add a project of the group to a multi-repo workspace',

@@ -29,21 +29,41 @@ export async function placeInRepoWorkspace(
   repo: Repo,
   lineage: WorktreeLineageResolution,
   store: RuntimeStore
-): Promise<RuntimeManagedWorktreeCreateArgs> {
+): Promise<{
+  args: RuntimeManagedWorktreeCreateArgs
+  runGroupSetup?: () => Promise<string | undefined>
+}> {
   if (lineage.kind !== 'lineage' || lineage.parent.type !== 'folder') {
-    return args
+    return { args }
   }
   const folder = lineage.parent.folderWorkspace
   if (!folder.repoWorkspace) {
-    return args
+    return { args }
   }
-  return {
+  const shouldRunGroupSetup = args.setupDecision !== 'skip'
+  const placedArgs: RuntimeManagedWorktreeCreateArgs = {
     ...args,
-    name: folder.name,
+    // A multi-repo workspace runs its group setup hook instead of the individual project's setup.
+    ...(shouldRunGroupSetup ? { setupDecision: 'skip' as const } : {}),
+    name: repo.displayName,
     nameWasGenerated: undefined,
     worktreePath: repoWorkspaceMemberPath(folder.folderPath, repo.path),
     branchNameOverride: folder.repoWorkspace.branch,
     branchIntent: 'create-exact',
     baseBranch: args.baseBranch ?? (await readProjectCheckedOutBranch(repo, store))
+  }
+  if (!shouldRunGroupSetup) {
+    return { args: placedArgs }
+  }
+  return {
+    args: placedArgs,
+    runGroupSetup: async () => {
+      const group = store.getProjectGroups?.().find((entry) => entry.id === folder.projectGroupId)
+      if (!group) {
+        return undefined
+      }
+      const { runRepoWorkspaceSetup } = await import('../../repositories/repo-workspace-setup')
+      return runRepoWorkspaceSetup(store, group, folder, repo.displayName)
+    }
   }
 }

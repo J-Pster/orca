@@ -18,6 +18,8 @@ type ReviewDetails = ReturnType<typeof useWorktreeCardReviewDetails>
 
 export function useWorktreeCardLinkedDetails({
   worktree,
+  repo,
+  repoWorkspaceParentName,
   newCardStyle,
   deleteState,
   branch,
@@ -26,7 +28,9 @@ export function useWorktreeCardLinkedDetails({
   linearIssueFallbackEntry,
   prDisplay
 }: Pick<WorktreeCardProps, 'worktree'> &
+  Partial<Pick<WorktreeCardProps, 'repo'>> &
   Pick<Foundation, 'newCardStyle' | 'deleteState'> &
+  Partial<Pick<Foundation, 'repoWorkspaceParentName'>> &
   Pick<
     ReviewDetails,
     'branch' | 'issueEntry' | 'linearIssueEntry' | 'linearIssueFallbackEntry' | 'prDisplay'
@@ -106,9 +110,17 @@ export function useWorktreeCardLinkedDetails({
         }
     : null
   const jiraIssueDisplay = getWorktreeCardJiraIssueDisplay(worktree)
+  // Older multi-repo child worktrees stored the parent folder workspace's name; show the project name instead of repeating the parent.
+  const storedDisplayName =
+    repoWorkspaceParentName &&
+    repo?.displayName &&
+    (worktree.displayName.trim() === '' ||
+      worktree.displayName.trim() === repoWorkspaceParentName.trim())
+      ? repo.displayName
+      : worktree.displayName
   const visibleCardTitle = newCardStyle
     ? getWorktreeCardTitleDisplay({
-        storedDisplayName: worktree.displayName,
+        storedDisplayName,
         displayNameMode: worktree.displayNameMode,
         branchName: branch,
         // Fetched titles only: display fallbacks hold localized loading/unavailable placeholders.
@@ -117,7 +129,7 @@ export function useWorktreeCardLinkedDetails({
         issueTitle: issue?.title,
         reviewTitle: prDisplay?.title
       })
-    : coerceWorktreeCardVisibleTitle(worktree.displayName)
+    : coerceWorktreeCardVisibleTitle(storedDisplayName)
   const isDeleting = deleteState?.isDeleting ?? false
   const isQueuedForDeletion = deleteState?.phase === 'queued'
   const deleteLabel = isDeleting

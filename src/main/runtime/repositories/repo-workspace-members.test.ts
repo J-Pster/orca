@@ -37,6 +37,11 @@ describe('createRepoWorkspaceMembers progress', () => {
       [2, 3]
     ])
     expect(members.map((member) => member.repo)).toEqual(['api', 'web', 'docs'])
+    expect(createManagedWorktree.mock.calls.map(([args]) => args.name)).toEqual([
+      'api',
+      'web',
+      'docs'
+    ])
   })
 
   it('stops reporting at the project that failed and rolls the others back', async () => {

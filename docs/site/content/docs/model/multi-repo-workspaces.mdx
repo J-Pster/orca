@@ -27,7 +27,7 @@ The folder and branch keep the workspace name as typed, made safe for paths and 
 
 ## Create, add, remove, delete
 
-- **Create:** click **+** on the group, tick the projects under **Projects**, name the workspace. With no project ticked you get a plain folder workspace in the group folder instead.
+- **Create:** click **+** on the group, tick the projects under **Projects**, name the workspace (with no project ticked you get a plain folder workspace in the group folder instead), or run `orca worktree create-multi --name <name> [--repos <a,b>] --run-hooks` from the group folder.
 - **Add a project:** in the workspace's **Workspaces** panel, click **Create worktree** next to a project, or run `orca worktree add-repo --worktree current --repo <project> --run-hooks` from a terminal inside the workspace.
 - **Remove a project:** click **Remove from workspace** next to it, or run `orca worktree remove-repo --worktree current --repo <project> --run-hooks`. Orca refuses, and removes nothing, while that checkout has uncommitted changes or commits that are not in its base branch. Otherwise it removes the project's worktree and its workspace branch; the other projects stay.
 - **Delete the workspace:** delete it like any workspace. The same refusal applies to every checkout; otherwise Orca removes all the worktrees, their branches and the folder.

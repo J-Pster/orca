@@ -28,6 +28,10 @@ import {
 } from './worktree-card-model'
 import { getDeleteStateForWorktreeHost } from '../../workspace-actions/deletion/worktree-delete-state-host-match'
 import { selectDrawsNewWorktreeCards } from '@/store/appearance/worktree-card-style'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
+import { folderIdOfSelector } from '../../../../../../shared/workspace/identity/workspace-scope'
+import { workspaceKeyOfRow } from '../../../../../../shared/worktree/lineage/lineage-row-identity'
+import { pickFolderLineageRecord } from '../../../../../../shared/worktree/lineage/folder-lineage-parents'
 
 // Non-hook helper so React Compiler does not treat `useAppStore.getState()` as a bare hook reference.
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
@@ -61,6 +65,18 @@ export function useWorktreeCardFoundation({
   const agentActivityDisplayMode =
     useAppStore((s) => s.agentActivityDisplayMode) ?? DEFAULT_AGENT_ACTIVITY_DISPLAY_MODE
   const hasProjectGroups = useAppStore((s) => s.projectGroups.length > 0)
+  const worktreeLineageKey = workspaceKeyOfRow(worktree)
+  const repoWorkspaceParentName = useAppStore((s) => {
+    const edge = pickFolderLineageRecord(s.workspaceLineageByChildKey[worktreeLineageKey], worktree)
+    const parentFolderWorkspaceId = edge ? folderIdOfSelector(edge.parentWorkspaceKey) : undefined
+    if (!parentFolderWorkspaceId) {
+      return null
+    }
+    const parent = selectFolderWorkspaces(s).find(
+      (entry) => entry.id === parentFolderWorkspaceId && Boolean(entry.repoWorkspace)
+    )
+    return parent?.name ?? null
+  })
   // A one-line card is always the Compact card, which only the default style has.
   const drawsNewCards = useAppStore(selectDrawsNewWorktreeCards)
   const newCardStyle = drawsNewCards && !compactLine
@@ -245,6 +261,7 @@ export function useWorktreeCardFoundation({
     cardProps,
     agentActivityDisplayMode,
     hasProjectGroups,
+    repoWorkspaceParentName,
     newCardStyle,
     compactCards,
     cardDetails,

@@ -17,8 +17,8 @@ export const WORKTREE_REPO_MEMBERSHIP_COMMAND_SPECS: CommandSpec[] = [
       "--run-hooks runs the group's setup script after creating the worktrees (ORCA_WORKSPACE_DIR and ORCA_WORKSPACE_REPOS are set). Without it, no script runs."
     ],
     examples: [
-      'orca worktree create-multi --name bid-1234-fix --run-hooks --json',
-      'orca worktree create-multi --group "BidChex Repos" --name bid-1234-fix --repos bidchex-backend,bidchex-frontend --run-hooks --json'
+      'orca worktree create-multi --name fix-auth --run-hooks --json',
+      'orca worktree create-multi --group "Platform" --name fix-auth --repos api,web --run-hooks --json'
     ]
   },
   {
@@ -32,7 +32,7 @@ export const WORKTREE_REPO_MEMBERSHIP_COMMAND_SPECS: CommandSpec[] = [
       "--run-hooks runs the group's setup script for the added project (ORCA_WORKSPACE_ADDED_REPO names it). Without it, no script runs."
     ],
     examples: [
-      'orca worktree add-repo --worktree current --repo bidchex-mobile --json',
+      'orca worktree add-repo --worktree current --repo mobile --json',
       'orca worktree add-repo --worktree folder:abc123 --repo name:api --run-hooks'
     ]
   },
@@ -57,7 +57,7 @@ export const WORKTREE_REPO_MEMBERSHIP_COMMAND_SPECS: CommandSpec[] = [
       "--run-hooks first runs the group's archive script for the removed project (ORCA_WORKSPACE_REMOVED_REPO names it). A failing archive script stops the removal unless --allow-failed-archive-hook is also passed."
     ],
     examples: [
-      'orca worktree remove-repo --worktree current --repo bidchex-mobile --run-hooks --json',
+      'orca worktree remove-repo --worktree current --repo mobile --run-hooks --json',
       'orca worktree remove-repo --worktree folder:abc123 --repo name:api'
     ]
   }

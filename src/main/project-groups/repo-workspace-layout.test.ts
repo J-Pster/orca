@@ -7,12 +7,12 @@ describe('resolveRepoWorkspaceLayout', () => {
   it('puts the default folder next to a Windows group folder', () => {
     expect(
       resolveRepoWorkspaceLayout({
-        parentPath: 'I:\\Repos\\bidchex-repos',
+        parentPath: 'C:\\Repos\\platform-repos',
         settings,
         name: 'login fix',
         gitPlatform: 'win32'
       })
-    ).toEqual({ folderPath: 'I:\\Repos\\bidchex-repos-ws-login-fix', branch: 'ws/login-fix' })
+    ).toEqual({ folderPath: 'C:\\Repos\\platform-repos-ws-login-fix', branch: 'ws/login-fix' })
   })
 
   it('resolves a posix group folder and a custom template', () => {

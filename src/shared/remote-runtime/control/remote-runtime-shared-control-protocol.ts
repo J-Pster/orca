@@ -67,6 +67,9 @@ export function getCleanupRequest(
   if (subscription.method === 'notifications.subscribe' && subscription.remoteSubscriptionId) {
     return cleanupBySubscriptionId('notifications.unsubscribe', subscription.remoteSubscriptionId)
   }
+  if (subscription.method === 'wakatime.subscribeStatus' && subscription.remoteSubscriptionId) {
+    return cleanupBySubscriptionId('wakatime.unsubscribeStatus', subscription.remoteSubscriptionId)
+  }
   if (
     subscription.method === 'runtime.clientEvents.subscribe' &&
     subscription.remoteSubscriptionId

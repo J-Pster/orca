@@ -175,6 +175,10 @@ export class RuntimeClientSettingsController {
     if (updates.worktreeVisibilityDefaults !== undefined || updates.nestWorkspaces !== undefined) {
       this.notifyReposChanged?.()
     }
+    if (updates.wakatime !== undefined) {
+      const { wakatimeService } = await import('../../../wakatime/wakatime-service')
+      wakatimeService.reconcileSettings(updates.wakatime)
+    }
     if (runtimeClientUpdateTouchesHooks(updates, beforeSettings, settings)) {
       noteClientDeclines(updates)
       await this.reconcileManagedAgentHooks()

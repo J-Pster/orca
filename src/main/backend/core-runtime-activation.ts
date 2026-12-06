@@ -132,6 +132,9 @@ export async function activateBackendRuntime(
     userDataPath: runtimeUserDataPath,
     statusHooksEnabled: isAgentStatusHooksEnabled(profileStore.getSettings())
   })
+  const { wakatimeService } = await import('../wakatime/wakatime-service')
+  wakatimeService.initialize(profileStore)
+  registerCleanup(() => wakatimeService.dispose())
 
   // Reconcile, daemon and runtime all consume this environment.
   await timed('login-env-wait', () => loginEnvironment)

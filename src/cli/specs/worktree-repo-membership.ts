@@ -6,6 +6,22 @@ const WORKSPACE_SELECTOR_NOTE =
 
 export const WORKTREE_REPO_MEMBERSHIP_COMMAND_SPECS: CommandSpec[] = [
   {
+    path: ['worktree', 'create-multi'],
+    summary: 'Create a multi-repo workspace for a project group',
+    usage:
+      'orca worktree create-multi --name <name> [--group <name|id|path>] [--repos <a,b>] [--run-hooks] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'name', 'group', 'repos', 'run-hooks'],
+    notes: [
+      'Creates a new workspace folder from the group template with one worktree per selected project on a shared branch.',
+      'Omit --group when running inside a multi-repo project group folder; omit --repos to use the projects picked by default in the group settings.',
+      "--run-hooks runs the group's setup script after creating the worktrees (ORCA_WORKSPACE_DIR and ORCA_WORKSPACE_REPOS are set). Without it, no script runs."
+    ],
+    examples: [
+      'orca worktree create-multi --name bid-1234-fix --run-hooks --json',
+      'orca worktree create-multi --group "BidChex Repos" --name bid-1234-fix --repos bidchex-backend,bidchex-frontend --run-hooks --json'
+    ]
+  },
+  {
     path: ['worktree', 'add-repo'],
     summary: 'Add a project of the group to a multi-repo workspace',
     usage: 'orca worktree add-repo --worktree <selector> --repo <selector> [--run-hooks] [--json]',

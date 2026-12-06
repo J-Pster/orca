@@ -21,7 +21,7 @@ export const WORKTREE_HANDLER_GROUPS: readonly HandlerGroup[] = [
   },
   {
     name: 'worktree-repo-membership',
-    keys: ['worktree add-repo', 'worktree remove-repo'],
+    keys: ['worktree create-multi', 'worktree add-repo', 'worktree remove-repo'],
     load: async () =>
       (await import('./worktree-repo-membership.js')).WORKTREE_REPO_MEMBERSHIP_HANDLERS
   },

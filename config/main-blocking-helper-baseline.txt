@@ -1255,6 +1255,7 @@
 2 src/main/runtime/workspaces/catalog/workspace-catalog.ts
 1 src/main/runtime/workspaces/catalog/workspace-repo-scan-refresh.ts
 3 src/main/runtime/workspaces/creation/created-worktree-approved-setup.ts
+1 src/main/runtime/workspaces/creation/repo-workspace-placement.ts # runs the group's setup hook once when a worktree is created directly inside a multi-repo workspace, like repo-workspace-operations.ts
 1 src/main/runtime/workspaces/creation/runtime-folder-worktree-setup.ts
 1 src/main/runtime/workspaces/creation/runtime-group-folder-setup.ts
 2 src/main/runtime/workspaces/creation/runtime-local-worktree-create.ts

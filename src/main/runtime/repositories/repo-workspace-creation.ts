@@ -99,7 +99,7 @@ export async function createRepoWorkspaceMember(
 ): Promise<RepoWorkspaceMember & { worktreeId: string }> {
   const created = await deps.createManagedWorktree({
     repoSelector: `id:${repo.id}`,
-    name: workspace.name,
+    name: repo.displayName,
     lineage: { parentWorkspace: folderWorkspaceKey(workspace.id) },
     setupDecision: 'skip',
     activate: false,

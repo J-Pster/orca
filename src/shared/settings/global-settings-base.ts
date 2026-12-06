@@ -1,5 +1,5 @@
-import type { AiMemoryGlobalSettings } from '../ai-memory/ai-memory-types'
 import type { ProviderAccountOrder } from '../agent-accounts/provider-account-order'
+import type { LinearExecutionHostId } from '../execution-host/execution-host'
 import type { WorkspaceChatHistorySettings } from './workspace-chat-history-settings'
 import type { AntigravityChatAuthSettings } from '../agent-accounts/antigravity/antigravity-chat-auth-config'
 import type { EmulatorOpeningSettings } from '../emulator/emulator-opening-preferences'
@@ -49,8 +49,6 @@ import type { AutomaticAccountSwitchSettings } from './host-owned-settings'
 import type { GeminiUsageSettings } from '../agent-usage/gemini-usage-settings'
 import type { UncHostGlobalSettings } from '../file-access/unc-host'
 import type { WslDriveLegacyGitSetting } from '../remote-runtime/wsl-hosts/wsl-hosts-setting'
-import type { WakaTimeSettings } from '../wakatime/wakatime-types'
-import type { AiVaultSearchSettings } from '../ai-vault/search/ai-vault-search-settings'
 
 type DesktopWindowSettings = {
   /** Windows-only: close (X) hides to tray instead of quitting; the tray icon is always present regardless. */
@@ -59,10 +57,6 @@ type DesktopWindowSettings = {
   showMenuBarIcon?: boolean
   /** Linux: disables titlebar dragging and keeps only the close button. */
   linuxTilingWindowMode?: boolean
-  /** Transcript full-text search consent + retention. Absent means off; nothing indexes until the user opts in. */
-  aiVaultSearch?: AiVaultSearchSettings
-  /** WakaTime coding activity tracking settings; API key is stored separately in encrypted credential storage. */
-  wakatime?: WakaTimeSettings
 }
 
 /** Settings groups owned by their feature modules and composed into GlobalSettings. */
@@ -99,7 +93,6 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   DesktopWindowSettings &
   EditorSaveSettings &
   BotsGlobalSettings &
-  AiMemoryGlobalSettings &
   BrowserPasswordsGlobalSettings &
   BrowserMemorySaverGlobalSettings &
   BrowserUseGlobalSettings &
@@ -121,4 +114,6 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     nativeChatIdleCompaction?: boolean
     experimentalRustTerminalHost?: boolean
     providerAccountOrder?: ProviderAccountOrder
+    /** Host that owns Linear credentials and API calls; null/absent keeps Linear on the local client. */
+    linearHostId?: LinearExecutionHostId | null
   }

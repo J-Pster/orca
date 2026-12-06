@@ -39,6 +39,7 @@ import {
   buildRuntimeClientSettingsPatch,
   projectHostNotificationSettings,
   projectRuntimeClientSettingsUpdateReply,
+  reconcileHostWakaTimeSettings,
   type RuntimeClientSettings,
   type RuntimeClientSettingsUpdate,
   type RuntimeHostDisplayLabelOverrides
@@ -193,8 +194,7 @@ export class RuntimeClientSettingsController {
       this.notifyReposChanged?.()
     }
     if (updates.wakatime !== undefined) {
-      const { wakatimeService } = await import('../../../wakatime/wakatime-service')
-      wakatimeService.reconcileSettings(updates.wakatime)
+      await reconcileHostWakaTimeSettings(this.store.getSettings())
     }
     if (
       // An explicit enable while already enabled is a repair request (`orca agent hooks on`), so a wiped hook config reinstalls.

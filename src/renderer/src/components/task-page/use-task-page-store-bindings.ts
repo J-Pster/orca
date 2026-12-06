@@ -45,6 +45,7 @@ export function useTaskPageStoreBindings() {
   const preflightStatus = useAppStore((s) => s.preflightStatus)
   const preflightStatusChecked = useAppStore((s) => s.preflightStatusChecked)
   const preflightStatusContextKey = useAppStore((s) => s.preflightStatusContextKey)
+  const preflightStatusLoading = useAppStore((s) => s.preflightStatusLoading)
   const selectLinearWorkspace = useAppStore((s) => s.selectLinearWorkspace)
   const searchLinearIssues = useAppStore((s) => s.searchLinearIssues)
   const listLinearIssues = useAppStore((s) => s.listLinearIssues)
@@ -80,9 +81,12 @@ export function useTaskPageStoreBindings() {
   const providerRuntimeContextKey = getProviderRuntimeContextKey(settings)
   const linearRuntimeContextKey = getLinearRuntimeContextKey(settings)
   const providerRuntimeContextKeyRef = useRef(providerRuntimeContextKey)
+  const linearRuntimeContextKeyRef = useRef(linearRuntimeContextKey)
   // Submit handlers must fence against the current provider context immediately.
   // react-doctor-disable-next-line react-doctor/no-ref-current-in-render
   providerRuntimeContextKeyRef.current = providerRuntimeContextKey
+  // react-doctor-disable-next-line react-doctor/no-ref-current-in-render
+  linearRuntimeContextKeyRef.current = linearRuntimeContextKey
   const linearStatusCurrent = linearStatusContextKey === linearRuntimeContextKey
   const jiraStatusCurrent = jiraStatusContextKey === providerRuntimeContextKey
   const preflightStatusCurrent = preflightStatusContextKey === expectedPreflightContextKey
@@ -122,6 +126,7 @@ export function useTaskPageStoreBindings() {
     preflightStatus,
     preflightStatusChecked,
     preflightStatusContextKey,
+    preflightStatusLoading,
     selectLinearWorkspace,
     searchLinearIssues,
     listLinearIssues,
@@ -154,6 +159,8 @@ export function useTaskPageStoreBindings() {
     checkJiraConnection,
     providerRuntimeContextKey,
     providerRuntimeContextKeyRef,
+    linearRuntimeContextKey,
+    linearRuntimeContextKeyRef,
     linearStatusCurrent,
     jiraStatusCurrent,
     preflightStatusCurrent,

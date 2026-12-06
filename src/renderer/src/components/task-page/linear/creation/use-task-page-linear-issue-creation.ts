@@ -7,13 +7,14 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { linearCreateIssue } from '@/runtime/linear/runtime-linear-issue-client'
 import { useAppStore } from '@/store/index'
-import { defaultScopeSource } from '@/runtime/hosts/selection/default-creation-host'
+import { linearScopeSource } from '@/runtime/linear/linear-host-scope'
+import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 export function useTaskPageLinearIssueCreation(model: TaskPageLinearProjectCreationModel) {
   const {
     settings,
-    providerRuntimeContextKey,
-    providerRuntimeContextKeyRef,
+    linearRuntimeContextKey,
+    linearRuntimeContextKeyRef,
     linearTaskSourceContext,
     setSelectedLinearIssue,
     setLinearRefreshNonce,
@@ -33,7 +34,7 @@ export function useTaskPageLinearIssueCreation(model: TaskPageLinearProjectCreat
     settleNewLinearIssue
   } = model
   const publication = useRef<{ release: () => void } | null>(null)
-  const sourceSettings = linearTaskSourceContext ?? defaultScopeSource(settings)
+  const sourceSettings = linearTaskSourceContext ?? linearScopeSource(settings)
   const scope = getLinearSourceScope(sourceSettings)
   const sourceKey = useAppStore(() => getLinearSourceScope(sourceSettings).contextKey)
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- Why: the full source/runtime and stable request explicitly delimit the create lifetime.
@@ -95,7 +96,7 @@ export function useTaskPageLinearIssueCreation(model: TaskPageLinearProjectCreat
     const attempt = {}
     const submitted = captureNewLinearIssueDraft()
     beginNewLinearIssue(attempt)
-    const submitProviderRuntimeContextKey = providerRuntimeContextKey
+    const submitLinearRuntimeContextKey = linearRuntimeContextKey
     const initialSelection = origin.selection
     publication.current?.release()
     publication.current = null
@@ -110,10 +111,13 @@ export function useTaskPageLinearIssueCreation(model: TaskPageLinearProjectCreat
         assigneeId: newLinearIssueAssigneeId || undefined,
         projectId: newLinearIssueProjectId || null,
         labelIds: newLinearIssueLabelIds.length > 0 ? newLinearIssueLabelIds : undefined
-      })
+      }).catch((error: unknown) => ({
+        ok: false as const,
+        error: extractIpcErrorMessage(error, '')
+      }))
       if (
         !origin.scope.isCurrentRuntime() ||
-        submitProviderRuntimeContextKey !== providerRuntimeContextKeyRef.current
+        submitLinearRuntimeContextKey !== linearRuntimeContextKeyRef.current
       ) {
         return
       }
@@ -179,9 +183,9 @@ export function useTaskPageLinearIssueCreation(model: TaskPageLinearProjectCreat
     newLinearIssueAssigneeId,
     newLinearIssueProjectId,
     newLinearIssueLabelIds,
-    providerRuntimeContextKey,
+    linearRuntimeContextKey,
     selectedLinearProject,
-    providerRuntimeContextKeyRef,
+    linearRuntimeContextKeyRef,
     setLinearRefreshNonce,
     captureNewLinearIssueDraft,
     completeNewLinearIssueDraft,

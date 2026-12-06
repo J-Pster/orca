@@ -10,6 +10,7 @@ import {
 } from '../../../shared/secure-storage/secure-file'
 import { writeCredentialFileAtomic } from '../../credentials/integration-credential-file'
 import {
+  getLegacySharedOrcaDir,
   getWorkspaceTokenDir,
   getWorkspaceTokenPath,
   LEGACY_WORKSPACE_ID
@@ -23,6 +24,7 @@ import {
 } from '../../zcode/zcode-plan-api-key-store'
 import { COOKIE_ENVELOPE_PREFIX, getMiniMaxCookiePath } from '../../minimax/minimax-cookie-store'
 import { miniMaxApiKeyEnvelopeFile } from '../../minimax/minimax-api-key-store'
+import { deepSeekApiKeyEnvelopeFile } from '../../deepseek/deepseek-api-key-store'
 import { openCodeGoApiKeyEnvelopeFile } from '../../opencode/accounts/opencode-go-api-key-store'
 import { composioKeyEnvelopeFile } from '../../composio/composio-key-store'
 import { openAiCompatibleSpeechProviderEnvelopeFile } from '../../speech/openai-compatible-speech-provider-store'
@@ -52,15 +54,22 @@ export function orcadCredentialRoot(): string {
 }
 
 function listPlaintextCredentialTargets(): PlaintextCredentialTarget[] {
+  const legacySharedDir = getLegacySharedOrcaDir()
+  const linearPaths = new Set<string>([
+    getWorkspaceTokenPath(LEGACY_WORKSPACE_ID),
+    ...encFilesIn(getWorkspaceTokenDir()),
+    join(legacySharedDir, 'linear-token.enc'),
+    ...encFilesIn(join(legacySharedDir, 'linear-tokens'))
+  ])
   return [
-    { path: getWorkspaceTokenPath(LEGACY_WORKSPACE_ID), raw: true },
-    ...encFilesIn(getWorkspaceTokenDir()).map((path) => ({ path, raw: true })),
+    ...[...linearPaths].map((path) => ({ path, raw: true })),
     ...encFilesIn(getJiraTokenDir()).map((path) => ({ path, raw: true })),
     { path: getBitbucketSecretPath(), raw: true },
     { path: getOpenAiKeyPath(), raw: true },
     { path: getMiniMaxCookiePath(), envelopePrefix: COOKIE_ENVELOPE_PREFIX, raw: true },
     { path: getZcodePlanApiKeyPath(), envelopePrefix: API_KEY_ENVELOPE_PREFIX },
     miniMaxApiKeyEnvelopeFile(),
+    deepSeekApiKeyEnvelopeFile(),
     openCodeGoApiKeyEnvelopeFile(),
     composioKeyEnvelopeFile(),
     openAiCompatibleSpeechProviderEnvelopeFile()

@@ -36,6 +36,7 @@ import { AiMemoryCreatePageDialog } from './AiMemoryCreatePageDialog'
 import { AiMemoryExportDialog } from './AiMemoryExportDialog'
 import { AiMemoryImportDialog } from './AiMemoryImportDialog'
 import { AiMemoryLinkProjectDialog } from './AiMemoryLinkProjectDialog'
+import { AiMemoryMaintenanceDialogs } from './AiMemoryMaintenanceDialogs'
 import {
   AiMemoryHostUnavailableState,
   AiMemoryLoadingState,
@@ -48,10 +49,10 @@ import { useAiMemoryController } from './use-ai-memory-controller'
 
 const MAINTENANCE_ACTION_IDS: readonly AiMemoryMaintenanceAction[] = [
   'lint',
-  'consolidate',
-  'auto-improve',
   'forget-sweep',
-  'reindex',
+  'curator',
+  'auto-improve-report',
+  'compact',
   'bootstrap'
 ]
 
@@ -84,13 +85,14 @@ export default function AiMemoryPage(): React.JSX.Element {
   const [importDialogOpen, setImportDialogOpen] = useState(false)
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
+  const [compactConfirmOpen, setCompactConfirmOpen] = useState(false)
 
   const maintenanceLabels: Record<AiMemoryMaintenanceAction, string> = {
     lint: t('aiMemory.maintenance.lint', 'Lint wiki'),
-    consolidate: t('aiMemory.maintenance.consolidate', 'Consolidate sessions'),
-    'auto-improve': t('aiMemory.maintenance.autoImprove', 'Auto-improve'),
     'forget-sweep': t('aiMemory.maintenance.forgetSweep', 'Forget sweep'),
-    reindex: t('aiMemory.maintenance.reindex', 'Reindex SQLite'),
+    curator: t('aiMemory.maintenance.curator', 'Curator report'),
+    'auto-improve-report': t('aiMemory.maintenance.autoImproveReport', 'Auto-improve report'),
+    compact: t('aiMemory.maintenance.compact', 'Compact database'),
     bootstrap: t('aiMemory.maintenance.bootstrap', 'Bootstrap from repo')
   }
 
@@ -183,7 +185,13 @@ export default function AiMemoryPage(): React.JSX.Element {
                   {MAINTENANCE_ACTION_IDS.map((actionId) => (
                     <DropdownMenuItem
                       key={actionId}
-                      onSelect={() => void ctrl.runMaintenance(actionId)}
+                      onSelect={() => {
+                        if (actionId === 'compact') {
+                          setCompactConfirmOpen(true)
+                        } else {
+                          void ctrl.runMaintenance(actionId)
+                        }
+                      }}
                     >
                       {maintenanceLabels[actionId]}
                     </DropdownMenuItem>
@@ -226,7 +234,7 @@ export default function AiMemoryPage(): React.JSX.Element {
             title={t('common.refresh', 'Refresh')}
             onClick={() => {
               void ctrl.loadSnapshot()
-              void ctrl.loadPagesForScope(ctrl.selectedScope)
+              void ctrl.loadPagesForScope(ctrl.selectedScope, true)
             }}
           >
             <RefreshCw className="size-3.5" />
@@ -267,8 +275,7 @@ export default function AiMemoryPage(): React.JSX.Element {
             selectedScope={ctrl.selectedScope}
             onSelectScope={(scope) => {
               ctrl.setSelectedScope(scope)
-              ctrl.setSearchQuery('')
-              ctrl.setSearchResults(null)
+              ctrl.clearSearch()
             }}
             onOpenLinkDialog={(repoId) => {
               setLinkDialogRepoId(repoId ?? null)
@@ -282,19 +289,18 @@ export default function AiMemoryPage(): React.JSX.Element {
             searchResults={ctrl.searchResults}
             searching={ctrl.searching}
             onSearchChange={(value) => {
-              ctrl.setSearchQuery(value)
               if (!value.trim()) {
-                ctrl.setSearchResults(null)
+                ctrl.clearSearch()
+              } else {
+                ctrl.setSearchQuery(value)
               }
             }}
             onSearchSubmit={(value) => void ctrl.runSearch(value)}
-            onClearSearch={() => {
-              ctrl.setSearchQuery('')
-              ctrl.setSearchResults(null)
-            }}
+            onClearSearch={ctrl.clearSearch}
           />
 
           <AiMemoryPageViewer
+            key={`${ctrl.targetKey}:${ctrl.selectedScope?.workspace ?? ''}:${ctrl.selectedScope?.project ?? ''}:${ctrl.selectedPagePath ?? ''}`}
             target={hostScope.target}
             workspace={ctrl.selectedScope?.workspace ?? 'default'}
             project={ctrl.selectedScope?.project ?? ''}
@@ -302,13 +308,14 @@ export default function AiMemoryPage(): React.JSX.Element {
             loading={ctrl.pageLoading}
             onSelectRelated={(path) => ctrl.setSelectedPagePath(path)}
             onSaved={(updated) => {
-              ctrl.setPageDetail(updated)
-              void ctrl.loadPagesForScope(ctrl.selectedScope)
+              if (ctrl.selectedScope) {
+                ctrl.handlePageSaved(ctrl.targetKey, ctrl.selectedScope, updated)
+              }
             }}
-            onDeleted={async () => {
-              ctrl.setPageDetail(null)
-              ctrl.setSelectedPagePath(null)
-              await ctrl.loadPagesForScope(ctrl.selectedScope)
+            onDeleted={async (deletedPath) => {
+              if (ctrl.selectedScope) {
+                await ctrl.handlePageDeleted(ctrl.targetKey, ctrl.selectedScope, deletedPath)
+              }
             }}
           />
         </div>
@@ -345,7 +352,7 @@ export default function AiMemoryPage(): React.JSX.Element {
             onOpenChange={setImportDialogOpen}
             workspace={ctrl.selectedScope.workspace}
             project={ctrl.selectedScope.project}
-            onImported={() => ctrl.loadPagesForScope(ctrl.selectedScope)}
+            onImported={() => ctrl.loadPagesForScope(ctrl.selectedScope, true)}
           />
           <AiMemoryExportDialog
             target={hostScope.target}
@@ -360,13 +367,26 @@ export default function AiMemoryPage(): React.JSX.Element {
             onOpenChange={setCreateDialogOpen}
             workspace={ctrl.selectedScope.workspace}
             project={ctrl.selectedScope.project}
+            existingPaths={ctrl.pages.map((p) => p.path)}
             onCreated={async (pagePath) => {
-              await ctrl.loadPagesForScope(ctrl.selectedScope)
+              await ctrl.loadPagesForScope(ctrl.selectedScope, true)
               ctrl.setSelectedPagePath(pagePath)
             }}
           />
         </>
       ) : null}
+      <AiMemoryMaintenanceDialogs
+        compactConfirmOpen={compactConfirmOpen}
+        onCompactConfirmOpenChange={setCompactConfirmOpen}
+        onConfirmCompact={() => void ctrl.runMaintenance('compact')}
+        report={ctrl.maintenanceReport}
+        reportTitle={
+          ctrl.maintenanceReport
+            ? maintenanceLabels[ctrl.maintenanceReport.action]
+            : t('aiMemory.page.maintain', 'Maintain')
+        }
+        onCloseReport={ctrl.clearMaintenanceReport}
+      />
     </RailPage>
   )
 }

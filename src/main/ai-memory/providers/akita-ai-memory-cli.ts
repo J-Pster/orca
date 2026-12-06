@@ -177,6 +177,64 @@ export async function readAkitaRepoMarker(repoPath: string): Promise<DetectedRep
   }
 }
 
+function scanTomlRootLines(lines: string[]): { firstTableIdx: number; inMultiline: boolean[] } {
+  let multilineDelim: '"""' | "'''" | null = null
+  const inMultiline: boolean[] = []
+  let firstTableIdx = -1
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] ?? ''
+    inMultiline.push(multilineDelim !== null)
+    if (!multilineDelim && /^\s*\[/.test(line)) {
+      firstTableIdx = i
+      break
+    }
+    let idx = 0
+    while (idx < line.length) {
+      if (multilineDelim === '"""') {
+        if (line[idx] === '\\') {
+          idx += 2
+          continue
+        }
+        if (line.startsWith('"""', idx)) {
+          multilineDelim = null
+          idx += 3
+          continue
+        }
+        idx += 1
+      } else if (multilineDelim === "'''") {
+        const end = line.indexOf("'''", idx)
+        if (end === -1) {
+          break
+        }
+        multilineDelim = null
+        idx = end + 3
+      } else if (line[idx] === '#') {
+        break
+      } else if (line.startsWith('"""', idx)) {
+        multilineDelim = '"""'
+        idx += 3
+      } else if (line.startsWith("'''", idx)) {
+        multilineDelim = "'''"
+        idx += 3
+      } else if (line[idx] === '"' || line[idx] === "'") {
+        const quote = line[idx]
+        idx += 1
+        while (idx < line.length && line[idx] !== quote) {
+          if (quote === '"' && line[idx] === '\\') {
+            idx += 1
+          }
+          idx += 1
+        }
+        idx += 1
+      } else {
+        idx += 1
+      }
+    }
+  }
+  return { firstTableIdx, inMultiline }
+}
+
 export async function writeAkitaRepoMarker(
   repoPath: string,
   workspace: string,
@@ -191,19 +249,36 @@ export async function writeAkitaRepoMarker(
   }
 
   const lines = existing ? existing.split(/\r?\n/) : []
-  const updateKey = (key: string, value: string): void => {
+  const { firstTableIdx, inMultiline } = scanTomlRootLines(lines)
+  const rootEnd = firstTableIdx === -1 ? lines.length : firstTableIdx
+  const rootLines = lines.slice(0, rootEnd)
+  const rootInMultiline = inMultiline.slice(0, rootEnd)
+  const restLines = lines.slice(rootEnd)
+
+  const updateRootKey = (key: string, value: string): void => {
     const escaped = JSON.stringify(value)
-    const idx = lines.findIndex((line) => new RegExp(`^\\s*${key}\\s*=`).test(line))
-    if (idx !== -1) {
-      lines[idx] = `${key} = ${escaped}`
+    const keyPattern = new RegExp(`^\\s*(?:${key}|"${key}"|'${key}')\\s*=`)
+    const matchingIndices: number[] = []
+    for (let i = 0; i < rootLines.length; i += 1) {
+      if (!rootInMultiline[i] && keyPattern.test(rootLines[i] ?? '')) {
+        matchingIndices.push(i)
+      }
+    }
+    if (matchingIndices.length > 0) {
+      rootLines[matchingIndices[0]] = `${key} = ${escaped}`
+      for (let i = matchingIndices.length - 1; i >= 1; i -= 1) {
+        rootLines.splice(matchingIndices[i], 1)
+        rootInMultiline.splice(matchingIndices[i], 1)
+      }
     } else {
-      lines.unshift(`${key} = ${escaped}`)
+      rootLines.unshift(`${key} = ${escaped}`)
+      rootInMultiline.unshift(false)
     }
   }
 
-  updateKey('project', project)
-  updateKey('workspace', workspace)
-  const content = `${lines.join('\n').replace(/\n+$/, '')}\n`
+  updateRootKey('project', project)
+  updateRootKey('workspace', workspace)
+  const content = `${[...rootLines, ...restLines].join('\n').replace(/\n+$/, '')}\n`
   await writeFile(markerPath, content, 'utf8')
   return markerPath
 }

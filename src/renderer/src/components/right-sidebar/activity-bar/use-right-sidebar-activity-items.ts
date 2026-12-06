@@ -34,8 +34,8 @@ import { useFocusedChatWorkers } from '@/lib/focused-chat-workers'
 import { useBotNeedsYouCount, useBotNow } from '../../bots/use-bot-now'
 import { usePublishedBotsNeedsYou } from '../../bots/bot-needs-you-published'
 import { useBotGroupMembers } from '../../bots/use-bot-group-members'
-import { useRightSidebarAiMemoryAvailable } from '../ai-memory/use-ai-memory-availability'
 import { useCanViewTeammates } from '@/runtime/teammate-view/teammate-view-owner'
+import { useRightSidebarAiMemoryAvailable } from '../ai-memory/use-ai-memory-availability'
 
 export type RightSidebarActivityItems = {
   visibleItems: ActivityBarItem[]

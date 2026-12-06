@@ -1,3 +1,8 @@
+export type AiMemoryGlobalSettings = {
+  /** Only toggles the sidebar shortcut; AI Memory stays reachable from Settings. */
+  showAiMemoryButton?: boolean
+}
+
 export type AiMemoryProviderId = 'akita-ai-memory' | (string & {})
 
 export type AiMemoryProviderCapabilities = {
@@ -47,6 +52,7 @@ export type AiMemoryGlobalConfig = {
   activeProviderId: AiMemoryProviderId
   providers: Record<string, AiMemoryProviderConfig>
   projectLinks: Record<string, AiMemoryProjectLink>
+  unlinkedRepoIds?: string[]
 }
 
 export type AiMemoryStatus = {
@@ -144,12 +150,7 @@ export type AiMemoryExportResult = {
   message: string
 }
 
-export type AiMemoryImportFormat =
-  | 'okf-archive'
-  | 'backup-archive'
-  | 'claude-memory'
-  | 'omc-wiki'
-  | 'markdown-folder'
+export type AiMemoryImportFormat = 'markdown-folder'
 
 export type AiMemoryImportRequest = {
   workspace: string
@@ -169,10 +170,10 @@ export type AiMemoryImportResult = {
 
 export type AiMemoryMaintenanceAction =
   | 'lint'
-  | 'consolidate'
-  | 'auto-improve'
   | 'forget-sweep'
-  | 'reindex'
+  | 'curator'
+  | 'auto-improve-report'
+  | 'compact'
   | 'bootstrap'
 
 export type AiMemoryMaintenanceResult = {

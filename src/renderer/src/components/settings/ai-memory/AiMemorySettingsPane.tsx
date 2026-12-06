@@ -40,6 +40,7 @@ export function AiMemorySettingsPane({
   const openAiMemoryPage = useAppStore((state) => state.openAiMemoryPage)
   const [snapshot, setSnapshot] = useState<AiMemoryBootstrapSnapshot | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [unsupportedHost, setUnsupportedHost] = useState(false)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
@@ -51,6 +52,7 @@ export function AiMemorySettingsPane({
   const [dataDir, setDataDir] = useState('')
   const [binaryPath, setBinaryPath] = useState('')
   const [authToken, setAuthToken] = useState('')
+  const [authTokenDirty, setAuthTokenDirty] = useState(false)
   const [defaultWorkspace, setDefaultWorkspace] = useState('default')
 
   const syncFormFromSnapshot = useCallback((next: AiMemoryBootstrapSnapshot) => {
@@ -59,11 +61,13 @@ export function AiMemorySettingsPane({
     setDataDir(active?.dataDir ?? '')
     setBinaryPath(active?.binaryPath ?? '')
     setAuthToken(active?.authToken ?? '')
+    setAuthTokenDirty(false)
     setDefaultWorkspace(active?.defaultWorkspace ?? 'default')
   }, [])
 
   const loadSnapshot = useCallback(async () => {
     setLoading(true)
+    setLoadError(null)
     setUnsupportedHost(false)
     setTestResult(null)
     try {
@@ -74,7 +78,9 @@ export function AiMemorySettingsPane({
       if (isAiMemoryUnsupportedOnHostError(error)) {
         setUnsupportedHost(true)
       } else {
-        toast.error(error instanceof Error ? error.message : String(error))
+        const message = error instanceof Error ? error.message : String(error)
+        setLoadError(message)
+        toast.error(message)
       }
     }
     setLoading(false)
@@ -96,7 +102,7 @@ export function AiMemorySettingsPane({
           serverUrl: serverUrl.trim(),
           dataDir: dataDir.trim(),
           binaryPath: binaryPath.trim(),
-          authToken: authToken.trim() || undefined,
+          ...(authTokenDirty ? { authToken: authToken.trim() } : {}),
           defaultWorkspace: defaultWorkspace.trim() || 'default'
         }
       })
@@ -120,7 +126,7 @@ export function AiMemorySettingsPane({
         serverUrl: serverUrl.trim(),
         dataDir: dataDir.trim(),
         binaryPath: binaryPath.trim(),
-        authToken: authToken.trim() || undefined,
+        authToken: authToken.trim(),
         defaultWorkspace: defaultWorkspace.trim() || 'default'
       })
       const latencyMs = Math.max(1, Date.now() - startedAt)
@@ -192,11 +198,26 @@ export function AiMemorySettingsPane({
     )
   }
 
-  if (loading || !snapshot) {
+  if (loading) {
     return (
       <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin" />
         {t('settings.aiMemory.loading', 'Loading AI Memory configuration...')}
+      </div>
+    )
+  }
+
+  if (!snapshot) {
+    return (
+      <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4 text-xs text-muted-foreground">
+        <p>
+          {loadError ??
+            t('settings.aiMemory.loadFailed', 'Failed to load AI Memory configuration.')}
+        </p>
+        <Button type="button" size="sm" variant="outline" onClick={() => void loadSnapshot()}>
+          <RefreshCw className="mr-1.5 size-3.5" />
+          {t('common.retry', 'Retry')}
+        </Button>
       </div>
     )
   }
@@ -344,7 +365,10 @@ export function AiMemorySettingsPane({
               variant="code"
               type="password"
               value={authToken}
-              onChange={(event) => setAuthToken(event.target.value)}
+              onChange={(event) => {
+                setAuthToken(event.target.value)
+                setAuthTokenDirty(true)
+              }}
               placeholder={t(
                 'settings.aiMemory.authTokenPlaceholder',
                 'Bearer token if auth is enabled'

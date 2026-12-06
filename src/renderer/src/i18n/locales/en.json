@@ -32497,7 +32497,11 @@
       "loading": "Loading AI Memory...",
       "offlineTitle": "AI Memory server is not reachable",
       "offlineDesc": "Configure your server URL and binary path in AI Memory settings, then test the connection.",
-      "openSettings": "Open Settings"
+      "openSettings": "Open Settings",
+      "hostUnavailableTitle": "Selected remote server is unavailable",
+      "hostUnavailableDesc": "Choose another host or reconnect this remote Orca server in Settings.",
+      "unsupportedHostTitle": "Remote server needs an Orca update",
+      "unsupportedHostDesc": "This remote Orca server does not expose AI Memory RPC methods yet. Update orcad on the remote server and retry."
     },
     "viewer": {
       "loadingPage": "Loading page...",
@@ -32523,9 +32527,6 @@
     },
     "sidebarNav": {
       "label": "AI Memory"
-    },
-    "web": {
-      "desktopOnly": "Available in Orca desktop app."
     }
   }
 }

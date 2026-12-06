@@ -1,5 +1,6 @@
 import React from 'react'
-import { Pencil, RefreshCw, Shapes, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { Layers, Pencil, RefreshCw, Shapes, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -7,9 +8,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { openProjectGroupSettings } from '@/components/settings/repository/open-project-group-settings'
 import { getProjectGroupSettingsSectionId } from '@/components/settings/repository/repository-settings-targets'
+import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  type ExecutionHostId
+} from '../../../../../../shared/execution-host/execution-host'
 import { getFolderProjectGroupRefreshHandler } from './project-group-folder-refresh'
 import { stopRepoHeaderMenuEvent } from './header-event-guards'
 
@@ -34,6 +39,38 @@ export function ProjectGroupHeaderMenuContent({
   const onRefresh = getFolderProjectGroupRefreshHandler(projectGroup, onRefreshProjectGroup)
   const settingsGroup =
     projectGroup && getProjectGroupSettingsSectionId(projectGroup) ? projectGroup : null
+  const canUpgradeToMultiRepo = Boolean(
+    projectGroup &&
+    projectGroup.createdFrom === 'folder-scan' &&
+    projectGroup.parentPath &&
+    !projectGroup.parentGroupId &&
+    !projectGroup.connectionId &&
+    (!hostId || hostId === LOCAL_EXECUTION_HOST_ID)
+  )
+  const handleUpgrade = (): void => {
+    void window.api.projectGroups
+      .upgradeToMultiRepoProject({ groupId })
+      .then(async (result) => {
+        if (result.upgraded) {
+          const appState = useAppStore.getState()
+          await Promise.all([
+            appState.fetchReposForAllHosts(),
+            appState.fetchProjectGroupsForAllHosts(),
+            appState.fetchFolderWorkspacesForAllHosts()
+          ])
+          toast.success(
+            t(
+              'settings.projectGroup.upgradedToMultiRepo',
+              'Upgraded "{{name}}" to a Multi-Repo Project',
+              { name: label }
+            )
+          )
+        }
+      })
+      .catch((error: unknown) => {
+        toast.error(error instanceof Error ? error.message : String(error))
+      })
+  }
   return (
     <DropdownMenuContent
       align="end"
@@ -58,6 +95,12 @@ export function ProjectGroupHeaderMenuContent({
             {t('auto.components.sidebar.WorktreeList.changeProjectGroupIcon', 'Change Group Icon')}
           </DropdownMenuItem>
         </>
+      ) : null}
+      {canUpgradeToMultiRepo ? (
+        <DropdownMenuItem onSelect={handleUpgrade}>
+          <Layers className="size-3.5" />
+          {t('settings.projectGroup.upgradeButton', 'Upgrade to Multi-Repo Project')}
+        </DropdownMenuItem>
       ) : null}
       {onRefresh ? (
         <DropdownMenuItem onSelect={onRefresh}>

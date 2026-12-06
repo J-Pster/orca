@@ -9,6 +9,10 @@ import {
   type PendingCreationState
 } from '@/lib/workspace/creation/pending-creation-view'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
+import {
+  getWorkspaceCreateErrorToastMessage,
+  type WorkspaceCreateErrorDisplay
+} from '@/lib/workspace/creation/workspace-create-error-format'
 
 export function isInstantFolderWorktreeCreation(
   state: Pick<AppState, 'repos'>,
@@ -98,9 +102,10 @@ export function showWorktreeCreationError(
   >,
   creationId: string,
   originView: UISlice['activeView'],
-  message: string,
+  error: WorkspaceCreateErrorDisplay,
   request?: WorktreeCreationRequest
 ): void {
+  const message = getWorkspaceCreateErrorToastMessage(error)
   const selected = isWorktreeCreationSelected(state, creationId, originView)
   if (!selected && state.activePendingCreationId === creationId) {
     state.setActivePendingWorktreeCreation(null)
@@ -108,6 +113,7 @@ export function showWorktreeCreationError(
   state.updatePendingWorktreeCreation(creationId, {
     status: 'error',
     error: message,
+    errorHelp: error.help,
     ...(request ? { request } : {})
   })
   if (selected) {

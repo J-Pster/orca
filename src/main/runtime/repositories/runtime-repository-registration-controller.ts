@@ -2,12 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, stat } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../shared/repository/appearance/repo-badge-color'
-import {
-  LOCAL_EXECUTION_HOST_ID,
-  parseExecutionHostId,
-  type ExecutionHostId
-} from '../../../shared/execution-host/execution-host'
+import * as execHost from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
+import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import { awaitWindowsHostGitEnvironmentReady } from '../../git/command-runner/host-routing/windows-host-git-environment'
 import { getRepoName } from '../../git/repositories/repository-name'
 import { invalidateAuthorizedRootsCache } from '../../ipc/worktrees/removal/registered-worktree-roots-cache'
@@ -37,8 +34,9 @@ export class RuntimeRepositoryRegistrationController {
   async add(
     path: string,
     kind: 'git' | 'folder' = 'git',
-    executionHostId?: ExecutionHostId | null,
-    displayName?: string
+    executionHostId?: execHost.ExecutionHostId | null,
+    displayName?: string,
+    options?: { preserveExistingKind?: boolean }
   ): Promise<Repo> {
     const store = this.requireStore()
     if (!isAbsolute(path)) {
@@ -55,7 +53,7 @@ export class RuntimeRepositoryRegistrationController {
         // This controller serves this filesystem even when a paired client names it runtime:.
         const status = await getResolvedFolderWorkspacePathStatus(
           { folderPath: path },
-          LOCAL_EXECUTION_HOST_ID
+          execHost.LOCAL_EXECUTION_HOST_ID
         )
         if (!status.exists) {
           const accessDenied = await describeWslUncAccessDenied(path, store.getSettings())
@@ -106,20 +104,21 @@ export class RuntimeRepositoryRegistrationController {
       findAtPath() ??
       (await findProjectAtSameRealPath(sameHostRepos(), repoPath)) ??
       sameHostRepos().find(isMainCheckout)
+    const reopen = kind === 'folder' && !options?.preserveExistingKind
     if (existing) {
-      return this.reuseExisting(store, existing, executionHostId)
+      return this.reuseExisting(store, existing, reopen, executionHostId)
     }
     // This controller validated/read the path locally; runtime: is the paired-client address, not another machine.
     const { detectRepoLocalMetadata } = await import('../../repository-icons/repo-icon-autodetect')
     const detected = await detectRepoLocalMetadata({
       repoPath,
       kind,
-      executionHostId: LOCAL_EXECUTION_HOST_ID
+      executionHostId: execHost.LOCAL_EXECUTION_HOST_ID
     })
     // A concurrent add of the same folder can finish while the awaits above are pending.
     const raceWinner = findAtPath() ?? sameHostRepos().find(isMainCheckout)
     if (raceWinner) {
-      return this.reuseExisting(store, raceWinner, executionHostId)
+      return this.reuseExisting(store, raceWinner, reopen, executionHostId)
     }
     const repo: Repo = {
       id: randomUUID(),
@@ -140,22 +139,36 @@ export class RuntimeRepositoryRegistrationController {
     return store.getRepo(repo.id) ?? repo
   }
 
-  private reuseExisting(
+  private async reuseExisting(
     store: RuntimeStore,
     existing: Repo,
-    executionHostId: ExecutionHostId | null | undefined
-  ): Repo {
-    if (
-      existing.executionHostId == null &&
-      parseExecutionHostId(executionHostId)?.kind === 'runtime'
-    ) {
-      const adopted =
-        store.updateRepo(existing, { executionHostId }) ??
-        ({ ...existing, executionHostId } as Repo)
-      this.invalidate(existing.id)
+    reopen: boolean,
+    executionHostId: execHost.ExecutionHostId | null | undefined
+  ): Promise<Repo> {
+    const previousKind = existing.kind
+    let repo = existing
+    if (reopen && !isFolderRepo(existing)) {
+      const { reopenProjectAsFolder } =
+        await import('../../workspaces/catalog/reopen-project-as-folder')
+      repo = await reopenProjectAsFolder(store, existing)
+    }
+    const kindChanged = repo.kind !== previousKind
+    if (kindChanged) {
+      invalidateAuthorizedRootsCache()
+    }
+    const host = execHost.parseExecutionHostId(executionHostId)
+    if (repo.executionHostId == null && host?.kind === 'runtime') {
+      const adopted = store.updateRepo(repo, { executionHostId: host.id }) ?? {
+        ...repo,
+        executionHostId: host.id
+      }
+      this.invalidate(repo.id)
       return adopted
     }
-    return existing
+    if (kindChanged) {
+      this.deps.notifyReposChanged()
+    }
+    return repo
   }
 
   async create(
@@ -267,7 +280,7 @@ export class RuntimeRepositoryRegistrationController {
     const detected = await detectRepoLocalMetadata({
       repoPath,
       kind: repoKind,
-      executionHostId: LOCAL_EXECUTION_HOST_ID
+      executionHostId: execHost.LOCAL_EXECUTION_HOST_ID
     })
     const repo: Repo = {
       id: randomUUID(),
@@ -287,9 +300,8 @@ export class RuntimeRepositoryRegistrationController {
   }
 
   /** Read on this host so a paired client suggests this host's Workspace Directory, not its own. */
-  defaultCreateParent(): string {
-    return getDefaultCreateProjectParent(this.requireStore().getSettings())
-  }
+  defaultCreateParent = (): string =>
+    getDefaultCreateProjectParent(this.requireStore().getSettings())
 
   private requireStore(): RuntimeStore {
     const store = this.deps.getStore()

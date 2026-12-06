@@ -41,6 +41,7 @@ export type WorktreeVirtualRowContext = {
   dragUnitsByRow: ReadonlyMap<number, { identity: string }>
   hiddenDragRanges: readonly { start: number; end: number }[]
   projection: LineageRowProjection
+  newCardStyleV2: boolean
   activeFamilyRoots: ReadonlySet<number>
   deletingFamilyRoots: DeletingFamilyRoots
   renderRows: RenderRow[]
@@ -330,6 +331,7 @@ export function renderActiveFamilyBackdrops(
         key={`family-backdrop:${getRenderRowKey(rootRow)}`}
         aria-hidden="true"
         data-worktree-family-segment={familyVariant}
+        data-worktree-card-v2={ctx.newCardStyleV2 ? '' : undefined}
         data-worktree-family-closed={isClosed ? '' : undefined}
         className={cn(
           'pointer-events-none absolute top-0 border-x',

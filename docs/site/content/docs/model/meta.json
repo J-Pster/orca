@@ -4,7 +4,9 @@
   "pages": [
     "worktrees",
     "multi-repo-workspaces",
+    "multi-repo-projects",
     "orca-yaml",
+    "secrets-and-environment",
     "tabs-panes-splits",
     "agents-sessions",
     "session-restore",

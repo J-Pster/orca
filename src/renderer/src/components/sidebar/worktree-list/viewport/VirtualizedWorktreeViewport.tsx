@@ -38,7 +38,7 @@ import type { RepoHeaderProjectActions } from '../rows/repo-header-project-actio
 import { getRepoOwnerWorktreeVisibilityDefaults } from '../../../../store/slices/worktrees/listing/worktree-visibility-defaults-by-host'
 import { renderWorktreeVirtualRows } from '../rows/virtual-row-dispatch'
 import { useDeletingFamilyRoots } from '../rows/deleting-family-overlay'
-import { selectDrawsNewWorktreeCards } from '@/store/appearance/worktree-card-style'
+import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
 
 const EMPTY_HOST_OPTIONS: NonNullable<VirtualizedWorktreeViewportProps['hostOptions']> = []
 
@@ -82,39 +82,32 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     repoMap,
     projectGrouping: props.projectGrouping
   })
-  const newCardStyle = useAppStore(selectDrawsNewWorktreeCards)
-  const {
-    handleOpenRepoSettings,
-    handleOpenWorktreeVisibility,
-    handleCreateGroupFromRepo,
-    handleMoveProjectToGroup,
-    handleRemoveProjectFromGroup,
-    handleRemoveProject,
-    handleCreateForRepo
-  } = props
+  const cardStyle = useAppStore(selectDrawnWorktreeCardStyle)
+  const newCardStyle = cardStyle !== 'classic'
+  const newCardStyleV2 = cardStyle === 'v2'
   // Why stable: a new object re-renders every project header's menu tree on each workspace switch.
   const projectActions = useMemo<RepoHeaderProjectActions>(
     () => ({
       getWorktreeVisibilityDefaults: (repo) =>
         getRepoOwnerWorktreeVisibilityDefaults(repo, settings, worktreeVisibilityDefaultsByHost),
-      onOpenRepoSettings: handleOpenRepoSettings,
-      onOpenWorktreeVisibility: handleOpenWorktreeVisibility,
-      onCreateGroupFromRepo: handleCreateGroupFromRepo,
-      onMoveProjectToGroup: handleMoveProjectToGroup,
-      onRemoveProjectFromGroup: handleRemoveProjectFromGroup,
-      onRemoveProject: handleRemoveProject,
-      onCreateForRepo: handleCreateForRepo
+      onOpenRepoSettings: props.handleOpenRepoSettings,
+      onOpenWorktreeVisibility: props.handleOpenWorktreeVisibility,
+      onCreateGroupFromRepo: props.handleCreateGroupFromRepo,
+      onMoveProjectToGroup: props.handleMoveProjectToGroup,
+      onRemoveProjectFromGroup: props.handleRemoveProjectFromGroup,
+      onRemoveProject: props.handleRemoveProject,
+      onCreateForRepo: props.handleCreateForRepo
     }),
     [
       settings,
       worktreeVisibilityDefaultsByHost,
-      handleOpenRepoSettings,
-      handleOpenWorktreeVisibility,
-      handleCreateGroupFromRepo,
-      handleMoveProjectToGroup,
-      handleRemoveProjectFromGroup,
-      handleRemoveProject,
-      handleCreateForRepo
+      props.handleOpenRepoSettings,
+      props.handleOpenWorktreeVisibility,
+      props.handleCreateGroupFromRepo,
+      props.handleMoveProjectToGroup,
+      props.handleRemoveProjectFromGroup,
+      props.handleRemoveProject,
+      props.handleCreateForRepo
     ]
   )
 
@@ -135,7 +128,11 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   )
 
   const renderRows = rows
-  const lineageRows = useLineageRowProjection({ ...rowProps, newCardStyle })
+  const lineageRows = useLineageRowProjection({
+    ...rowProps,
+    newCardStyle,
+    newCardStyleV2
+  })
   const { projection, activeFamilyRoots, firstHeaderIndex } = lineageRows
   const deletingFamilyRoots = useDeletingFamilyRoots(renderRows, projection)
 
@@ -298,6 +295,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     worktreeMap,
     groupBy,
     newCardStyle,
+    newCardStyleV2,
     renderRows,
     virtualItems,
     scrollRef
@@ -359,6 +357,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     settings,
     projectActions,
     newCardStyle,
+    newCardStyleV2,
     projectGroups,
     session,
     runtime,

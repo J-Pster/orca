@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useAppStore } from '@/store'
+import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import { getUserHiddenRepos } from '../../../../../shared/project/groups/project-group-member-repos'
 
 const HiddenProjectsSectionSurface = lazy(() => import('./HiddenProjectsSectionSurface'))
@@ -8,9 +9,9 @@ const HiddenProjectsSectionSurface = lazy(() => import('./HiddenProjectsSectionS
 /** Collapsed list of hidden projects under the workspace list, each with a Show action. */
 const HiddenProjectsSection = React.memo(function HiddenProjectsSection() {
   // A group-only group's projects are hidden by the group, so they never list here.
-  const hasHiddenRepos = useAppStore(
-    (state) => getUserHiddenRepos(state.repos, state.projectGroups).length > 0
-  )
+  const repos = useUserManagedRepos()
+  const projectGroups = useAppStore((state) => state.projectGroups)
+  const hasHiddenRepos = getUserHiddenRepos(repos, projectGroups).length > 0
   if (!hasHiddenRepos) {
     return null
   }

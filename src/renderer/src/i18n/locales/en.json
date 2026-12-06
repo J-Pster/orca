@@ -2550,7 +2550,18 @@
       "save": "Save configuration",
       "title": "AI Memory",
       "description": "Configure persistent AI memory providers and link projects.",
-      "autoMatched": "Auto"
+      "autoMatched": "Auto",
+      "testSuccessTitle": "Connection verified",
+      "testFailedTitle": "Connection failed",
+      "testTiming": "{{ms}} ms · {{time}}",
+      "testProjectCount": "{{count}} projects",
+      "testPageCount": "{{count}} pages",
+      "cliDetected": "CLI binary detected",
+      "cliMissing": "CLI binary not found",
+      "setupTitle": "Installation & setup",
+      "setupDescNotInstalled": "AI Memory CLI was not found on this host. Install the official binary and run automatic setup directly from Orca.",
+      "setupDescOffline": "AI Memory is installed, but the server is not running. Run setup to configure and start the background service.",
+      "setupDescReady": "Re-run automatic setup to wire newly installed agents, or update the AI Memory binary to the latest release."
     },
     "repoAiMemory": {
       "title": "AI Memory",
@@ -32502,7 +32513,9 @@
       "hostUnavailableTitle": "Selected remote server is unavailable",
       "hostUnavailableDesc": "Choose another host or reconnect this remote Orca server in Settings.",
       "unsupportedHostTitle": "Remote server needs an Orca update",
-      "unsupportedHostDesc": "This remote Orca server does not expose AI Memory RPC methods yet. Update orcad on the remote server and retry."
+      "unsupportedHostDesc": "This remote Orca server does not expose AI Memory RPC methods yet. Update orcad on the remote server and retry.",
+      "notInstalledTitle": "AI Memory is not installed on this host",
+      "notInstalledDesc": "Install the official AI Memory binary and run automatic setup directly from Orca to configure the server, MCP, hooks, and skills."
     },
     "viewer": {
       "loadingPage": "Loading page...",
@@ -32524,10 +32537,36 @@
       "loadingPages": "Loading pages...",
       "searchResults": "{{count}} results",
       "noPages": "No pages in this project yet.",
-      "selectProject": "Select or link a project to browse memory."
+      "selectProject": "Select or link a project to browse memory.",
+      "noMatches": "No matching memory pages."
     },
     "sidebarNav": {
       "label": "AI Memory"
+    },
+    "setup": {
+      "installingAndSettingUp": "Installing & setting up...",
+      "installAndSetup": "Install & Set Up AI Memory",
+      "installBinaryOnly": "Install binary only",
+      "runningSetup": "Running setup...",
+      "runSetup": "Run Setup & Start Server",
+      "rerunSetup": "Re-run setup",
+      "updateBinary": "Update binary"
+    },
+    "rightSidebar": {
+      "tabTitle": "AI Memory",
+      "backToPages": "Pages",
+      "pageLoadFailed": "Could not load memory page.",
+      "header": "AI Memory",
+      "openFullView": "Open AI Memory view",
+      "noWorkspaceHost": "AI Memory is available for local and paired Orca server workspaces.",
+      "selectProject": "Select memory project",
+      "multiRootProjects": "Workspace repositories",
+      "currentProject": "Current workspace",
+      "otherProjects": "Other host projects",
+      "searchPlaceholder": "Search memories...",
+      "noProjects": "No AI Memory projects found on this host yet.",
+      "searching": "Searching...",
+      "loadingPages": "Loading pages..."
     }
   }
 }

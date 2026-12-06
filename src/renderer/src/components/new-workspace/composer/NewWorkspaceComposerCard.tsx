@@ -339,7 +339,7 @@ export default function NewWorkspaceComposerCard(
           <NewWorkspaceComposerRepoWorkspaceSection
             group={props.repoWorkspaceGroup}
             repos={props.repoWorkspaceRepos ?? []}
-            disabled={sparseEditing || props.creating}
+            disabled={sparseHasUnsavedChanges || props.creating}
           />
         ) : null}
         <NewWorkspaceComposerNameSection {...props} onNamePlainEnter={handleNamePlainEnter} />

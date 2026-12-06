@@ -49,6 +49,8 @@ import type { AutomaticAccountSwitchSettings } from './host-owned-settings'
 import type { GeminiUsageSettings } from '../agent-usage/gemini-usage-settings'
 import type { UncHostGlobalSettings } from '../file-access/unc-host'
 import type { WslDriveLegacyGitSetting } from '../remote-runtime/wsl-hosts/wsl-hosts-setting'
+import type { AiVaultSearchSettings } from '../ai-vault/search/ai-vault-search-settings'
+import type { WakaTimeSettings } from '../wakatime/wakatime-types'
 
 type DesktopWindowSettings = {
   /** Windows-only: close (X) hides to tray instead of quitting; the tray icon is always present regardless. */
@@ -116,4 +118,8 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     providerAccountOrder?: ProviderAccountOrder
     /** Host that owns Linear credentials and API calls; null/absent keeps Linear on the local client. */
     linearHostId?: LinearExecutionHostId | null
+    /** Full-text session search settings (AI Vault); optional before opt-in. */
+    aiVaultSearch?: AiVaultSearchSettings
+    /** WakaTime / Wakapi hour-tracking settings. */
+    wakatime?: WakaTimeSettings
   }

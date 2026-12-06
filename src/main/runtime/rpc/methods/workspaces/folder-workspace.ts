@@ -77,6 +77,7 @@ export const FOLDER_WORKSPACE_METHODS = [
   defineMethod({
     name: 'folderWorkspace.addRepo',
     permission: 'workspace',
+    share: 'not-shared',
     params: FolderWorkspaceAddRepo,
     handler: async (params, { runtime }) =>
       runtime.addRepoToFolderWorkspace(params.folderWorkspaceId, params.repoId, {
@@ -86,6 +87,7 @@ export const FOLDER_WORKSPACE_METHODS = [
   defineMethod({
     name: 'folderWorkspace.removeRepo',
     permission: 'workspace',
+    share: 'not-shared',
     params: FolderWorkspaceRemoveRepo,
     handler: async (params, { runtime }) =>
       runtime.removeRepoFromFolderWorkspace(params.folderWorkspaceId, params.repoId, {

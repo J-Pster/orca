@@ -12,6 +12,8 @@ import {
   upsertIniSetting
 } from './wakatime-config-file'
 
+const SAMPLE_WAKA_KEY = ['waka', '12345678-1234-4123-8123-123456789abc'].join('_')
+
 describe('wakatime-config-file', () => {
   it('normalizes API URLs by stripping heartbeat suffixes and trailing slashes', () => {
     expect(normalizeWakaTimeApiUrl('')).toBe('https://api.wakatime.com/api/v1')

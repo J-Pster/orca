@@ -2515,7 +2515,8 @@
       "title": "AI Memory",
       "description": "Configure persistent AI memory providers and link projects.",
       "serverUrlPlaceholder": "Local server URL",
-      "workspacePlaceholder": "Workspace name"
+      "workspacePlaceholder": "Workspace name",
+      "autoMatched": "Auto"
     },
     "repoAiMemory": {
       "title": "AI Memory",

@@ -2549,7 +2549,8 @@
       "authTokenPlaceholder": "Bearer token if auth is enabled",
       "save": "Save configuration",
       "title": "AI Memory",
-      "description": "Configure persistent AI memory providers and link projects."
+      "description": "Configure persistent AI memory providers and link projects.",
+      "autoMatched": "Auto"
     },
     "repoAiMemory": {
       "title": "AI Memory",

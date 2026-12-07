@@ -13,6 +13,7 @@ import {
   type CliVaultStoreResult
 } from '../../../shared/cli-vault/cli-vault-types'
 import type { AgentSecretSandboxStatus } from '../../../shared/agent-secrets/agent-secret-sandbox'
+import { normalizeVaultScope } from '../../../shared/agent-secrets/vault-scope'
 import type { PickDotenvFileResult } from '../../../preload/api/cli-vault/cli-vault-api'
 import {
   refreshAgentSecretShieldRuntime,
@@ -205,6 +206,7 @@ export function registerCliVaultIpcHandlers(ipc: IpcHandleRegistrar): void {
           typeof raw.dailyLimit === 'number' || raw.dailyLimit === null
             ? raw.dailyLimit
             : undefined,
+        scope: raw.scope !== undefined ? normalizeVaultScope(raw.scope) : undefined,
         customConfig: asCustomConfig(raw.customConfig),
         removeSourceAfterImport: raw.removeSourceAfterImport === true
       })
@@ -232,7 +234,10 @@ export function registerCliVaultIpcHandlers(ipc: IpcHandleRegistrar): void {
         defaultArgs: asStringArray(raw.defaultArgs),
         accessMode: isCliVaultAccessMode(raw.accessMode) ? raw.accessMode : 'allow-readonly',
         dailyLimit:
-          raw.dailyLimit === null || typeof raw.dailyLimit === 'number' ? raw.dailyLimit : undefined
+          raw.dailyLimit === null || typeof raw.dailyLimit === 'number'
+            ? raw.dailyLimit
+            : undefined,
+        scope: raw.scope !== undefined ? normalizeVaultScope(raw.scope) : undefined
       })
     },
     UNTRUSTED
@@ -256,7 +261,8 @@ export function registerCliVaultIpcHandlers(ipc: IpcHandleRegistrar): void {
         defaultArgs: asStringArray(raw.defaultArgs),
         accessMode: raw.accessMode,
         dailyLimit:
-          typeof raw.dailyLimit === 'number' || raw.dailyLimit === null ? raw.dailyLimit : 200,
+          typeof raw.dailyLimit === 'number' || raw.dailyLimit === null ? raw.dailyLimit : null,
+        scope: raw.scope !== undefined ? normalizeVaultScope(raw.scope) : undefined,
         customConfig: asCustomConfig(raw.customConfig)
       })
     },

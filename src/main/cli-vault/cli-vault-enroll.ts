@@ -16,6 +16,7 @@ import {
   secureDeleteHostCredentialFiles,
   withMaterializedCliBundle
 } from './cli-vault-materializer'
+import type { VaultScope } from '../../shared/agent-secrets/vault-scope'
 import type { CliVaultRunnerDeps } from './cli-vault-runner'
 
 export type IsolatedExecResult =
@@ -139,6 +140,7 @@ export async function importHostCliProfile(
     defaultArgs: input.defaultArgs,
     accessMode: input.accessMode ?? 'allow-readonly',
     dailyLimit: input.dailyLimit,
+    scope: input.scope,
     customConfig: input.customConfig,
     files
   })
@@ -201,6 +203,7 @@ export async function signInCliProfile(
     defaultArgs?: string[]
     accessMode?: CliVaultEntry['accessMode']
     dailyLimit?: number | null
+    scope?: VaultScope
     customConfig?: CliVaultCustomConfig
   }
 ): Promise<CliVaultSaveResult> {
@@ -263,6 +266,7 @@ export async function signInCliProfile(
     defaultArgs: input.defaultArgs,
     accessMode: input.accessMode ?? 'allow-readonly',
     dailyLimit: input.dailyLimit,
+    scope: input.scope,
     files: capturedFiles
   })
   if (saved.ok) {

@@ -6,19 +6,18 @@ import {
   apiKeyUsesToday,
   isApiKeyDailyLimit
 } from '../../shared/api-keys/api-key-use-limits'
+import { normalizeVaultScope } from '../../shared/agent-secrets/vault-scope'
 import {
   CLI_VAULT_DEFAULT_DAILY_LIMIT,
   validateCliVaultCustomConfig,
   validateCliVaultProfileName,
-  type CliVaultAccessMode,
-  type CliVaultCustomConfig,
   type CliVaultEntry,
-  type CliVaultProviderId,
   type CliVaultSaveResult,
   type CliVaultStatus,
   type CliVaultStoreFailure,
   type CliVaultStoreResult,
-  type CliVaultUpdateInput
+  type CliVaultUpdateInput,
+  type CliVaultUpsertBundleInput
 } from '../../shared/cli-vault/cli-vault-types'
 import { getBrowserPasswordVaultProfileDirectory } from '../browser-passwords/browser-password-vault-directory'
 import { inCredentialFileOrder } from '../credentials/credential-file-io'
@@ -39,16 +38,7 @@ export type CliVaultUseCount =
   | { ok: false; reason: 'over-limit'; count: number; limit: number }
   | CliVaultStoreFailure
 
-export type CliVaultUpsertBundleInput = {
-  name: string
-  provider: CliVaultProviderId
-  accountLabel: string
-  defaultArgs?: string[]
-  accessMode?: CliVaultAccessMode
-  dailyLimit?: number | null
-  customConfig?: CliVaultCustomConfig
-  files: CliVaultBundleFiles
-}
+export type { CliVaultUpsertBundleInput }
 
 export function cliVaultDirectory(): string {
   return join(
@@ -149,6 +139,8 @@ export class CliVaultStore {
         input.dailyLimit !== undefined && isApiKeyDailyLimit(input.dailyLimit)
           ? input.dailyLimit
           : (existing?.dailyLimit ?? CLI_VAULT_DEFAULT_DAILY_LIMIT)
+      const nextScope =
+        input.scope !== undefined ? normalizeVaultScope(input.scope) : existing?.scope
       const entry: CliVaultEntry = {
         id,
         name: normalizedName,
@@ -163,6 +155,7 @@ export class CliVaultStore {
         ...(input.provider === 'custom' && input.customConfig
           ? { customConfig: input.customConfig }
           : {}),
+        ...(nextScope && nextScope.kind !== 'global' ? { scope: nextScope } : {}),
         createdAt: existing?.createdAt ?? at,
         updatedAt: at,
         lastUsedAt: existing?.lastUsedAt ?? null
@@ -237,6 +230,7 @@ export class CliVaultStore {
       }
       const nextCustomConfig =
         current.provider === 'custom' ? (input.customConfig ?? current.customConfig) : undefined
+      const nextScope = input.scope !== undefined ? normalizeVaultScope(input.scope) : current.scope
       const entry: CliVaultEntry = {
         ...current,
         name: normalizedName,
@@ -249,6 +243,11 @@ export class CliVaultStore {
         dailyLimit: isApiKeyDailyLimit(input.dailyLimit) ? input.dailyLimit : current.dailyLimit,
         ...(nextCustomConfig ? { customConfig: nextCustomConfig } : {}),
         updatedAt: this.now()
+      }
+      if (nextScope && nextScope.kind !== 'global') {
+        entry.scope = nextScope
+      } else {
+        delete entry.scope
       }
       if (!input.botAccess || input.botAccess.mode === 'ask') {
         delete entry.botAccess

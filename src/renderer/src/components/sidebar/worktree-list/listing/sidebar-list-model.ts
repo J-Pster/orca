@@ -5,6 +5,7 @@ import type { ProjectGroup } from '../../../../../../shared/project/groups/proje
 import type { ProjectGroupingModel } from '../../../../../../shared/sidebar-list/sections/project-section-grouping'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { ProjectOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
+import type { HostSectionOption } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
 import type {
   ImportedWorktreesCardCandidate,
   NewExternalWorktreesInboxCandidate,
@@ -46,7 +47,9 @@ export type SidebarListModel = {
   visibleWorktrees: Worktree[]
   visibleScope: ReturnType<typeof useSidebarHostVisibleScope>
   externalWorktreeCards: ReturnType<typeof useSidebarExternalWorktreeCards>
-  rowModel: ReturnType<typeof useSidebarSectionRows>
+  rowModel: Omit<ReturnType<typeof useSidebarSectionRows>, 'hostOptions'> & {
+    hostOptions: HostSectionOption[]
+  }
 }
 
 export type SectionRowsArgs = {

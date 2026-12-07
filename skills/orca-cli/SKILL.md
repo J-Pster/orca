@@ -4,17 +4,19 @@ description: >-
   Operate Orca-managed worktrees, folder contexts, terminals, repos, automations, worktree
   comments, Orca's embedded browser, sealed CLI Vault (`orca cli`), sealed Global/Project/Folder
   secrets (`orca secrets`), saved API keys (`orca keys` / `orca http`), and OS Agent Secret Shield
-  (`orca sandbox`) through the `orca` CLI. Use when the user says "$orca-cli", "Orca worktree",
-  "child worktree", "spawn codex/claude in a worktree", "read/wait/send Orca terminal", "handoff"
-  / "handover" / "give this to another agent", "ask/tell/message another agent" (including an agent
-  on a paired Orca server), "Orca browser", or when a task needs authenticated CLIs (aws, gh,
-  gcloud, sentry, twilio, stripe, eas, vercel, fly, supabase, kubectl, docker, custom), sealed
-  `.env` secrets, or saved API keys without reading raw credentials. Also use for opening, testing,
-  screenshotting, or checking how a local or external web page renders while working in Orca,
-  unless the user or project names another browser tool; plain HTTP or API calls (curl, fetch) do
-  not need it. Prefer it over raw git worktree, ad hoc PTYs, or Computer Use when Orca state is
-  involved. Use Computer Use only when a visible window needs GUI control that a CLI, filesystem,
-  or API cannot do.
+  (`orca sandbox`) through the `orca` CLI, including self-managing your own session and workspace
+  (putting your own session/workspace to sleep after finishing a task, pinning/unpinning, renaming
+  chats, marking status or read/unread). Use when the user says "$orca-cli", "Orca worktree",
+  "child worktree", "spawn codex/claude in a worktree", "read/wait/send Orca terminal", "sleep
+  this session/workspace", "coloca em sleep", "dá sleep na sua sessão", "handoff" / "handover" /
+  "give this to another agent", "ask/tell/message another agent" (including an agent on a paired
+  Orca server), "Orca browser", or when a task needs authenticated CLIs (aws, gh, gcloud, sentry,
+  twilio, stripe, eas, vercel, fly, supabase, kubectl, docker, custom), sealed `.env` secrets, or
+  saved API keys without reading raw credentials. Also use for opening, testing, screenshotting, or
+  checking how a local or external web page renders while working in Orca, unless the user or
+  project names another browser tool; plain HTTP or API calls (curl, fetch) do not need it. Prefer
+  it over raw git worktree, ad hoc PTYs, or Computer Use when Orca state is involved. Use Computer
+  Use only when a visible window needs GUI control that a CLI, filesystem, or API cannot do.
 ---
 
 # Orca CLI
@@ -44,6 +46,14 @@ Windows, when `ORCA_CLI_COMMAND` or `ORCA_TERMINAL_HANDLE` is set (Orca supplied
 executable), a sandboxed shell that reports it as not recognized or access denied before
 Orca itself runs cannot read Orca's install. Re-run that command, and later Orca commands,
 with escalated permissions before giving up.
+
+## Quick self-management commands
+
+For self-managing your own session or workspace, you can run these directly without loading the full guide:
+
+- Sleep your own workspace after your current turn finishes: `ORCA worktree sleep --json` (add `--now` only to sleep immediately; add `--worktree <selector>` for another workspace)
+- Update workspace state/pin/read: `ORCA worktree set --worktree current --pin|--unpin|--read|--unread|--workspace-status <status> --json`
+- Rename your current chat: `ORCA chat rename --name "<title>" --json`
 
 ## Load the version-matched guide before running Orca commands
 

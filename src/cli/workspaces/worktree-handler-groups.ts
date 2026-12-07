@@ -20,6 +20,11 @@ export const WORKTREE_HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('./worktree-activate.js')).WORKTREE_ACTIVATE_HANDLERS
   },
   {
+    name: 'worktree-sleep',
+    keys: ['worktree sleep'],
+    load: async () => (await import('./worktree-sleep.js')).WORKTREE_SLEEP_HANDLERS
+  },
+  {
     name: 'worktree-repo-membership',
     keys: ['worktree create-multi', 'worktree add-repo', 'worktree remove-repo'],
     load: async () =>

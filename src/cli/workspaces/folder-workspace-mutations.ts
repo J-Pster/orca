@@ -26,7 +26,7 @@ import { getOptionalStringFlag, getOptionalStringFlagAllowingEmpty } from '../ar
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeClient } from '../runtime/client'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import { getWorktreeReadFlags } from './worktree-unread-flag'
+import { getWorktreePinFlags, getWorktreeReadFlags } from './worktree-unread-flag'
 import { refuseRemovalFromOwnTerminal } from './worktree-removal-caller-terminal-refusal'
 
 type Flags = Map<string, string | boolean>
@@ -128,6 +128,7 @@ async function setFolderWorkspace(
   const workspaceStatus = getOptionalStringFlag(flags, 'workspace-status')
   const folderPath = getFolderPathFlag(flags)
   const { isUnread } = getWorktreeReadFlags(flags)
+  const { isPinned } = getWorktreePinFlags(flags)
   await assertUniqueIdMutationSupported(client)
   const updated = await client.call<{ folderWorkspace: FolderWorkspace | null }>(
     'folderWorkspace.update',
@@ -139,7 +140,8 @@ async function setFolderWorkspace(
         ...(comment !== undefined ? { comment } : {}),
         ...(workspaceStatus !== undefined ? { workspaceStatus } : {}),
         ...(folderPath !== undefined ? { folderPath } : {}),
-        ...(isUnread !== undefined ? { isUnread } : {})
+        ...(isUnread !== undefined ? { isUnread } : {}),
+        ...(isPinned !== undefined ? { isPinned } : {})
       }
     }
   )

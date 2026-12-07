@@ -4,17 +4,19 @@ description: >-
   Operate Orca-managed worktrees, folder contexts, terminals, repos, automations, worktree
   comments, Orca's embedded browser, sealed CLI Vault (`orca cli`), sealed Global/Project/Folder
   secrets (`orca secrets`), saved API keys (`orca keys` / `orca http`), and OS Agent Secret Shield
-  (`orca sandbox`) through the `orca` CLI. Use when the user says "$orca-cli", "Orca worktree",
-  "child worktree", "spawn codex/claude in a worktree", "read/wait/send Orca terminal", "handoff"
-  / "handover" / "give this to another agent", "ask/tell/message another agent" (including an agent
-  on a paired Orca server), "Orca browser", or when a task needs authenticated CLIs (aws, gh,
-  gcloud, sentry, twilio, stripe, eas, vercel, fly, supabase, kubectl, docker, custom), sealed
-  `.env` secrets, or saved API keys without reading raw credentials. Also use for opening, testing,
-  screenshotting, or checking how a local or external web page renders while working in Orca,
-  unless the user or project names another browser tool; plain HTTP or API calls (curl, fetch) do
-  not need it. Prefer it over raw git worktree, ad hoc PTYs, or Computer Use when Orca state is
-  involved. Use Computer Use only when a visible window needs GUI control that a CLI, filesystem,
-  or API cannot do.
+  (`orca sandbox`) through the `orca` CLI, including self-managing your own session and workspace
+  (putting your own session/workspace to sleep after finishing a task, pinning/unpinning, renaming
+  chats, marking status or read/unread). Use when the user says "$orca-cli", "Orca worktree",
+  "child worktree", "spawn codex/claude in a worktree", "read/wait/send Orca terminal", "sleep
+  this session/workspace", "coloca em sleep", "dá sleep na sua sessão", "handoff" / "handover" /
+  "give this to another agent", "ask/tell/message another agent" (including an agent on a paired
+  Orca server), "Orca browser", or when a task needs authenticated CLIs (aws, gh, gcloud, sentry,
+  twilio, stripe, eas, vercel, fly, supabase, kubectl, docker, custom), sealed `.env` secrets, or
+  saved API keys without reading raw credentials. Also use for opening, testing, screenshotting, or
+  checking how a local or external web page renders while working in Orca, unless the user or
+  project names another browser tool; plain HTTP or API calls (curl, fetch) do not need it. Prefer
+  it over raw git worktree, ad hoc PTYs, or Computer Use when Orca state is involved. Use Computer
+  Use only when a visible window needs GUI control that a CLI, filesystem, or API cannot do.
 ---
 
 # Orca CLI
@@ -160,6 +162,11 @@ ORCA worktree set --worktree id:<repoId>::<worktreePath> --display-name "My Task
 ORCA worktree set --worktree active --comment "reproduced bug; testing fix" --json
 ORCA worktree set --worktree active --workspace-status in-review --json
 ORCA worktree set --worktree active --unread --json
+ORCA worktree set --worktree active --pin --json
+ORCA worktree sleep --json
+ORCA worktree sleep --worktree branch:fix-login --json
+ORCA worktree activate --worktree branch:fix-login --json
+ORCA chat rename --name "Fix login timeout" --json
 ORCA worktree set --worktree id:<repoId>::<worktreePath> --parent-worktree id:<parentRepoId>::<parentPath> --json
 ORCA worktree set --worktree id:<repoId>::<worktreePath> --no-parent --json
 ORCA worktree set --worktree id:<repoId>::<worktreePath> --parent-worktree folder:<folderId> --json
@@ -170,6 +177,12 @@ ORCA worktree create-multi --name <task-name> [--group <name|id|path>] [--repos 
 ORCA worktree add-repo --worktree current --repo <repo> --run-hooks --json
 ORCA worktree remove-repo --worktree current --repo <repo> --run-hooks --json
 ```
+
+Self-managing your workspace and session:
+
+- `ORCA worktree sleep --json` puts the current workspace (its terminals, chats, and recipe VM) to sleep. Pass `--worktree <selector>` to sleep another workspace (required with `--environment`). When you sleep your own workspace from inside a chat or terminal, Orca automatically waits until your current turn finishes before putting the workspace to sleep (`scheduled: "after_turn"`), so finish your work first (for example, merge into main and update status), run `ORCA worktree sleep --json`, and then write your final reply to the user. Pass `--now` only if you explicitly want to sleep immediately without waiting for the turn to end.
+- `ORCA worktree set --worktree current --workspace-status completed --read --unpin --json` updates your workspace's board status, read/unread state (`--read` / `--unread`), pin state (`--pin` / `--unpin`), display name (`--display-name`), or note (`--comment`).
+- `ORCA chat rename --name "<title>" --json` renames your current chat tab.
 
 Multi-repo workspaces: `worktree create-multi` creates a new multi-repo workspace in the project group (omit `--group` inside the group folder; omit `--repos` to use the group's default projects), `worktree add-repo` adds a project of the group (its worktree goes in the workspace folder, on the workspace branch) and `worktree remove-repo` takes one out (its worktree and workspace branch go; the other projects stay). Always use these Orca commands instead of raw `git worktree add` inside a multi-repo project group or workspace so Orca keeps the sidebar, shared branch, and group hooks in sync. `--worktree` takes the workspace (`folder:<id>`) or any project worktree inside it, so `current` works from a checkout. `remove-repo` refuses, and removes nothing, while that checkout has uncommitted changes or commits not in its base branch (the recorded base, or the project's default branch when none is recorded). Removal policy for agents: a clean or fully merged worktree or workspace is yours to remove without asking (`worktree rm` or `remove-repo` without `--force`), for example to clean up after merging into main. Pass `--force` (which discards uncommitted changes, unmerged commits and the workspace branch) only when the user's latest message explicitly asks to discard that work; when a removal is refused, report what each checkout holds and ask, never retry with `--force` on your own. `--run-hooks` runs the group's setup (create/add) or archive (remove) script when the group has an `orca.yaml` (no-op otherwise), with `ORCA_WORKSPACE_ADDED_REPO` or `ORCA_WORKSPACE_REMOVED_REPO` set on add/remove.
 

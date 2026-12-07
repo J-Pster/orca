@@ -50,15 +50,19 @@ export function useComposerInitialTargetState(input: ComposerInitialTargetStateI
   } = input
   const { resolveInitialWorkspaceRunSeed } = decisions
 
-  const draftRepoId = persistDraft ? (newWorkspaceDraft?.repoId ?? null) : null
+  // Explicit project clicks (e.g. clicking `+` on a project row) must override a stale draft for another repo.
+  const useDraftTarget =
+    persistDraft && (!initialRepoId || newWorkspaceDraft?.repoId === initialRepoId)
 
-  const draftProjectId = persistDraft ? (newWorkspaceDraft?.projectId ?? null) : null
+  const draftRepoId = useDraftTarget ? (newWorkspaceDraft?.repoId ?? null) : null
 
-  const draftProjectGroupId = persistDraft ? (newWorkspaceDraft?.projectGroupId ?? null) : null
+  const draftProjectId = useDraftTarget ? (newWorkspaceDraft?.projectId ?? null) : null
 
-  const draftHostId = persistDraft ? (newWorkspaceDraft?.hostId ?? null) : null
+  const draftProjectGroupId = useDraftTarget ? (newWorkspaceDraft?.projectGroupId ?? null) : null
 
-  const draftProjectHostSetupId = persistDraft
+  const draftHostId = useDraftTarget ? (newWorkspaceDraft?.hostId ?? null) : null
+
+  const draftProjectHostSetupId = useDraftTarget
     ? (newWorkspaceDraft?.projectHostSetupId ?? null)
     : null
 

@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron'
 import { decideAgentSecretUse } from '../../agent-secrets/agent-secret-approval'
+import { syncAgentSecretShieldRuntimeSync } from '../../cli-vault/agent-secret-shield-runtime'
 import { setCliVaultAgentHostLoader } from '../../cli-vault/cli-vault-agent-host'
 import { setAgentPeerApprovalDecider } from '../../runtime/agent-conversations/agent-peer-approval'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
@@ -72,6 +73,8 @@ async function loadLiveCliVaultHost() {
 export function registerLazyCliVaultHandlers(): void {
   setCliVaultAgentHostLoader(loadLiveCliVaultHost)
   setAgentPeerApprovalDecider(decideAgentSecretUse)
+  // Hydrate saved Shield policy synchronously so early provider spawns never bypass an enabled Shield.
+  syncAgentSecretShieldRuntimeSync({ probeBackend: process.platform !== 'win32' })
   void Promise.all([
     import('../../cli-vault/agent-secret-shield-runtime'),
     import('../../cli-vault/cli-vault-store'),

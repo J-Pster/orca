@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { classifyCliCommand, escapeForApprovalDisplay } from './cli-vault-policy'
+import {
+  classifyCliCommand,
+  escapeForApprovalDisplay,
+  formatCliCommandForApproval
+} from './cli-vault-policy'
 import { getCliVaultProviderSpec, materializedSubdirForProvider } from './cli-vault-providers'
 import { extractSecretsFromCredentialBytes } from './cli-vault-secret-extract'
 import { validateCliVaultCustomConfig } from './cli-vault-types'
@@ -72,6 +76,19 @@ describe('cli-vault security policy', () => {
     expect(
       classifyCliCommand('gcloud', ['services', 'enable', 'walletobjects.googleapis.com']).kind
     ).toBe('mutating')
+    expect(
+      classifyCliCommand('gcloud', [
+        'compute',
+        'instances',
+        'delete',
+        'list',
+        '--zone',
+        'us-central1-a'
+      ]).kind
+    ).toBe('mutating')
+    expect(
+      classifyCliCommand('gcloud', ['compute', 'instances', 'list', '--zone', 'us-central1-a']).kind
+    ).toBe('readonly')
 
     expect(classifyCliCommand('sentry', ['issue', 'list', 'bidchex/bidchex-backend']).kind).toBe(
       'readonly'
@@ -88,6 +105,10 @@ describe('cli-vault security policy', () => {
 
   it('escapes newlines and control characters for unambiguous approval prompts', () => {
     expect(escapeForApprovalDisplay('ok\nfake\\u000a')).toBe('ok\\u000afake\\\\u000a')
+    expect(formatCliCommandForApproval('aws', ['North America'])).not.toBe(
+      formatCliCommandForApproval('aws', ['North', 'America'])
+    )
+    expect(formatCliCommandForApproval('aws', ['North America', ''])).toBe('aws "North America" ""')
   })
 
   it('extracts raw secrets from JSON, YAML, TOML, and binary SQLite credential bundles', () => {
@@ -121,12 +142,23 @@ describe('cli-vault security policy', () => {
     expect(extractSecretsFromCredentialBytes(binarySqlite)).toContain(
       'sntrys_abcdef1234567890ABCDEF1234567890'
     )
+
+    const tomlAndYaml = Buffer.from(
+      'token = "abc#12345"\napi_key: yaml-secret-val # inline comment\n'
+    )
+    const extracted = extractSecretsFromCredentialBytes(tomlAndYaml)
+    expect(extracted).toContain('abc#12345')
+    expect(extracted).toContain('yaml-secret-val')
+
+    const shortPw = Buffer.from(JSON.stringify({ password: 'pw12' }))
+    expect(extractSecretsFromCredentialBytes(shortPw)).toContain('pw12')
   })
 
   it('builds Linux Bubblewrap and macOS Seatbelt commands hiding every credential path', () => {
     const bwrap = buildBubblewrapSandboxCommand(
       ['claude', '--print'],
-      ['/home/alice/.aws', '/home/alice/.twilio-cli']
+      ['/home/alice/.aws', '/home/alice/.twilio-cli'],
+      { isolatePid: true }
     )
     expect(bwrap.program).toBe('bwrap')
     expect(bwrap.args).toEqual([

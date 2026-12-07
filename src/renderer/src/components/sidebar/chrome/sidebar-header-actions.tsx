@@ -78,18 +78,13 @@ function RecentlyDeletedHeaderButton({
           variant="ghost"
           size="icon-xs"
           type="button"
-          className="relative text-muted-foreground"
+          className="text-muted-foreground"
           aria-label={label}
           data-testid="sidebar-header-recently-deleted"
           data-workspace-board-preserve-open={preserveWorkspaceBoardOpen ? '' : undefined}
           onClick={() => openModal('recently-deleted-workspaces')}
         >
           <Trash2 className="size-3.5" strokeWidth={2} />
-          {deletedCount > 0 ? (
-            <span className="absolute -top-0.5 -right-0.5 flex min-w-3.5 items-center justify-center rounded-full bg-muted-foreground px-1 font-mono text-3xs leading-3 font-medium text-background tabular-nums">
-              {deletedCount}
-            </span>
-          ) : null}
         </Button>
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={6}>

@@ -87,6 +87,7 @@ export async function maybeMaterializePlainFolderTaskFolder(args: {
   requestedName?: string
   baseBranch?: string
   memberBaseBranches?: Record<string, string>
+  memberIds?: readonly string[]
   fallbackId: string
 }): Promise<{
   taskFolderId: string
@@ -96,7 +97,7 @@ export async function maybeMaterializePlainFolderTaskFolder(args: {
   if (getRepoExecutionHostId(args.repo) !== LOCAL_EXECUTION_HOST_ID) {
     return null
   }
-  const plan = resolveProjectPrimaryMembersForWorktree(args.store, args.repo)
+  const plan = resolveProjectPrimaryMembersForWorktree(args.store, args.repo, args.memberIds)
   if (!plan) {
     return null
   }

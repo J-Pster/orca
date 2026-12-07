@@ -26,6 +26,10 @@ import { getGeneralSubPageTitle } from '../general/general-sub-pages'
 import { translate } from '@/i18n/i18n'
 import { createSettingsProjectHeaderRepoLookup } from './settings-project-tree'
 import { useSettingsProjectTree } from './use-settings-project-tree'
+import {
+  getHiddenMultiRepoProjectMemberRepos,
+  isMultiRepoProject
+} from '../../../../../shared/project/multi-repo-project'
 import type { SettingsProjectNavSection } from './SettingsProjectNavRow'
 
 export function useSettingsNavigationModel(
@@ -227,6 +231,10 @@ export function useSettingsNavigationModel(
   )
 
   const projectNavSections = useMemo<SettingsProjectNavSection[]>(() => {
+    const allProjects = model.settingsProjectList.map((entry) => entry.project)
+    const foldedRepoIds = new Set(
+      [...getHiddenMultiRepoProjectMemberRepos(model.repos, allProjects)].map((repo) => repo.id)
+    )
     const projectBySection = new Map(
       model.settingsProjectList.map((project) => [`repo-${project.representativeRepoId}`, project])
     )
@@ -236,14 +244,16 @@ export function useSettingsNavigationModel(
         return []
       }
       const project = projectBySection.get(section.id)
-      if (!project) {
+      if (!project || foldedRepoIds.has(project.representativeRepoId)) {
         return []
       }
       const repo = getHeaderRepo(project)
+      const isMultiRoot = isMultiRepoProject(project.project, repo)
       return [
         {
           ...section,
           badgeColor: repo?.badgeColor,
+          ...(isMultiRoot ? { isMultiRoot: true } : {}),
           repoIcon: repo?.repoIcon,
           upstream: repo?.upstream,
           project

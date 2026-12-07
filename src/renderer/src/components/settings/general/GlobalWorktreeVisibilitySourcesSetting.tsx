@@ -27,7 +27,7 @@ type Props = {
   hostScope: SettingsHostScope
 }
 
-const DEFAULT_WORKTREE_VISIBILITY_DEFAULTS: WorktreeVisibilityDefaults = { external: 'hide' }
+const DEFAULT_WORKTREE_VISIBILITY_DEFAULTS: WorktreeVisibilityDefaults = { external: 'show' }
 
 export function GlobalWorktreeVisibilitySourcesSetting({ hostScope }: Props): React.JSX.Element {
   const t = useTranslate()

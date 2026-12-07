@@ -47,7 +47,11 @@ export function selectVisibleSidebarWorktrees({
   preserveLineageParentOrder,
   forcedVisibleWorktreeIds
 }: VisibleSidebarWorktreeInputs): Worktree[] {
-  const facts = withFolderNestedRowsListed(projectFacts, lineageParentIdentities)
+  const facts = withFolderNestedRowsListed(
+    projectFacts,
+    lineageParentIdentities,
+    everyAncestorByIdentity
+  )
   // Keep valid nonarchived ancestors despite ordinary filters so children retain their hierarchy.
   const listedFilterIds =
     filterRepoIds.length > 0
@@ -169,20 +173,60 @@ function sortWorktreesByRank(
   return sorted
 }
 
+function findVisibleTaskFolderAncestor(
+  row: Worktree,
+  facts: WorkspaceRowFactReader<Worktree>,
+  parentIdentities: SidebarLineageParentIdentities,
+  ancestorByIdentity: ReadonlyMap<string, Worktree>
+): Worktree | undefined {
+  let parentIdentity = parentIdentities.get(getWorktreeHostIdentity(row))
+  const seen = new Set<string>()
+  while (parentIdentity !== undefined && !seen.has(parentIdentity)) {
+    seen.add(parentIdentity)
+    const parent = ancestorByIdentity.get(parentIdentity)
+    if (parent?.taskFolderRoot && !parent.isArchived && !facts.isInHiddenProject(parent)) {
+      return parent
+    }
+    parentIdentity = parentIdentities.get(parentIdentity)
+  }
+  return undefined
+}
+
 function withFolderNestedRowsListed(
   facts: WorkspaceRowFactReader<Worktree>,
-  parentIdentities: SidebarLineageParentIdentities | undefined
+  parentIdentities: SidebarLineageParentIdentities | undefined,
+  ancestorByIdentity: ReadonlyMap<string, Worktree>
 ): WorkspaceRowFactReader<Worktree> {
-  return parentIdentities
-    ? {
-        ...facts,
-        isInHiddenProject: (row) =>
-          facts.isInHiddenProject(row) &&
-          !isListedByFolderWorkspace(getWorktreeHostIdentity(row), (identity) =>
-            parentIdentities.get(identity)
-          )
+  if (!parentIdentities) {
+    return facts
+  }
+  const taskFolderAncestorOf = (row: Worktree) =>
+    findVisibleTaskFolderAncestor(row, facts, parentIdentities, ancestorByIdentity)
+  return {
+    ...facts,
+    isInHiddenProject: (row) =>
+      facts.isInHiddenProject(row) &&
+      !isListedByFolderWorkspace(getWorktreeHostIdentity(row), (identity) =>
+        parentIdentities.get(identity)
+      ) &&
+      !taskFolderAncestorOf(row),
+    isSleeping: (row) => {
+      if (!facts.isSleeping(row)) {
+        return false
       }
-    : facts
+      const taskFolder = taskFolderAncestorOf(row)
+      return taskFolder ? facts.isSleeping(taskFolder) : true
+    },
+    repoId: (row) => {
+      if (facts.isInHiddenProject(row)) {
+        const taskFolder = taskFolderAncestorOf(row)
+        if (taskFolder) {
+          return facts.repoId(taskFolder)
+        }
+      }
+      return facts.repoId(row)
+    }
+  }
 }
 
 function withoutHiddenProjectRows(

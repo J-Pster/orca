@@ -2,13 +2,21 @@ import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { isPathInsideOrEqual } from '../../../../shared/file-access/cross-platform-path'
 import { createProjectGroup } from '../../../../shared/project/groups/project-groups'
 import { createNestedProjectGroupResolver } from '../../../project-groups/nested-repo-import'
+import { reconcileAllMultiRepoProjectMemberReposInState } from '../../../project-groups/multi-repo-member-registration'
+import {
+  syncProjectHostSetupCompatibilityState,
+  type RepoLifecycleOperations
+} from '../project-catalog/repo-lifecycle-operations'
 
 import type { StoreRuntimeState } from '../store-runtime-state'
 
 type LoadedStateAdaptationOperationsRuntime = Pick<StoreRuntimeState, 'loadNeedsSave' | 'state'>
 
 export class LoadedStateAdaptationOperations {
-  constructor(private readonly runtime: LoadedStateAdaptationOperationsRuntime) {}
+  constructor(
+    private readonly runtime: LoadedStateAdaptationOperationsRuntime,
+    private readonly repos?: RepoLifecycleOperations
+  ) {}
 
   hydrateFolderWorkspaceDiffComments(): void {
     const stored = this.runtime.state.folderWorkspaceDiffComments
@@ -111,8 +119,16 @@ export class LoadedStateAdaptationOperations {
     return changed
   }
 
-  adaptLoadedProjectGroups(): boolean {
+  adaptLoadedProjectGroups(repos?: RepoLifecycleOperations): boolean {
     // Only adapt legacy flat scan metadata on boot; upgrading folder-scan groups to Multi-Repo Projects is explicit opt-in.
-    return this.adaptFlatFolderScanProjectGroups()
+    const adaptedGroups = this.adaptFlatFolderScanProjectGroups()
+    const reconciledMembers = reconcileAllMultiRepoProjectMemberReposInState(
+      this.runtime.state
+    ).changed
+    const targetRepos = repos ?? this.repos
+    if (reconciledMembers && targetRepos) {
+      syncProjectHostSetupCompatibilityState(targetRepos)
+    }
+    return adaptedGroups || reconciledMembers
   }
 }

@@ -83,18 +83,57 @@ export function getSidebarFolderOccurrences(
   renderable: readonly RenderableFolderWorkspace[],
   hiddenProjects: HiddenProjects = NO_HIDDEN_PROJECTS
 ) {
+  const visibleTaskFolderRootsOf = (worktrees: readonly Worktree[]): Worktree[] =>
+    worktrees.filter((row) => Boolean(row.taskFolderRoot) && !hiddenProjects.isRowHidden(row))
+  const isListedUnderVisibleTaskFolder = (
+    row: Worktree,
+    displayRootByIdentity?: ReadonlyMap<string, Worktree>,
+    isFolderRow?: (candidate: Worktree) => boolean
+  ): boolean => {
+    const root = displayRootByIdentity?.get(getWorktreeHostIdentity(row))
+    return Boolean(
+      root &&
+      root !== row &&
+      root.taskFolderRoot &&
+      !hiddenProjects.isRowHidden(root) &&
+      !isFolderRow?.(root)
+    )
+  }
   if (renderable.length === 0) {
     return {
       rows: EMPTY_WORKTREES,
       pairByIdentity: EMPTY_FOLDER_PAIR_MAP,
       isFolder: returnFalse,
-      withPlacedRows: (worktrees: readonly Worktree[]): readonly Worktree[] =>
-        hiddenProjects.any
-          ? worktrees.filter((row) => !hiddenProjects.isRowHidden(row))
-          : worktrees,
-      projectRows: (rows: readonly Worktree[], projectGrouping: boolean): Worktree[] =>
+      withPlacedRows: (
+        worktrees: readonly Worktree[],
+        childrenByParentIdentity: ReadonlyMap<string, readonly Worktree[]>
+      ): readonly Worktree[] => {
+        if (!hiddenProjects.any) {
+          return worktrees
+        }
+        const taskFolderRoots = visibleTaskFolderRootsOf(worktrees)
+        if (taskFolderRoots.length === 0) {
+          return worktrees.filter((row) => !hiddenProjects.isRowHidden(row))
+        }
+        return keepHiddenRowsBelowFolders({
+          rows: worktrees,
+          folderRows: taskFolderRoots,
+          childrenByParentIdentity,
+          identityOf: getWorktreeHostIdentity,
+          isHidden: hiddenProjects.isRowHidden
+        })
+      },
+      projectRows: (
+        rows: readonly Worktree[],
+        projectGrouping: boolean,
+        displayRootByIdentity?: ReadonlyMap<string, Worktree>
+      ): Worktree[] =>
         projectGrouping && hiddenProjects.any
-          ? rows.filter((row) => !hiddenProjects.isRowHidden(row))
+          ? rows.filter(
+              (row) =>
+                !hiddenProjects.isRowHidden(row) ||
+                isListedUnderVisibleTaskFolder(row, displayRootByIdentity)
+            )
           : [...rows],
       rowsOf: returnEmptyWorktrees,
       boundRowsByGroupId: returnNull
@@ -126,15 +165,27 @@ export function getSidebarFolderOccurrences(
     ): readonly Worktree[] =>
       keepHiddenRowsBelowFolders({
         rows: [...worktrees, ...folderRows],
-        folderRows,
+        folderRows: [...folderRows, ...visibleTaskFolderRootsOf(worktrees)],
         childrenByParentIdentity,
         identityOf: getWorktreeHostIdentity,
         isHidden: hiddenProjects.isRowHidden
       }),
     /** The rows that count in their own projects. Under project grouping a hidden project's rows
-     * never do: they show only in their folder's lane (#43083). */
-    projectRows: (rows: readonly Worktree[], projectGrouping: boolean): Worktree[] =>
-      rows.filter((row) => !isFolder(row) && !(projectGrouping && hiddenProjects.isRowHidden(row))),
+     * never do: they show only in their folder's lane (#43083) or nested under a visible TaskFolder. */
+    projectRows: (
+      rows: readonly Worktree[],
+      projectGrouping: boolean,
+      displayRootByIdentity?: ReadonlyMap<string, Worktree>
+    ): Worktree[] =>
+      rows.filter(
+        (row) =>
+          !isFolder(row) &&
+          !(
+            projectGrouping &&
+            hiddenProjects.isRowHidden(row) &&
+            !isListedUnderVisibleTaskFolder(row, displayRootByIdentity, isFolder)
+          )
+      ),
     /** A lane's folder rows, already in display order. */
     rowsOf: (pairs: readonly RenderableFolderWorkspace[] | undefined): Worktree[] =>
       pairs && pairs.length > 0 ? pairs.map(rowOf) : EMPTY_WORKTREES,

@@ -31,6 +31,7 @@ import {
   removeStandaloneProjectRecord
 } from './project-record-mutations'
 import { repoGitUsernameCacheKey } from './repo-hydration'
+import { reconcileProjectMemberReposInState } from '../../project-groups/multi-repo-member-registration'
 
 export type ProjectHostMutationOperations = {
   state: PersistedState
@@ -47,6 +48,7 @@ export type ProjectHostMutationOperations = {
     updates: ProjectHostSetupUpdateArgs['updates']
   ) => ProjectHostSetup
   removeProjectForHost: (target: RepoHostTarget) => void
+  syncProjectHostSetupCompatibilityState?: () => void
   scheduleSave: (domains: ProfileSaveDomains) => void
 }
 
@@ -166,7 +168,19 @@ export class ProjectHostPersistenceOperations {
     applyProjectRecordUpdates(project, updates, (repoId) =>
       this.operations.bumpLocalWorktreeScanGeneration(repoId)
     )
-    this.scheduleSave(['projects'])
+    const reconciled =
+      updates.members !== undefined
+        ? reconcileProjectMemberReposInState(this.state, project)
+        : { changed: false, addedRepos: [] }
+    if (reconciled.addedRepos.length > 0) {
+      for (const added of reconciled.addedRepos) {
+        this.operations.bumpLocalWorktreeScanGeneration(added.id)
+      }
+      this.operations.syncProjectHostSetupCompatibilityState?.()
+      this.scheduleSave(['repos', 'projects', 'projectHostSetups'])
+    } else {
+      this.scheduleSave(['projects'])
+    }
     return { ...project }
   }
 

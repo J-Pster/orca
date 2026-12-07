@@ -200,19 +200,46 @@ export async function importNestedAsMultiRepoProject(args: {
         sourcePath: anchorRepo.path
       })
     }
+    const now = Date.now()
     for (const entry of validatedMembers) {
       const normalizedMember = normalizeRuntimePathForComparison(entry.repoPath)
       if (existingPaths.has(normalizedMember)) {
         continue
       }
       existingPaths.add(normalizedMember)
+      let memberRepoId = entry.existingRepoId
+      if (!memberRepoId) {
+        const detected = await detectRepoLocalMetadata({
+          repoPath: entry.repoPath,
+          kind: 'git',
+          executionHostId: LOCAL_EXECUTION_HOST_ID
+        })
+        const memberRepo: Repo = {
+          id: randomUUID(),
+          path: entry.repoPath,
+          displayName: entry.displayName,
+          badgeColor: DEFAULT_REPO_BADGE_COLOR,
+          ...detected,
+          addedAt: now,
+          kind: 'git',
+          hiddenAt: now,
+          externalWorktreeVisibilityLegacy: false,
+          ...(anchorRepo.externalWorktreeVisibility
+            ? { externalWorktreeVisibility: anchorRepo.externalWorktreeVisibility }
+            : {}),
+          projectHostSetupMethod: 'imported-existing-folder',
+          ...(entry.gitRemoteIdentity ? { gitRemoteIdentity: entry.gitRemoteIdentity } : {})
+        }
+        store.addRepo(memberRepo)
+        addedRepos.push(memberRepo)
+        memberRepoId = memberRepo.id
+      }
       nextMembers.push({
-        id: entry.existingRepoId ? `member_${entry.existingRepoId}` : `member_${randomUUID()}`,
+        id: `member_${memberRepoId}`,
         displayName: entry.displayName,
         kind: 'git',
-        ...(entry.existingRepoId
-          ? { repoId: entry.existingRepoId, sourcePath: entry.repoPath }
-          : { sourcePath: entry.repoPath, sourceHostId: LOCAL_EXECUTION_HOST_ID }),
+        repoId: memberRepoId,
+        sourcePath: entry.repoPath,
         ...(entry.gitRemoteIdentity ? { gitRemoteIdentity: entry.gitRemoteIdentity } : {})
       })
     }

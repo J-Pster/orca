@@ -139,7 +139,6 @@ export function installStoreDomainContexts(target: Store, domains: StoreDomains)
 }
 
 export function createStoreDomains(runtime: StoreRuntimeState): StoreDomains {
-  const adaptation = new LoadedStateAdaptationOperations(runtime)
   const cohorts = new LoadedCohortMigrationOperations(runtime)
   const loader = new LoadedStateParsingOperations(runtime, cohorts)
   const serialization = new StateSerializationSecretHandlingOperations(runtime)
@@ -148,6 +147,7 @@ export function createStoreDomains(runtime: StoreRuntimeState): StoreDomains {
   const flushBarriers = new WriteFlushBarrierOperations(runtime, writes)
   const preferences = new ProfilePreferences(runtime, scheduling)
   const repos = new RepoLifecycleOperations(runtime, scheduling)
+  const adaptation = new LoadedStateAdaptationOperations(runtime, repos)
   const bindingRecovery = new TerminalBindingRecoveryOperations(runtime)
   const sessions = new SessionHostPartitionOperations(runtime, scheduling, bindingRecovery)
   const sessionSnapshots = new SessionSnapshotOperations(

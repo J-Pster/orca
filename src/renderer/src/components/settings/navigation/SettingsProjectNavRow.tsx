@@ -12,6 +12,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { RepoForkIndicator } from '../../repo/repo-fork-indicator'
 import { RepoIconGlyph } from '../../repo/repo-icon'
+import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
 import {
@@ -62,6 +63,7 @@ export type SettingsProjectNavSection = {
   project?: SettingsProject
   activeCheckout?: ProjectHostSetup
   badgeColor?: string
+  isMultiRoot?: boolean
   repoIcon?: RepoIcon | null
   upstream?: GitHubRepositoryIdentity | null
 }
@@ -149,12 +151,24 @@ export function SettingsProjectNavRow({
             {suffix ? <span className="text-muted-foreground"> {suffix}</span> : null}
           </span>
           <RepoForkIndicator upstream={section.upstream} />
-          {!expandable &&
-          project &&
-          parseExecutionHostId(getSettingsCheckoutHostId(project.setups[0]))?.kind === 'ssh' ? (
-            <span className="ms-auto inline-flex shrink-0 items-center gap-1 text-3xs text-muted-foreground">
-              <Server className="size-3" />
-              {t('auto.components.settings.SettingsSidebar.e0900f83e7', 'SSH')}
+          {section.isMultiRoot ||
+          (!expandable &&
+            project &&
+            parseExecutionHostId(getSettingsCheckoutHostId(project.setups[0]))?.kind === 'ssh') ? (
+            <span className="ms-auto inline-flex shrink-0 items-center gap-1">
+              {section.isMultiRoot ? (
+                <Badge variant="compactMuted">
+                  {t('settings.projects.multiRootBadge', 'Multi')}
+                </Badge>
+              ) : null}
+              {!expandable &&
+              project &&
+              parseExecutionHostId(getSettingsCheckoutHostId(project.setups[0]))?.kind === 'ssh' ? (
+                <span className="inline-flex shrink-0 items-center gap-1 text-3xs text-muted-foreground">
+                  <Server className="size-3" />
+                  {t('auto.components.settings.SettingsSidebar.e0900f83e7', 'SSH')}
+                </span>
+              ) : null}
             </span>
           ) : null}
         </button>

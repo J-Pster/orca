@@ -25,6 +25,7 @@ import {
   hasCrossStoreRecords,
   hasFolderParentRecords,
   hasInlineParent,
+  hasTaskFolderRoots,
   type CrossStoreLineageInputs
 } from './cross-store-lineage-records'
 
@@ -136,7 +137,8 @@ function resolveSidebarParents(
 ): SidebarLineageParentIdentities | undefined {
   const crossStore = hasCrossStoreRecords(state)
   const folderParents = hasFolderParentRecords(state, worktreeMap, folders)
-  if (!crossStore && !folderParents) {
+  const taskFolderRoots = hasTaskFolderRoots(worktreeMap)
+  if (!crossStore && !folderParents && !taskFolderRoots) {
     return undefined
   }
   const view = crossStore ? buildView(state, statuses) : undefined

@@ -16,12 +16,17 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 import { getUserHiddenRepos } from '../../../../../shared/project/groups/project-group-member-repos'
 import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { Project } from '../../../../../shared/project/project-types'
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { setProjectHidden } from './set-project-hidden'
 
-function selectHiddenRepos(repos: readonly Repo[], groups: readonly ProjectGroup[]): Repo[] {
-  return getUserHiddenRepos(repos, groups).sort(
+function selectHiddenRepos(
+  repos: readonly Repo[],
+  groups: readonly ProjectGroup[],
+  projects: readonly Project[]
+): Repo[] {
+  return getUserHiddenRepos(repos, groups, projects).sort(
     (a, b) => (b.hiddenAt ?? 0) - (a.hiddenAt ?? 0) || a.displayName.localeCompare(b.displayName)
   )
 }
@@ -33,7 +38,11 @@ const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSu
   const listId = useId()
   const repos = useUserManagedRepos()
   const groups = useAppStore((state) => state.projectGroups)
-  const hiddenRepos = useMemo(() => selectHiddenRepos(repos, groups), [repos, groups])
+  const projects = useAppStore((state) => state.projects)
+  const hiddenRepos = useMemo(
+    () => selectHiddenRepos(repos, groups, projects),
+    [repos, groups, projects]
+  )
   const [expanded, setExpanded] = useState(false)
   const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(new Set())
   // Name hosts only when one is not this computer; a local-only list needs no host column.

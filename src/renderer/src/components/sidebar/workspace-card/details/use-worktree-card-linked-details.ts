@@ -110,12 +110,14 @@ export function useWorktreeCardLinkedDetails({
         }
     : null
   const jiraIssueDisplay = getWorktreeCardJiraIssueDisplay(worktree)
-  // Older multi-repo child worktrees stored the parent folder workspace's name; show the project name instead of repeating the parent.
+  // Multi-repo child worktrees show their project name instead of repeating the parent workspace or shared branch.
+  const trimmedDisplayName = worktree.displayName.trim()
   const storedDisplayName =
     repoWorkspaceParentName &&
     repo?.displayName &&
-    (worktree.displayName.trim() === '' ||
-      worktree.displayName.trim() === repoWorkspaceParentName.trim())
+    (trimmedDisplayName === '' ||
+      trimmedDisplayName === repoWorkspaceParentName.trim() ||
+      (branch.length > 0 && trimmedDisplayName === branch && worktree.displayNameMode !== 'fixed'))
       ? repo.displayName
       : worktree.displayName
   const visibleCardTitle = newCardStyle

@@ -15,10 +15,11 @@ import { invalidateGhAccountTokenCache } from '../../github/accounts/gh-account-
 import { sanitizeRepoUpdatesForPersistence } from './repo-sanitization'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import { findExtraFolderWorkspaceIds } from '../../workspaces/catalog/folder-workspace-meta-presence'
+import { propagateExternalVisibilityToMultiRepoMembers } from '../../project-groups/multi-repo-member-registration'
 
 export type RepoUpdateMutationOperations = {
   state: Pick<PersistedState, 'repos' | 'projectGroups' | 'worktreeMeta'> &
-    Partial<Pick<PersistedState, 'settings'>>
+    Partial<Pick<PersistedState, 'settings' | 'projects'>>
   bumpLocalWorktreeScanGeneration: (repoId: string) => void
   syncProjectHostSetupCompatibilityState: () => void
   scheduleSave: () => void
@@ -68,7 +69,7 @@ function assertKindChangeKeepsFolderWorkspaces(
 export class RepoUpdatePersistenceOperations {
   constructor(private readonly operations: RepoUpdateMutationOperations) {}
 
-  private get state(): Pick<PersistedState, 'repos' | 'projectGroups' | 'worktreeMeta'> {
+  private get state(): RepoUpdateMutationOperations['state'] {
     return this.operations.state
   }
 
@@ -296,6 +297,11 @@ export class RepoUpdatePersistenceOperations {
       }
     }
     Object.assign(repo, sanitizedUpdates)
+    if ('externalWorktreeVisibility' in updates) {
+      propagateExternalVisibilityToMultiRepoMembers(this.state, repo, (id) =>
+        this.bumpLocalWorktreeScanGeneration(id)
+      )
+    }
     this.bumpLocalWorktreeScanGeneration(repo.id)
     this.syncProjectHostSetupCompatibilityState()
     this.scheduleSave()

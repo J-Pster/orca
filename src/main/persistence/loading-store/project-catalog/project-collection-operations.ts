@@ -24,6 +24,7 @@ import type { StoreRuntimeState } from '../store-runtime-state'
 import {
   type RepoLifecycleOperations,
   hydrateRepo,
+  syncProjectHostSetupCompatibilityState,
   updateRepoBackedProjectHostSetup,
   updateIndependentProjectHostSetup,
   pruneMobileClientTabSelections
@@ -277,6 +278,8 @@ function createProjectHostOperations(
       ),
     removeProjectForHost: (target) =>
       owner[projectCollectionOperationsContext].repos.removeProjectForHost(target),
+    syncProjectHostSetupCompatibilityState: () =>
+      syncProjectHostSetupCompatibilityState(owner[projectCollectionOperationsContext].repos),
     scheduleSave: (domains) =>
       scheduleSave(owner[projectCollectionOperationsContext].scheduling, domains)
   })

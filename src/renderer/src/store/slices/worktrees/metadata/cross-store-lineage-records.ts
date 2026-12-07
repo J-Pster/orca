@@ -78,6 +78,17 @@ export function hasInlineParent(worktreesByRepo: AppState['worktreesByRepo']): b
   return false
 }
 
+export function hasTaskFolderRoots(worktreesByRepo: AppState['worktreesByRepo']): boolean {
+  const allWorktrees = getIndexedAllWorktrees(worktreesByRepo)
+  for (let i = 0; i < allWorktrees.length; i += 1) {
+    const row = allWorktrees[i]
+    if (!row.isArchived && Boolean(row.taskFolderRoot)) {
+      return true
+    }
+  }
+  return false
+}
+
 export function buildRowsByHostIdentity(
   worktreesByRepo: AppState['worktreesByRepo'],
   folderWorkspaces: AppState['folderWorkspaces'] | undefined

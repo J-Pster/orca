@@ -139,7 +139,7 @@ export function updateSettings(
     sanitizedUpdates.worktreeVisibilityDefaults = {
       ...operations.state.settings.worktreeVisibilityDefaults,
       ...(normalizeWorktreeVisibilityDefaults(updates.worktreeVisibilityDefaults) ?? {
-        external: 'hide'
+        external: 'show'
       })
     }
   }

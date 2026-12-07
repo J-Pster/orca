@@ -116,22 +116,30 @@ function resolveRepoWorkspace(
   return { store, worktrees, workspace, group }
 }
 
-/** Adds one more project to a multi-repo workspace, then runs the group's setup again for it. */
+/** Adds one more project to a multi-repo workspace (ProjectGroup or TaskFolder), then runs setup. */
 export async function addRepoToRepoWorkspace(
   deps: RuntimeProjectGroupDependencies,
   folderWorkspaceId: string,
   repoId: string,
   options: { runSetup?: boolean }
 ): Promise<{ member: RepoWorkspaceMember; warning?: string }> {
-  const { store, worktrees, workspace, group } = resolveRepoWorkspace(deps, folderWorkspaceId)
-  const repo = await planRepoWorkspaceAddition(store, group, workspace, repoId)
+  const store = deps.getStore()
+  if (store?.getWorktreeMeta?.(folderWorkspaceId)?.taskFolderRoot) {
+    const { addRepoToTaskFolderWorkspace } =
+      await import('../workspaces/task-folder/task-folder-member-membership')
+    const result = await addRepoToTaskFolderWorkspace(store, folderWorkspaceId, repoId)
+    deps.notifyReposChanged()
+    return result
+  }
+  const { worktrees, workspace, group } = resolveRepoWorkspace(deps, folderWorkspaceId)
+  const repo = await planRepoWorkspaceAddition(store!, group, workspace, repoId)
   const { worktreeId: _id, ...member } = await createRepoWorkspaceMember(worktrees, workspace, repo)
   deps.notifyReposChanged()
   if (!options.runSetup) {
     return { member }
   }
   const { runRepoWorkspaceSetup } = await import('./repo-workspace-setup')
-  const warning = await runRepoWorkspaceSetup(store, group, workspace, member.repo)
+  const warning = await runRepoWorkspaceSetup(store!, group, workspace, member.repo)
   return warning ? { member, warning } : { member }
 }
 
@@ -146,6 +154,21 @@ export async function removeRepoFromRepoWorkspace(
   repoId: string,
   options: { runHooks?: boolean; allowFailedArchiveHook?: boolean; force?: boolean }
 ): Promise<{ member: RepoWorkspaceMember; archiveHookOverride?: ArchiveHookOverride }> {
+  const existingStore = deps.getStore()
+  if (existingStore?.getWorktreeMeta?.(folderWorkspaceId)?.taskFolderRoot) {
+    const { removeRepoFromTaskFolderWorkspace } =
+      await import('../workspaces/task-folder/task-folder-member-membership')
+    const result = await removeRepoFromTaskFolderWorkspace(
+      existingStore,
+      folderWorkspaceId,
+      repoId,
+      {
+        force: options.force
+      }
+    )
+    deps.notifyReposChanged()
+    return result
+  }
   const { store, worktrees, workspace, group } = resolveRepoWorkspace(deps, folderWorkspaceId)
   const deletion = await import('./repo-workspace-deletion')
   const checkouts = await deletion.listRepoWorkspaceCheckouts(store, workspace)

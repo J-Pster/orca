@@ -25,14 +25,14 @@ export const CLI_VAULT_IPC_CHANNELS = [
 
 async function loadLiveCliVaultHost() {
   const [
-    { probeAgentSecretSandbox },
+    { refreshAgentSecretShieldRuntime },
     { apiKeysDirectory },
     { getBrowserPasswordVaultProfileDirectory },
     { cliVaultDirectory },
     { defaultCliVaultRunnerDeps, listCliProfilesForAgent, runCliProfileForAgent },
     { listProjectSecretsForAgent, runWithProjectSecretsForAgent }
   ] = await Promise.all([
-    import('../../../shared/agent-secrets/agent-secret-sandbox'),
+    import('../../cli-vault/agent-secret-shield-runtime'),
     import('../../api-keys/api-key-store'),
     import('../../browser-passwords/browser-password-vault-directory'),
     import('../../cli-vault/cli-vault-store'),
@@ -59,7 +59,7 @@ async function loadLiveCliVaultHost() {
       caller: Parameters<typeof runCliProfileForAgent>[1],
       input: Parameters<typeof runCliProfileForAgent>[2]
     ) => runCliProfileForAgent(defaultCliVaultRunnerDeps(), caller, input),
-    shieldStatus: () => probeAgentSecretSandbox(vaultDirs()),
+    shieldStatus: () => refreshAgentSecretShieldRuntime(vaultDirs()),
     listProjectSecrets: listProjectSecretsForAgent,
     runProjectSecrets: runWithProjectSecretsForAgent
   }
@@ -69,8 +69,32 @@ async function loadLiveCliVaultHost() {
 export function registerLazyCliVaultHandlers(): void {
   setCliVaultAgentHostLoader(loadLiveCliVaultHost)
   setAgentPeerApprovalDecider(decideAgentSecretUse)
-  void import('../../cli-vault/agent-secret-shield-runtime')
-    .then(({ refreshAgentSecretShieldRuntime }) => refreshAgentSecretShieldRuntime())
+  void Promise.all([
+    import('../../cli-vault/agent-secret-shield-runtime'),
+    import('../../cli-vault/cli-vault-store'),
+    import('../../api-keys/api-key-store'),
+    import('../../browser-passwords/browser-password-vault-directory')
+  ])
+    .then(
+      ([
+        { refreshAgentSecretShieldRuntime },
+        { cliVaultDirectory },
+        { apiKeysDirectory },
+        { getBrowserPasswordVaultProfileDirectory }
+      ]) => {
+        const dirs: string[] = []
+        try {
+          dirs.push(cliVaultDirectory(), apiKeysDirectory())
+          const profileDir = getBrowserPasswordVaultProfileDirectory()
+          if (profileDir) {
+            dirs.push(profileDir)
+          }
+        } catch {
+          // Ignore before app userData is ready.
+        }
+        return refreshAgentSecretShieldRuntime(dirs)
+      }
+    )
     .catch(() => {})
   for (const channel of CLI_VAULT_IPC_CHANNELS) {
     ipcMain.removeHandler(channel)

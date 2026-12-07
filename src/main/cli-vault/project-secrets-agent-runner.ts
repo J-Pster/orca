@@ -44,23 +44,10 @@ import { browserPasswordAgentAuditCaller } from '../browser-passwords/browser-pa
 import { cliVaultAuditLog } from './cli-vault-audit-log'
 import { execIsolatedCli } from './cli-vault-enroll'
 import type { CliVaultAgentCaller } from './cli-vault-runner'
+import { projectRootsOf, resolveProjectForSecrets } from './project-secrets-project-match'
 
 const PAIRED_DETAIL =
   'Project secret execution works only on this computer, not through a paired or remote Orca.'
-
-function resolveProject(projects: readonly Project[], projectId?: string, repoId?: string) {
-  if (projectId) {
-    return projects.find((p) => p.id === projectId) ?? null
-  }
-  if (repoId) {
-    return (
-      projects.find(
-        (p) => p.id === `repo:${repoId}` || p.members?.some((m) => m.repoId === repoId)
-      ) ?? null
-    )
-  }
-  return projects.length === 1 ? projects[0]! : null
-}
 
 export async function listProjectSecretsForAgent(
   projects: readonly Project[],
@@ -83,7 +70,7 @@ export async function listProjectSecretsForAgent(
     scope: 'global'
   }))
 
-  const project = resolveProject(projects, params.projectId, params.repoId)
+  const project = resolveProjectForSecrets(projects, params.projectId, params.repoId, params.cwd)
   if (!project) {
     if (globalItems.length > 0) {
       return {
@@ -100,7 +87,7 @@ export async function listProjectSecretsForAgent(
   }
   const declarations = mergeSecretDeclarations(project.config?.secretDeclarations, undefined)
   const matching = params.cwd
-    ? selectMatchingScopedDeclarations(declarations, params.cwd)
+    ? selectMatchingScopedDeclarations(declarations, params.cwd, projectRootsOf(project))
     : declarations
   const bindings = await getHostProjectSecretBindingStore().listSummaries(project.id)
   const boundNames = new Set(bindings.map((b) => b.name))
@@ -140,7 +127,7 @@ export async function runWithProjectSecretsForAgent(
     return { status: 'denied', detail: PAIRED_DETAIL }
   }
   const globalCfg = await readGlobalSecretsSafe()
-  const project = resolveProject(projects, params.projectId, params.repoId)
+  const project = resolveProjectForSecrets(projects, params.projectId, params.repoId, params.cwd)
   const projectId = project?.id ?? GLOBAL_SECRETS_PROJECT_ID
   const projectName = project?.displayName ?? 'Global'
   if (!project && globalCfg.secretDeclarations.length === 0) {
@@ -152,7 +139,8 @@ export async function runWithProjectSecretsForAgent(
   const declarations = project
     ? selectMatchingScopedDeclarations(
         mergeSecretDeclarations(project.config?.secretDeclarations, undefined),
-        params.cwd
+        params.cwd,
+        projectRootsOf(project)
       )
     : []
   const requestedSet =
@@ -236,19 +224,22 @@ export async function runWithProjectSecretsForAgent(
     (line) => audit.append(line),
     [{ ...baseAudit, result: SEALED_AUDIT_STARTED }],
     async (): Promise<ProjectSecretsRunResult> => {
+      const roots = project ? projectRootsOf(project) : []
       const resolved = await resolveLayeredSecrets({
         projectId,
         projectDeclarations: selectedProject,
         globalDeclarations: selectedGlobal,
         connectors: project?.config?.secretConnectors,
         stage: 'runtime',
-        cwd: params.cwd
+        cwd: params.cwd,
+        projectRoots: roots
       })
       const layeredPlain = resolveLayeredPlainEnvVars({
         globalEnvVars: globalCfg.envVars,
         projectEnvVars: project?.config?.envVars,
         scopedEnvVars: project?.config?.scopedEnvVars,
-        cwd: params.cwd
+        cwd: params.cwd,
+        projectRoots: roots
       })
       const secretValues = Object.values(resolved.resolvedEnv)
       for (const value of secretValues) {

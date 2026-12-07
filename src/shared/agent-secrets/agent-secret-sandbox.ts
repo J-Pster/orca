@@ -8,7 +8,7 @@
  * - Windows: honestly reports `unavailable` (no fake protection).
  */
 import { spawnProcess } from '@orca/process-host'
-import { lstat } from 'node:fs/promises'
+import { stat } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { CLI_VAULT_PROVIDER_SPECS } from '../cli-vault/cli-vault-providers'
@@ -75,7 +75,10 @@ export async function collectSensitiveCredentialEntries(
   const checks = await Promise.all(
     list.map(async (p): Promise<SandboxHiddenEntry | null> => {
       try {
-        const st = await lstat(p)
+        const st = await stat(p)
+        if (!st.isFile() && !st.isDirectory()) {
+          return null
+        }
         return { path: p, isFile: st.isFile() }
       } catch {
         return null

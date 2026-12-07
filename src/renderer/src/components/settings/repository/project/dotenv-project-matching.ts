@@ -26,7 +26,11 @@ export function matchFolderToProject(
       if (lower === srcLower || lower.startsWith(`${srcLower}/`)) {
         const memberRel = (member.relativePath || member.displayName || '').trim()
         const tail = normalized.slice(src.length).replace(/^\/+/, '')
-        const combined = [memberRel, tail].filter(Boolean).join('/')
+        // For a single-member folder project (e.g. bidchex-repos/), use the relative subfolder
+        // directly (bidchex-backend) rather than duplicating the project root name.
+        const isRootContainer = member.kind === 'folder' || (project.members?.length ?? 0) === 1
+        const combined =
+          tail && isRootContainer ? tail : [memberRel, tail].filter(Boolean).join('/')
         return { projectId: project.id, relativeFolder: combined || memberRel || normalized }
       }
     }

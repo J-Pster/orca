@@ -52,13 +52,19 @@ function formatCliList(result: CliVaultListResult): string {
     return `status: ${result.status}\n${result.detail}`
   }
   if (result.profiles.length === 0) {
-    return 'No vaulted CLI profiles available to agents. Import or sign in under Settings > CLI vault.'
+    return 'No vaulted CLI profiles available to agents. Import or sign in under Settings > Secrets & Vault.'
   }
   return result.profiles
     .map((p) => {
       const uses =
         p.dailyLimit === null ? `${p.usedToday} today` : `${p.usedToday}/${p.dailyLimit} today`
-      return `${p.name}  ${p.provider}  ${p.accountLabel}  access=${p.accessMode}  ${uses}`
+      const scopeTag =
+        !p.scope || p.scope.kind === 'global'
+          ? 'scope=global'
+          : p.scope.kind === 'project'
+            ? `scope=project:${p.scope.projectName || p.scope.projectId}`
+            : `scope=folder:${p.scope.pathScope}`
+      return `${p.name}  ${p.provider}  ${p.accountLabel}  ${scopeTag}  access=${p.accessMode}  ${uses}`
     })
     .join('\n')
 }
@@ -66,6 +72,7 @@ function formatCliList(result: CliVaultListResult): string {
 function formatShieldStatus(status: AgentSecretSandboxStatus): string {
   return [
     `available: ${status.available}`,
+    `autoShieldEnabled: ${status.enabled === true}`,
     `backend: ${status.backend}`,
     `pidIsolation: ${status.pidIsolation}`,
     `detail: ${status.detail}`,

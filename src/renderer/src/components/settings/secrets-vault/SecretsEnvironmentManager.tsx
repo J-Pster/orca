@@ -178,8 +178,12 @@ export function SecretsEnvironmentManager(): React.JSX.Element {
   }
 
   const runAndReload = async (fn: () => Promise<void>): Promise<void> => {
-    await fn()
-    await reload()
+    try {
+      await fn()
+      await reload()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error))
+    }
   }
 
   return (
@@ -278,13 +282,15 @@ export function SecretsEnvironmentManager(): React.JSX.Element {
         </div>
       ) : null}
 
-      <ImportDotenvSecretsDialog
-        open={importOpen}
-        onOpenChange={setImportOpen}
-        allowProjectScopes={projects.length > 0}
-        projects={projects}
-        onImport={handleImport}
-      />
+      {importOpen ? (
+        <ImportDotenvSecretsDialog
+          open={importOpen}
+          onOpenChange={setImportOpen}
+          allowProjectScopes={projects.length > 0}
+          projects={projects}
+          onImport={handleImport}
+        />
+      ) : null}
     </div>
   )
 }

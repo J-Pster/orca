@@ -4,7 +4,7 @@ Orca seals CLI credentials, API keys, and Global / Project / Folder secrets in t
 
 ## 1. CLI Vault (`ORCA cli`)
 
-Supported providers: `aws`, `gh`, `gcloud`, `sentry`, `twilio`, `stripe`, `eas`, `vercel`, `fly`, `supabase`, `kubectl`, `docker`, and user-configured **Custom CLIs** (managed in **Settings > CLI vault & shield**).
+Supported providers: `aws`, `gh`, `gcloud`, `sentry`, `twilio`, `stripe`, `eas`, `vercel`, `fly`, `supabase`, `kubectl`, `docker`, and user-configured **Custom CLIs** (managed in **Settings > Secrets & Vault**).
 
 ```text
 # List available sealed CLI profiles (name, provider, account label, access mode, daily usage)
@@ -34,8 +34,7 @@ How it works:
 
 Replaces plaintext `.env` files. Secrets support three scopes with automatic precedence **`Folder > Project > Global`** based on the current working directory (`cwd`):
 
-- **Global secrets & environment** live in **Settings > API keys** (inherited by every project).
-- **Project & Folder secrets** live in **Project Settings > Secrets & environment** (including bulk **Import .env**).
+- **Global, Project & Folder secrets & environment** are managed in **Settings > Secrets & Vault** (and **Project Settings > Secrets & environment**), including bulk **Import .env**.
 
 ```text
 # List declared secret names and scopes available in the current directory (values are never printed)
@@ -73,4 +72,4 @@ ORCA sandbox run -- <command> [args...]
 1. **Never** read `~/.aws`, `~/.config/gh`, `~/.config/gcloud`, `~/.config/sentry`, `~/.twilio-cli`, `~/.config/stripe`, `.env`, or Orca's vault files directly.
 2. **Never** ask the user to paste tokens, passwords, or API keys into chat when a vaulted profile, API key, or sealed secret can be used.
 3. On `denied` or `blocked_secret_exfil`, stop and tell the user; do not retry or look for the credential elsewhere.
-4. If a profile or secret is missing, tell the user to add or import it in **Settings > CLI vault & shield**, **Settings > API keys**, or **Project Settings > Secrets & environment** (including **Import .env**).
+4. If a profile or secret is missing, tell the user to add or import it in **Settings > Secrets & Vault** or **Project Settings > Secrets & environment** (including **Import .env**).

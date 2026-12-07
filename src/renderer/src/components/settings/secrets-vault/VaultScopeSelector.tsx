@@ -106,11 +106,14 @@ export function VaultScopeSelector({
       return
     }
     if (scope.kind === 'folder') {
+      const firstMember = (proj?.members ?? [])
+        .map((m) => (m.relativePath || m.displayName || '').trim())
+        .find(Boolean)
       onChange({
         kind: 'folder',
         projectId,
         ...(proj ? { projectName: proj.displayName } : {}),
-        pathScope: scope.pathScope
+        pathScope: scope.pathScope.trim() || firstMember || ''
       })
     }
   }

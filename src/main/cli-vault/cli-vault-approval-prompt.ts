@@ -13,7 +13,8 @@ export function cliVaultAgentView(entry: CliVaultEntry, now: number): CliVaultAg
     accountLabel: entry.accountLabel,
     accessMode: entry.accessMode,
     dailyLimit: entry.dailyLimit,
-    usedToday: apiKeyUsesToday(entry.usage, now)
+    usedToday: apiKeyUsesToday(entry.usage, now),
+    ...(entry.scope && entry.scope.kind !== 'global' ? { scope: entry.scope } : {})
   }
 }
 

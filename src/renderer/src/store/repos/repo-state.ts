@@ -111,7 +111,7 @@ export type FolderWorkspaceUpdates = Partial<
     | 'diffComments'
   >
 > &
-  WorkspaceAttachmentMutation
+  WorkspaceAttachmentMutation & { deletedAt?: number | null }
 
 export type NestedRepoScanControls = {
   scanId?: string

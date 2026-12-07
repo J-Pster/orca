@@ -14,6 +14,7 @@ import {
 } from '../../../../../shared/native-chat/settings/native-chat-auto-compact'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
+import { recomputeOn } from '@/lib/recompute-on'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { useHostStructuredAgentsVersion } from '@/runtime/native-chat/agent-catalogs/chat-provider-agents'
@@ -105,14 +106,15 @@ export function NativeChatAutoCompactSetting({
       ? LOCAL_EXECUTION_HOST_ID
       : toRuntimeExecutionHostId(hostScope.target.environmentId)
 
-  const compactAgentIdsKey = useAppStoreWithHostStatuses((_appState, statuses) => {
-    void hostAgentsVersion
-    const registered = readHostStructuredAgents(executionHostId, statuses)
-    const ids = registered
-      ? registered.filter((row) => row.capabilities.compact).map((row) => row.agent)
-      : FALLBACK_COMPACT_AGENTS
-    return ids.join('\0')
-  })
+  const compactAgentIdsKey = useAppStoreWithHostStatuses((_appState, statuses) =>
+    recomputeOn([hostAgentsVersion], () => {
+      const registered = readHostStructuredAgents(executionHostId, statuses)
+      const ids = registered
+        ? registered.filter((row) => row.capabilities.compact).map((row) => row.agent)
+        : FALLBACK_COMPACT_AGENTS
+      return ids.join('\0')
+    })
+  )
 
   const { setting, update } = useHostSetting({
     owner: hostScope.target,

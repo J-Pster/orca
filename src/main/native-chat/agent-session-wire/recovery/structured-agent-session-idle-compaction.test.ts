@@ -53,6 +53,7 @@ function createHarness(options: {
   }
   const now = () => 1_760_000_000_000
   const warn = vi.fn()
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: minimal test double supplying only the context fields read by startStructuredAgentSessionIdleCompaction.
   const context = {
     now,
     sessions: new Map([['session-1', { child: {}, journal }]]),
@@ -83,6 +84,7 @@ function createHarness(options: {
     }
   } as unknown as StructuredAgentSessionMutationContext
 
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: minimal test double supplying only the host methods called by startStructuredAgentSessionIdleCompaction.
   const host = {
     subscribeTurnCompletions: (next: TurnCompletionListener) => {
       listener = next
@@ -102,8 +104,19 @@ function createHarness(options: {
     emitCompletion: (turnId = options.turnId ?? 'turn-1') =>
       listener?.emit({
         type: 'completion',
-        completion: { sessionId: 'session-1', turnId, outcome: 'success', awaitingUser: false }
-      } as never),
+        completion: {
+          scope: {
+            workspaceId: 'ws-1',
+            executionHostId: 'local',
+            wslDistro: null,
+            workspaceKind: 'git-worktree'
+          },
+          sessionId: 'session-1',
+          turnId,
+          outcome: 'success',
+          completedAt: now()
+        }
+      }),
     observeRunning: (running: boolean) => listener?.onObserved?.('session-1', running)
   }
 }

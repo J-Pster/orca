@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import {
   contextTokensFromUsage,
   type AgentSessionContextUsage
@@ -14,9 +15,11 @@ export type NativeChatAutoCompactSettings = {
 export const NATIVE_CHAT_AUTO_COMPACT_OFF = 0
 export const NATIVE_CHAT_AUTO_COMPACT_MAX_TOKENS = 10_000_000
 
-export const NativeChatAutoCompactThresholdsSchema = z.record(
-  z.string().min(1).max(64),
-  z.number().int().min(0).max(NATIVE_CHAT_AUTO_COMPACT_MAX_TOKENS)
+export const NativeChatAutoCompactThresholdsSchema = lazyZodSchema(() =>
+  z.record(
+    z.string().min(1).max(64),
+    z.number().int().min(0).max(NATIVE_CHAT_AUTO_COMPACT_MAX_TOKENS)
+  )
 )
 
 /** Current context token count from any usage shape, or null when unknown/unusable. */
@@ -74,7 +77,8 @@ export function nativeChatAutoCompactThresholdTokens(
   if (!map || typeof map !== 'object' || Array.isArray(map)) {
     return null
   }
-  const value = (map as Record<string, unknown>)[provider]
+  const entry = Object.entries(map).find(([key]) => key === provider)
+  const value: unknown = entry?.[1]
   if (
     typeof value !== 'number' ||
     !Number.isFinite(value) ||

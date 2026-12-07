@@ -858,7 +858,8 @@
       "serverBusyRetryingInAttempts": "Serveur occupé · nouvelle tentative dans {{duration}} ({{attempt}}/{{maxAttempts}})",
       "serverBusyRetryingIn": "Serveur occupé · nouvelle tentative dans {{duration}}",
       "serverBusyRetryingAttempts": "Serveur occupé · nouvelle tentative ({{attempt}}/{{maxAttempts}})",
-      "serverBusyRetrying": "Serveur occupé · nouvelle tentative"
+      "serverBusyRetrying": "Serveur occupé · nouvelle tentative",
+      "starting": "Démarrage de {{agent}}…"
     },
     "usageLimit": {
       "reached": "{{agent}} a atteint sa limite d’utilisation.",

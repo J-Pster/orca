@@ -21576,7 +21576,8 @@
         "serverBusyRetryingInAttempts": "伺服器忙碌 · {{duration}}後重試 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "伺服器忙碌 · {{duration}}後重試",
         "serverBusyRetryingAttempts": "伺服器忙碌 · 正在重試 ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "伺服器忙碌 · 正在重試"
+        "serverBusyRetrying": "伺服器忙碌 · 正在重試",
+        "starting": "正在啟動 {{agent}}…"
       },
       "backgroundTasks": {
         "monitoring": "監控背景任務",

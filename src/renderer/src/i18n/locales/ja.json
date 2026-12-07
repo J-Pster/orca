@@ -20759,7 +20759,8 @@
         "serverBusyRetryingInAttempts": "サーバーが混雑中 · {{duration}}後に再試行 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "サーバーが混雑中 · {{duration}}後に再試行",
         "serverBusyRetryingAttempts": "サーバーが混雑中 · 再試行中 ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "サーバーが混雑中 · 再試行中"
+        "serverBusyRetrying": "サーバーが混雑中 · 再試行中",
+        "starting": "{{agent}} を起動中…"
       },
       "jumpToLatest": "最新にジャンプ",
       "newRowsAnnouncement": "離れている間に新しいメッセージが届きました",

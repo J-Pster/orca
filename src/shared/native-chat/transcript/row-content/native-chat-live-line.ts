@@ -15,6 +15,8 @@ export type NativeChatLiveLine = {
   activityText: string | null
   /** Structured provider retry state when the model provider is being retried. */
   retry?: AgentSessionTurnRetryActivity | null
+  /** The agent process is still spawning or handshaking before taking the prompt. */
+  starting?: boolean
   /** The agent the turn still waits on: nothing of its reply has arrived since the person's message. */
   waitingFor: string | null
   /** The open block the line discloses; its row draws nothing meanwhile. */
@@ -26,6 +28,7 @@ export function nativeChatLiveLine(input: {
   draws: boolean
   thinking: boolean
   stopping?: boolean
+  starting?: boolean
   activityText?: string | null
   retry?: AgentSessionTurnRetryActivity | null
   waitingFor?: string | null
@@ -40,6 +43,7 @@ export function nativeChatLiveLine(input: {
   return {
     thinking: input.thinking,
     stopping,
+    ...(input.starting ? { starting: true } : {}),
     activityText: input.activityText ?? null,
     retry,
     waitingFor: input.waitingFor ?? null,

@@ -808,7 +808,8 @@
       "serverBusyRetryingInAttempts": "服务器繁忙 · {{duration}}后重试 ({{attempt}}/{{maxAttempts}})",
       "serverBusyRetryingIn": "服务器繁忙 · {{duration}}后重试",
       "serverBusyRetryingAttempts": "服务器繁忙 · 正在重试 ({{attempt}}/{{maxAttempts}})",
-      "serverBusyRetrying": "服务器繁忙 · 正在重试"
+      "serverBusyRetrying": "服务器繁忙 · 正在重试",
+      "starting": "正在启动 {{agent}}…"
     },
     "usageLimit": {
       "reached": "{{agent}} 已达到使用上限",

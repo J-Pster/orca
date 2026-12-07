@@ -39,5 +39,17 @@ export function useNativeChatStructuredSessionController(
     transportEnabled: provisionalLaunch.transportEnabled,
     ...(provisionalLaunch.launch ? { launch: provisionalLaunch.launch } : {})
   })
-  return { hostExecution, paneKey, composerRef, questionAnswerInputRef, focusComposer, controller }
+  return {
+    hostExecution: {
+      ...hostExecution,
+      starting: hostExecution.phase === 'starting' || provisionalLaunch.starting
+    },
+    activeAgent,
+    activeProps,
+    paneKey,
+    composerRef,
+    questionAnswerInputRef,
+    focusComposer,
+    controller
+  }
 }

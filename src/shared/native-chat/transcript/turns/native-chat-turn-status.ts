@@ -15,6 +15,7 @@ export const NATIVE_CHAT_TURN_STATUS_COPY = {
   working: 'Working…',
   stopping: 'Stopping…',
   compacting: 'Compacting context…',
+  starting: 'Starting {{agent}}…',
   waitingFor: 'Waiting for {{agent}}…',
   /** The composer's placeholder while the chat reads Stopping, where the host queues sends. */
   queueAfterStop: 'Queue a message to run after the stop',
@@ -87,6 +88,7 @@ export type NativeChatActiveTurnLabel =
   | { source: 'retry'; retry: AgentSessionTurnRetryActivity }
   | { source: 'activity'; text: string }
   | { source: 'status'; key: 'thinking' | 'working' | 'stopping' }
+  | { source: 'starting'; agentName: string }
   | { source: 'waiting'; agentName: string }
   /** The agent is compacting its context: the line is drawn as the compaction row, running. */
   | { source: 'compacting' }
@@ -97,12 +99,14 @@ export function describeNativeChatActiveTurnLabel({
   retry = null,
   thinking,
   stopping = false,
+  starting = false,
   waitingFor = null
 }: {
   activityText?: string | null
   retry?: AgentSessionTurnRetryActivity | null
   thinking: boolean
   stopping?: boolean
+  starting?: boolean
   waitingFor?: string | null
 }): NativeChatActiveTurnLabel {
   if (stopping) {
@@ -121,9 +125,12 @@ export function describeNativeChatActiveTurnLabel({
   if (thinking) {
     return { source: 'status', key: 'thinking' }
   }
-  return waitingFor
-    ? { source: 'waiting', agentName: waitingFor }
-    : { source: 'status', key: 'working' }
+  if (waitingFor) {
+    return starting
+      ? { source: 'starting', agentName: waitingFor }
+      : { source: 'waiting', agentName: waitingFor }
+  }
+  return { source: 'status', key: 'working' }
 }
 
 /** The live tail line's label in English. For platforms without i18n (mobile). */
@@ -135,11 +142,13 @@ export function formatNativeChatActiveTurnLabel(
     ? formatNativeChatRetryLabel(label.retry)
     : label.source === 'activity'
       ? label.text
-      : label.source === 'waiting'
-        ? NATIVE_CHAT_TURN_STATUS_COPY.waitingFor.replaceAll('{{agent}}', label.agentName)
-        : label.source === 'compacting'
-          ? NATIVE_CHAT_TURN_STATUS_COPY.compacting
-          : NATIVE_CHAT_TURN_STATUS_COPY[label.key]
+      : label.source === 'starting'
+        ? NATIVE_CHAT_TURN_STATUS_COPY.starting.replaceAll('{{agent}}', label.agentName)
+        : label.source === 'waiting'
+          ? NATIVE_CHAT_TURN_STATUS_COPY.waitingFor.replaceAll('{{agent}}', label.agentName)
+          : label.source === 'compacting'
+            ? NATIVE_CHAT_TURN_STATUS_COPY.compacting
+            : NATIVE_CHAT_TURN_STATUS_COPY[label.key]
 }
 
 /** Resolve the turn bar's label in English. For platforms without i18n (mobile). */

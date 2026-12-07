@@ -21210,7 +21210,8 @@
         "serverBusyRetryingInAttempts": "Servidor ocupado · reintentando en {{duration}} ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "Servidor ocupado · reintentando en {{duration}}",
         "serverBusyRetryingAttempts": "Servidor ocupado · reintentando ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "Servidor ocupado · reintentando"
+        "serverBusyRetrying": "Servidor ocupado · reintentando",
+        "starting": "Iniciando {{agent}}…"
       },
       "jumpToLatest": "Saltar a lo último",
       "newRowsAnnouncement": "Llegaron mensajes nuevos mientras no estabas",

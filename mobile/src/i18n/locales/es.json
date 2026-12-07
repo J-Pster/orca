@@ -841,7 +841,8 @@
       "serverBusyRetryingInAttempts": "Servidor ocupado · reintentando en {{duration}} ({{attempt}}/{{maxAttempts}})",
       "serverBusyRetryingIn": "Servidor ocupado · reintentando en {{duration}}",
       "serverBusyRetryingAttempts": "Servidor ocupado · reintentando ({{attempt}}/{{maxAttempts}})",
-      "serverBusyRetrying": "Servidor ocupado · reintentando"
+      "serverBusyRetrying": "Servidor ocupado · reintentando",
+      "starting": "Iniciando {{agent}}…"
     },
     "usageLimit": {
       "reached": "{{agent}} alcanzó su límite de uso.",

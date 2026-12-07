@@ -21612,7 +21612,8 @@
         "serverBusyRetryingInAttempts": "Serveur occupé · nouvelle tentative dans {{duration}} ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "Serveur occupé · nouvelle tentative dans {{duration}}",
         "serverBusyRetryingAttempts": "Serveur occupé · nouvelle tentative ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "Serveur occupé · nouvelle tentative"
+        "serverBusyRetrying": "Serveur occupé · nouvelle tentative",
+        "starting": "Démarrage de {{agent}}…"
       },
       "jumpToLatest": "Aller au dernier message",
       "newRowsAnnouncement": "De nouveaux messages sont arrivés en votre absence",

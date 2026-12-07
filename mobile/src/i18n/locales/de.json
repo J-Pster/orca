@@ -818,7 +818,8 @@
       "serverBusyRetryingInAttempts": "Server ausgelastet · neuer Versuch in {{duration}} ({{attempt}}/{{maxAttempts}})",
       "serverBusyRetryingIn": "Server ausgelastet · neuer Versuch in {{duration}}",
       "serverBusyRetryingAttempts": "Server ausgelastet · neuer Versuch ({{attempt}}/{{maxAttempts}})",
-      "serverBusyRetrying": "Server ausgelastet · neuer Versuch"
+      "serverBusyRetrying": "Server ausgelastet · neuer Versuch",
+      "starting": "{{agent}} wird gestartet…"
     },
     "usageLimit": {
       "reached": "{{agent}} hat das Nutzungslimit erreicht.",

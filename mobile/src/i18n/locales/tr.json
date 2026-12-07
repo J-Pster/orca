@@ -812,7 +812,8 @@
       "serverBusyRetryingInAttempts": "Sunucu meşgul · {{duration}} sonra yeniden deneniyor ({{attempt}}/{{maxAttempts}})",
       "serverBusyRetryingIn": "Sunucu meşgul · {{duration}} sonra yeniden deneniyor",
       "serverBusyRetryingAttempts": "Sunucu meşgul · yeniden deneniyor ({{attempt}}/{{maxAttempts}})",
-      "serverBusyRetrying": "Sunucu meşgul · yeniden deneniyor"
+      "serverBusyRetrying": "Sunucu meşgul · yeniden deneniyor",
+      "starting": "{{agent}} başlatılıyor…"
     },
     "usageLimit": {
       "reached": "{{agent}} kullanım sınırına ulaştı.",

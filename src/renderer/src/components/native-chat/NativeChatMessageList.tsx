@@ -77,6 +77,7 @@ export function NativeChatMessageList({
   awaitingInput = null,
   turnActivity,
   stopping = false,
+  starting = false,
   runtimeContext,
   botHome,
   turnBot,
@@ -177,6 +178,7 @@ export function NativeChatMessageList({
       tailRow,
       thinking: turnStatuses.active?.thinking === true,
       stopping,
+      starting,
       activityText: turnActivity?.text,
       retry: turnActivity?.retry ?? null,
       waitingFor

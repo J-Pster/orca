@@ -20995,7 +20995,8 @@
         "serverBusyRetryingInAttempts": "서버 혼잡 · {{duration}} 후 재시도 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetryingIn": "서버 혼잡 · {{duration}} 후 재시도",
         "serverBusyRetryingAttempts": "서버 혼잡 · 재시도 중 ({{attempt}}/{{maxAttempts}})",
-        "serverBusyRetrying": "서버 혼잡 · 재시도 중"
+        "serverBusyRetrying": "서버 혼잡 · 재시도 중",
+        "starting": "{{agent}} 시작 중…"
       },
       "jumpToLatest": "최신으로 이동",
       "newRowsAnnouncement": "자리를 비운 동안 새 메시지가 도착했습니다",

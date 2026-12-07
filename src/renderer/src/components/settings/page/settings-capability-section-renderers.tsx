@@ -4,8 +4,7 @@ import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observa
 import { AgentsPane } from '../agents/AgentsPane'
 import { AgentDefaultSurfaceSection } from '../agents/surfaces/AgentDefaultSurfaceSection'
 import { ComputerUsePane } from '../computer-use/ComputerUsePane'
-import { ApiKeysPane } from '../api-keys/ApiKeysPane'
-import { CliVaultPane } from '../cli-vault/CliVaultPane'
+import { SecretsVaultPane } from '../secrets-vault/SecretsVaultPane'
 import { LinearAgentSkillPane } from '../skills/linear/LinearAgentSkillPane'
 import { OrchestrationPane } from '../orchestration/OrchestrationPane'
 import { VoicePane } from '../voice/VoicePane'
@@ -271,26 +270,14 @@ export function renderDesktopCapabilitySettingsSections(
 
       <SettingsSection
         id="api-keys"
-        title={t('settings.apiKeys.title', 'API keys')}
+        title={t('settings.secretsVault.title', 'Secrets & Vault')}
         description={t(
-          'settings.apiKeys.description',
-          'Keys your agents can use through Orca without seeing them.'
+          'settings.secretsVault.description',
+          'Sealed CLI credentials, API keys, global/project/folder secrets, and OS sandbox isolation for agents.'
         )}
         searchEntries={navigation.getSectionSearchEntries('api-keys')}
       >
-        {view.isSectionMounted('api-keys') ? <ApiKeysPane /> : null}
-      </SettingsSection>
-
-      <SettingsSection
-        id="cli-vault"
-        title={t('settings.cliVault.title', 'CLI vault & shield')}
-        description={t(
-          'settings.cliVault.description',
-          'Sealed CLI credentials, OAuth logins, and OS sandbox isolation for agents.'
-        )}
-        searchEntries={navigation.getSectionSearchEntries('cli-vault')}
-      >
-        {view.isSectionMounted('cli-vault') ? <CliVaultPane /> : null}
+        {view.isSectionMounted('api-keys') ? <SecretsVaultPane /> : null}
       </SettingsSection>
 
       <SettingsSection

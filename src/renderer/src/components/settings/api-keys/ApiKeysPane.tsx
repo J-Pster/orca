@@ -18,7 +18,11 @@ type Listing = { ok: true; entries: ApiKeyEntry[]; readAt: number } | { ok: fals
  * Settings > API keys: keys agents may use through Orca without seeing them. Showing or copying a
  * key asks for Touch ID or the account password first, as a saved password does.
  */
-export function ApiKeysPane(): React.JSX.Element {
+export function ApiKeysPane({
+  hideGlobalSecrets = false
+}: {
+  hideGlobalSecrets?: boolean
+} = {}): React.JSX.Element {
   const t = useTranslate()
   const confirm = useConfirmationDialog()
   const [listing, setListing] = useState<Listing | null>(null)
@@ -226,7 +230,7 @@ export function ApiKeysPane(): React.JSX.Element {
           ))}
         </ul>
       )}
-      <GlobalSecretsSection />
+      {!hideGlobalSecrets ? <GlobalSecretsSection /> : null}
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent surface="security" className="sm:max-w-lg">
           {editing !== null ? (

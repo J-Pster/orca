@@ -3,7 +3,6 @@ import { FileUp, Loader2, ShieldCheck, Variable } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -12,10 +11,13 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useTranslate } from '@/i18n/use-translate'
+import type { Project } from '../../../../../../shared/project/project-types'
 import {
   isLikelySecretEnvKey,
   normalizeSecretPathScope
 } from '../../../../../../shared/project/secrets/secret-scope-matching'
+import { ImportDotenvScopeFields } from './ImportDotenvScopeFields'
+import { lastPathSegment, matchFolderToProject } from './dotenv-project-matching'
 import { parseDotenvBlock } from './parse-dotenv-block'
 
 export type DotenvImportClassification = 'sealed' | 'direct' | 'env' | 'skip'
@@ -23,6 +25,7 @@ export type DotenvImportTargetScope = 'project' | 'folder' | 'global'
 
 export type DotenvImportBatch = {
   scope: DotenvImportTargetScope
+  projectId?: string
   pathScope?: string
   secrets: { name: string; value: string; agentExposure: 'sealed' | 'direct' }[]
   envVars: Record<string, string>
@@ -32,6 +35,8 @@ type ImportDotenvSecretsDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   allowProjectScopes: boolean
+  projects?: readonly Project[]
+  initialProjectId?: string
   folderSuggestions?: readonly string[]
   onImport: (batch: DotenvImportBatch) => Promise<void>
 }
@@ -40,28 +45,51 @@ function isClassification(value: string): value is DotenvImportClassification {
   return value === 'sealed' || value === 'direct' || value === 'env' || value === 'skip'
 }
 
-function isTargetScope(value: string): value is DotenvImportTargetScope {
-  return value === 'project' || value === 'folder' || value === 'global'
-}
-
 const EMPTY_SUGGESTIONS: readonly string[] = []
+const EMPTY_PROJECTS: readonly Project[] = []
 
 export function ImportDotenvSecretsDialog({
   open,
   onOpenChange,
   allowProjectScopes,
+  projects = EMPTY_PROJECTS,
+  initialProjectId,
   folderSuggestions = EMPTY_SUGGESTIONS,
   onImport
 }: ImportDotenvSecretsDialogProps): React.JSX.Element {
   const t = useTranslate()
   const fileRef = useRef<HTMLInputElement>(null)
   const [rawText, setRawText] = useState('')
+  const hasProjects = projects.length > 0
+  const showScopeControls = allowProjectScopes || hasProjects
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(
+    initialProjectId ?? projects[0]?.id ?? ''
+  )
   const [scope, setScope] = useState<DotenvImportTargetScope>(
-    allowProjectScopes ? 'project' : 'global'
+    showScopeControls ? 'folder' : 'global'
   )
   const [folderPath, setFolderPath] = useState(folderSuggestions[0] ?? '')
+  const [detectedSourcePath, setDetectedSourcePath] = useState<string | null>(null)
   const [overrides, setOverrides] = useState<Record<string, DotenvImportClassification>>({})
   const [busy, setBusy] = useState(false)
+
+  const effectiveProjectId = selectedProjectId || initialProjectId || projects[0]?.id || ''
+  const selectedProject = useMemo(
+    () => projects.find((p) => p.id === effectiveProjectId) ?? null,
+    [projects, effectiveProjectId]
+  )
+  const effectiveFolderSuggestions = useMemo(() => {
+    if (folderSuggestions.length > 0) {
+      return folderSuggestions
+    }
+    return [
+      ...new Set(
+        (selectedProject?.members ?? [])
+          .map((m) => (m.relativePath || m.displayName || '').trim())
+          .filter(Boolean)
+      )
+    ]
+  }, [folderSuggestions, selectedProject])
 
   const parsed = useMemo(() => parseDotenvBlock(rawText), [rawText])
 
@@ -92,6 +120,31 @@ export function ImportDotenvSecretsDialog({
     setOverrides(next)
   }
 
+  const handlePickDotenvFile = async (): Promise<void> => {
+    if (window.api?.cliVault?.pickDotenvFile) {
+      const picked = await window.api.cliVault.pickDotenvFile()
+      if (picked.canceled) {
+        return
+      }
+      setRawText(picked.content)
+      setDetectedSourcePath(picked.filePath)
+      const matched = matchFolderToProject(picked.folderPath, projects)
+      if (matched) {
+        setSelectedProjectId(matched.projectId)
+        setScope('folder')
+        setFolderPath(matched.relativeFolder)
+      } else if (showScopeControls) {
+        const folderName = lastPathSegment(picked.folderPath)
+        setScope('folder')
+        if (folderName) {
+          setFolderPath(folderName)
+        }
+      }
+      return
+    }
+    fileRef.current?.click()
+  }
+
   const handleSubmit = async (): Promise<void> => {
     const normalizedFolder = scope === 'folder' ? normalizeSecretPathScope(folderPath) : undefined
     if (scope === 'folder' && !normalizedFolder) {
@@ -101,6 +154,10 @@ export function ImportDotenvSecretsDialog({
           'Enter a valid relative folder path (e.g. bidchex-backend).'
         )
       )
+      return
+    }
+    if ((scope === 'project' || scope === 'folder') && hasProjects && !effectiveProjectId) {
+      toast.error(t('settings.secretsVault.selectProjectError', 'Select a target project.'))
       return
     }
     const secrets: DotenvImportBatch['secrets'] = []
@@ -117,8 +174,15 @@ export function ImportDotenvSecretsDialog({
     }
     setBusy(true)
     try {
-      await onImport({ scope, pathScope: normalizedFolder, secrets, envVars })
+      await onImport({
+        scope,
+        projectId: scope === 'global' ? undefined : effectiveProjectId || undefined,
+        pathScope: normalizedFolder,
+        secrets,
+        envVars
+      })
       setRawText('')
+      setDetectedSourcePath(null)
       setOverrides({})
       onOpenChange(false)
     } catch (error) {
@@ -164,77 +228,30 @@ export function ImportDotenvSecretsDialog({
               size="xs"
               variant="outline"
               disabled={busy}
-              onClick={() => fileRef.current?.click()}
+              onClick={() => void handlePickDotenvFile()}
             >
               <FileUp className="size-3.5" />
               {t('settings.project.secrets.chooseEnvFile', 'Load .env file')}
             </Button>
           </div>
-
-          {allowProjectScopes ? (
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">
-                  {t('settings.project.secrets.scopeLabel', 'Target scope')}
-                </label>
-                <Select
-                  value={scope}
-                  disabled={busy}
-                  onValueChange={(value) => {
-                    if (isTargetScope(value)) {
-                      setScope(value)
-                    }
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="project">
-                      {t('settings.project.secrets.scopeProject', 'Project-wide')}
-                    </SelectItem>
-                    <SelectItem value="folder">
-                      {t('settings.project.secrets.scopeFolder', 'Specific folder / sub-repo')}
-                    </SelectItem>
-                    <SelectItem value="global">
-                      {t('settings.project.secrets.scopeGlobal', 'Global (all projects)')}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {scope === 'folder' ? (
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-muted-foreground">
-                    {t('settings.project.secrets.folderPathLabel', 'Relative folder path')}
-                  </label>
-                  <Input
-                    value={folderPath}
-                    disabled={busy}
-                    onChange={(e) => setFolderPath(e.target.value)}
-                    placeholder={t(
-                      'settings.project.secrets.folderPathPlaceholder',
-                      'bidchex-backend'
-                    )}
-                  />
-                </div>
-              ) : null}
-            </div>
+          {detectedSourcePath ? (
+            <p className="truncate font-mono text-2xs text-muted-foreground">
+              {detectedSourcePath}
+            </p>
           ) : null}
 
-          {scope === 'folder' && folderSuggestions.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {folderSuggestions.map((suggestion) => (
-                <Button
-                  key={suggestion}
-                  type="button"
-                  size="xs"
-                  variant={folderPath === suggestion ? 'secondary' : 'outline'}
-                  onClick={() => setFolderPath(suggestion)}
-                >
-                  {suggestion}
-                </Button>
-              ))}
-            </div>
+          {showScopeControls ? (
+            <ImportDotenvScopeFields
+              scope={scope}
+              onScopeChange={setScope}
+              projects={projects}
+              selectedProjectId={effectiveProjectId}
+              onProjectChange={setSelectedProjectId}
+              folderPath={folderPath}
+              onFolderPathChange={setFolderPath}
+              folderSuggestions={effectiveFolderSuggestions}
+              disabled={busy}
+            />
           ) : null}
 
           <textarea

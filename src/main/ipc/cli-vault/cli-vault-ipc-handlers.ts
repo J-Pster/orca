@@ -1,4 +1,6 @@
-import { ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
+import fs from 'node:fs/promises'
+import path from 'node:path'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import {
   isCliVaultAccessMode,
@@ -10,10 +12,12 @@ import {
   type CliVaultStatus,
   type CliVaultStoreResult
 } from '../../../shared/cli-vault/cli-vault-types'
+import type { AgentSecretSandboxStatus } from '../../../shared/agent-secrets/agent-secret-sandbox'
+import type { PickDotenvFileResult } from '../../../preload/api/cli-vault/cli-vault-api'
 import {
-  probeAgentSecretSandbox,
-  type AgentSecretSandboxStatus
-} from '../../../shared/agent-secrets/agent-secret-sandbox'
+  refreshAgentSecretShieldRuntime,
+  setAgentSecretShieldEnabled
+} from '../../cli-vault/agent-secret-shield-runtime'
 import { apiKeysDirectory } from '../../api-keys/api-key-store'
 import { getBrowserPasswordVaultProfileDirectory } from '../../browser-passwords/browser-password-vault-directory'
 import { confirmBrowserPasswordOwner } from '../../browser-passwords/browser-password-reauth'
@@ -117,15 +121,58 @@ export function registerCliVaultIpcHandlers(ipc: IpcHandleRegistrar): void {
   handle<AgentSecretSandboxStatus>(
     ipc,
     'cliVault:getShieldStatus',
-    () => probeAgentSecretSandbox(vaultDirs()),
+    () => refreshAgentSecretShieldRuntime(vaultDirs()),
     {
       available: false,
       backend: 'none',
       platform: process.platform,
       pidIsolation: false,
       hiddenPaths: [],
-      detail: 'Not available here.'
+      detail: 'Not available here.',
+      enabled: false
     }
+  )
+
+  handle<AgentSecretSandboxStatus>(
+    ipc,
+    'cliVault:setShieldEnabled',
+    (raw) => setAgentSecretShieldEnabled(raw.enabled === true, vaultDirs()),
+    {
+      available: false,
+      backend: 'none',
+      platform: process.platform,
+      pidIsolation: false,
+      hiddenPaths: [],
+      detail: 'Not available here.',
+      enabled: false
+    }
+  )
+
+  handle<PickDotenvFileResult>(
+    ipc,
+    'cliVault:pickDotenvFile',
+    async () => {
+      const parent = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+      const dialogOptions: Electron.OpenDialogOptions = {
+        title: 'Select .env file to import',
+        properties: ['openFile', 'showHiddenFiles']
+      }
+      const picked = parent
+        ? await dialog.showOpenDialog(parent, dialogOptions)
+        : await dialog.showOpenDialog(dialogOptions)
+      if (picked.canceled || picked.filePaths.length === 0) {
+        return { canceled: true }
+      }
+      const filePath = picked.filePaths[0]
+      const content = await fs.readFile(filePath, 'utf8')
+      return {
+        canceled: false,
+        filePath,
+        folderPath: path.dirname(filePath),
+        content
+      }
+    },
+    { canceled: true }
   )
 
   handle<CliVaultStoreResult<CliVaultEntry[]>>(

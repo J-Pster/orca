@@ -8,7 +8,7 @@
  * - Windows: honestly reports `unavailable` (no fake protection).
  */
 import { spawnProcess } from '@orca/process-host'
-import { access } from 'node:fs/promises'
+import { lstat } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { CLI_VAULT_PROVIDER_SPECS } from '../cli-vault/cli-vault-providers'
@@ -22,7 +22,16 @@ export type AgentSecretSandboxStatus = {
   pidIsolation: boolean
   hiddenPaths: string[]
   detail: string
+  /** Whether Orca automatically wraps launched agent processes inside this OS sandbox. */
+  enabled?: boolean
 }
+
+export type SandboxHiddenEntry = {
+  path: string
+  isFile: boolean
+}
+
+export type SandboxHiddenTarget = string | SandboxHiddenEntry
 
 export type SandboxCommandSpec = {
   program: string
@@ -33,14 +42,14 @@ export type SandboxCommandSpec = {
 
 const EXTRA_SENSITIVE_HOME_SUBPATHS = ['.ssh', '.gnupg', '.bidchex-secrets', '.netrc', '.npmrc']
 
-/** Returns deduplicated absolute paths that should be concealed from sandboxed agent shells. */
-export async function collectSensitiveCredentialPaths(
+/** Returns deduplicated existing credential entries with file vs directory metadata. */
+export async function collectSensitiveCredentialEntries(
   options: {
     homeDir?: string
     orcaVaultDirs?: readonly string[]
     onlyExisting?: boolean
   } = {}
-): Promise<string[]> {
+): Promise<SandboxHiddenEntry[]> {
   const homeDir = options.homeDir ?? os.homedir()
   const raw = new Set<string>()
   for (const spec of Object.values(CLI_VAULT_PROVIDER_SPECS)) {
@@ -58,25 +67,40 @@ export async function collectSensitiveCredentialPaths(
   }
   const list = [...raw].sort()
   if (options.onlyExisting === false) {
-    return list
+    return list.map((p) => ({
+      path: p,
+      isFile: p.endsWith('.netrc') || p.endsWith('.npmrc')
+    }))
   }
   const checks = await Promise.all(
-    list.map(async (p) => {
+    list.map(async (p): Promise<SandboxHiddenEntry | null> => {
       try {
-        await access(p)
-        return p
+        const st = await lstat(p)
+        return { path: p, isFile: st.isFile() }
       } catch {
         return null
       }
     })
   )
-  return checks.filter((p): p is string => p !== null)
+  return checks.filter((entry): entry is SandboxHiddenEntry => entry !== null)
+}
+
+/** Returns deduplicated absolute paths that should be concealed from sandboxed agent shells. */
+export async function collectSensitiveCredentialPaths(
+  options: {
+    homeDir?: string
+    orcaVaultDirs?: readonly string[]
+    onlyExisting?: boolean
+  } = {}
+): Promise<string[]> {
+  const entries = await collectSensitiveCredentialEntries(options)
+  return entries.map((e) => e.path)
 }
 
 /** Pure argv builder for Linux Bubblewrap (tested directly without spawning bwrap). */
 export function buildBubblewrapSandboxCommand(
   command: readonly string[],
-  hiddenPaths: readonly string[],
+  hiddenPaths: readonly SandboxHiddenTarget[],
   bwrapBinary = 'bwrap'
 ): SandboxCommandSpec {
   const args: string[] = [
@@ -88,15 +112,23 @@ export function buildBubblewrapSandboxCommand(
     '/proc',
     '--die-with-parent'
   ]
-  for (const target of hiddenPaths) {
-    args.push('--tmpfs', target)
+  const paths: string[] = []
+  for (const item of hiddenPaths) {
+    const target = typeof item === 'string' ? item : item.path
+    const isFile = typeof item === 'string' ? false : item.isFile
+    paths.push(target)
+    if (isFile) {
+      args.push('--ro-bind', '/dev/null', target)
+    } else {
+      args.push('--tmpfs', target)
+    }
   }
   args.push('--', ...command)
   return {
     program: bwrapBinary,
     args,
     backend: 'bubblewrap',
-    hiddenPaths: [...hiddenPaths]
+    hiddenPaths: paths
   }
 }
 
@@ -229,16 +261,9 @@ export async function wrapCommandInAgentSecretSandbox(
   if (!status.available) {
     return { ok: false, detail: status.detail }
   }
-  // Only hide directory paths with `--tmpfs` on Linux (`--tmpfs` requires a directory mountpoint).
   if (status.backend === 'bubblewrap') {
-    const dirPaths = status.hiddenPaths.filter((p) => {
-      try {
-        return !p.endsWith('.netrc') && !p.endsWith('.npmrc')
-      } catch {
-        return false
-      }
-    })
-    return { ok: true, spec: buildBubblewrapSandboxCommand(command, dirPaths) }
+    const entries = await collectSensitiveCredentialEntries({ orcaVaultDirs })
+    return { ok: true, spec: buildBubblewrapSandboxCommand(command, entries) }
   }
   return { ok: true, spec: buildSeatbeltSandboxCommand(command, status.hiddenPaths) }
 }

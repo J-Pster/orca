@@ -29,7 +29,11 @@ type Listing =
   | { ok: true; entries: CliVaultEntry[]; readAt: number }
   | { ok: false; message: string }
 
-export function CliVaultPane(): React.JSX.Element {
+export function CliVaultPane({
+  hideShieldCard = false
+}: {
+  hideShieldCard?: boolean
+} = {}): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
   const confirm = useConfirmationDialog()
@@ -110,39 +114,41 @@ export function CliVaultPane(): React.JSX.Element {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border border-border/60 bg-card/50 px-3 py-2.5">
-        <div className="flex min-w-0 items-start gap-2">
-          {shield?.available ? (
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-status-success" />
-          ) : (
-            <ShieldAlert className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          )}
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium">
-                {t('settings.cliVault.shieldTitle', 'Agent secret shield')}
-              </span>
-              <SettingsBadge tone="muted">
-                {shield === null
-                  ? t('settings.cliVault.checking', 'Checking')
-                  : shield.available
-                    ? shield.backend
-                    : t('settings.cliVault.unavailableBadge', 'Unavailable')}
-              </SettingsBadge>
+      {!hideShieldCard ? (
+        <div className="rounded-md border border-border/60 bg-card/50 px-3 py-2.5">
+          <div className="flex min-w-0 items-start gap-2">
+            {shield?.available ? (
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-status-success" />
+            ) : (
+              <ShieldAlert className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            )}
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">
+                  {t('settings.cliVault.shieldTitle', 'Agent secret shield')}
+                </span>
+                <SettingsBadge tone="muted">
+                  {shield === null
+                    ? t('settings.cliVault.checking', 'Checking')
+                    : shield.available
+                      ? shield.backend
+                      : t('settings.cliVault.unavailableBadge', 'Unavailable')}
+                </SettingsBadge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {shield?.detail ??
+                  t(
+                    'settings.cliVault.shieldLoading',
+                    'Checking OS sandbox capability for hiding credential files from agent shells.'
+                  )}
+              </p>
+              <p className="font-mono text-2xs text-muted-foreground">
+                {t('settings.cliVault.sandboxCommandHint', 'orca sandbox run -- <agent-command>')}
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {shield?.detail ??
-                t(
-                  'settings.cliVault.shieldLoading',
-                  'Checking OS sandbox capability for hiding credential files from agent shells.'
-                )}
-            </p>
-            <p className="font-mono text-2xs text-muted-foreground">
-              {t('settings.cliVault.sandboxCommandHint', 'orca sandbox run -- <agent-command>')}
-            </p>
           </div>
         </div>
-      </div>
+      ) : null}
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">

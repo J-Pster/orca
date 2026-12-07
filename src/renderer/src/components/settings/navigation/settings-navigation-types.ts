@@ -34,7 +34,6 @@ const SETTINGS_NAV_TARGETS = [
   'notifications',
   'computer-use',
   'api-keys',
-  'cli-vault',
   'developer-permissions',
   'privacy',
   'advanced',

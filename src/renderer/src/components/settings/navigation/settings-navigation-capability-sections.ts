@@ -26,7 +26,6 @@ import {
   BrushCleaning,
   CircleUserRound,
   FileText,
-  KeyRound,
   Mic,
   MousePointerClick,
   Network,
@@ -160,24 +159,13 @@ export function buildCapabilitySettingsSections(
           },
           {
             id: 'api-keys',
-            title: t('settings.apiKeys.title', 'API keys'),
+            title: t('settings.secretsVault.title', 'Secrets & Vault'),
             description: t(
-              'settings.apiKeys.description',
-              'Keys your agents can use through Orca without seeing them.'
-            ),
-            icon: KeyRound,
-            searchEntries: getApiKeysPaneSearchEntries(t),
-            group: 'capabilities'
-          },
-          {
-            id: 'cli-vault',
-            title: t('settings.cliVault.title', 'CLI vault & shield'),
-            description: t(
-              'settings.cliVault.description',
-              'Sealed CLI credentials, OAuth logins, and OS sandbox isolation for agents.'
+              'settings.secretsVault.description',
+              'Sealed CLI credentials, API keys, global/project/folder secrets, and OS sandbox isolation for agents.'
             ),
             icon: Shield,
-            searchEntries: getCliVaultPaneSearchEntries(t),
+            searchEntries: [...getCliVaultPaneSearchEntries(t), ...getApiKeysPaneSearchEntries(t)],
             group: 'capabilities'
           },
           {

@@ -18,9 +18,15 @@ export type GlobalSecretsSnapshot = {
   bindings: ProjectSecretBindingSummary[]
 }
 
+export type PickDotenvFileResult =
+  | { canceled: true }
+  | { canceled: false; filePath: string; folderPath: string; content: string }
+
 export type CliVaultApi = {
   getStatus: () => Promise<CliVaultStatus>
   getShieldStatus: () => Promise<AgentSecretSandboxStatus>
+  setShieldEnabled: (args: { enabled: boolean }) => Promise<AgentSecretSandboxStatus>
+  pickDotenvFile: () => Promise<PickDotenvFileResult>
   list: () => Promise<CliVaultStoreResult<CliVaultEntry[]>>
   importFromHost: (args: CliVaultImportInput) => Promise<CliVaultSaveResult>
   signIn: (args: {

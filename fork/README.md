@@ -24,11 +24,17 @@ that branch only). Once upstream merges the PR, `fork\update.ps1` brings it in a
 
 ## Scripts
 
+- `fork/update.sh` (Linux, on `pster-main`): fetch upstream, merge `upstream/main` into `pster-main`,
+  install dependencies, compute `ORCA_LOCAL_BUILD_VERSION` from the latest upstream tag, build the `.deb`
+  (and optional `--with-appimage`), install via `sudo dpkg -i`, create git tag `v<version>`, push
+  `pster-main` + tag to `origin`, and publish a GitHub Release with `gh release create`.
+  Flags: `--skip-pull`, `--no-install`, `--no-release`, `--with-appimage`.
 - `fork\dev.cmd`: run this checkout in dev mode on its own profile (`%APPDATA%\orca-dev`).
-- `pwsh -File fork\update.ps1` (on `pster-main`): fetch upstream, move local `main` to `upstream/main`, merge
-  `upstream/main` into `pster-main`, install dependencies, build the Windows installer, back up `%APPDATA%\orca` to
-  `%APPDATA%\orca-backups\<timestamp>`, and install over the current Orca. `-SkipPull` rebuilds without pulling;
-  `-NoInstall` stops after the build. It does not push: push `main` and `pster-main` to `origin` yourself.
+- `pwsh -File fork\update.ps1` (Windows, on `pster-main`): fetch upstream, move local `main` to
+  `upstream/main`, merge `upstream/main` into `pster-main`, install dependencies, build the Windows
+  installer, back up `%APPDATA%\orca`, install over the current Orca, tag `v<version>`, push to
+  `origin`, and publish a GitHub Release via `gh release create`. Flags: `-SkipPull`, `-NoInstall`,
+  `-NoRelease`.
 
 Prerequisites: nvm with Node 24, pnpm 12.18.0 and Bun 1.4.4 installed into that Node, Rust (cargo),
 Python 3 and Visual Studio C++ build tools.

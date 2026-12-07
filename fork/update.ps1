@@ -1,7 +1,7 @@
 # Fork-only: pull upstream Orca into this fork, rebuild the Windows installer and install it over the
 # current Orca (same app id, same profile). Run from any folder: pwsh -File I:\Repos\orca\fork\update.ps1
-# Flags: -SkipPull (rebuild the current checkout), -NoInstall (build only).
-param([switch]$SkipPull, [switch]$NoInstall)
+# Flags: -SkipPull (rebuild the current checkout), -NoInstall (build only), -NoRelease (skip tag/push/GitHub Release).
+param([switch]$SkipPull, [switch]$NoInstall, [switch]$NoRelease)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo
@@ -48,18 +48,39 @@ $env:ORCA_LOCAL_BUILD_VERSION = "$($v.Major).$($v.Minor).$($v.Build + 1)-fork.$(
 Write-Host "Building Orca $env:ORCA_LOCAL_BUILD_VERSION"
 pnpm build:win; if ($LASTEXITCODE) { throw 'build:win failed' }
 
-if ($NoInstall) { Write-Host 'Built. Installer is under dist\.'; exit 0 }
-
-while (Get-Process -Name 'Orca' -ErrorAction SilentlyContinue) {
-  Read-Host 'Close Orca (all windows), then press Enter'
-}
-$profileDir = Join-Path $env:APPDATA 'orca'
-$backup = Join-Path $env:APPDATA ("orca-backups\" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-robocopy $profileDir $backup /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
-if ($LASTEXITCODE -ge 8) { throw "Profile backup failed (robocopy $LASTEXITCODE)" }
-Write-Host "Profile backed up to $backup"
-
 $installer = Get-ChildItem -Recurse -Filter 'orca-windows-setup.exe' (Join-Path $repo 'dist') | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $installer) { throw 'Installer not found under dist\' }
-Start-Process -FilePath $installer.FullName -Wait
-Write-Host "Installed Orca $env:ORCA_LOCAL_BUILD_VERSION. Push your fork with: git push origin main"
+
+if (-not $NoInstall) {
+  while (Get-Process -Name 'Orca' -ErrorAction SilentlyContinue) {
+    Read-Host 'Close Orca (all windows), then press Enter'
+  }
+  $profileDir = Join-Path $env:APPDATA 'orca'
+  $backup = Join-Path $env:APPDATA ("orca-backups\" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+  robocopy $profileDir $backup /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+  if ($LASTEXITCODE -ge 8) { throw "Profile backup failed (robocopy $LASTEXITCODE)" }
+  Write-Host "Profile backed up to $backup"
+
+  Start-Process -FilePath $installer.FullName -Wait
+  Write-Host "Installed Orca $env:ORCA_LOCAL_BUILD_VERSION."
+}
+
+if (-not $NoRelease) {
+  if ((git branch --show-current) -ne 'pster-main') { throw 'Check out pster-main to publish a release, or pass -NoRelease.' }
+  if ((git status --porcelain) -ne $null) { throw 'The checkout has uncommitted changes. Commit/stash first or pass -NoRelease.' }
+  $tag = "v$env:ORCA_LOCAL_BUILD_VERSION"
+  git tag -a $tag -m "Orca $env:ORCA_LOCAL_BUILD_VERSION"; if ($LASTEXITCODE) { throw 'git tag failed' }
+  git push origin pster-main; if ($LASTEXITCODE) { throw 'git push pster-main failed' }
+  if (-not $SkipPull) { git push origin main }
+  git push origin $tag; if ($LASTEXITCODE) { throw 'git push tag failed' }
+  $originUrl = (git remote get-url origin).Trim()
+  $originRepo = ($originUrl -replace '^(https://github\.com/|git@github\.com:)', '' -replace '\.git$', '')
+  $assets = @($installer.FullName)
+  $latestYml = Join-Path $repo 'dist\latest.yml'
+  if (Test-Path $latestYml) { $assets += $latestYml }
+  gh release create $tag @assets --repo $originRepo --title "Orca $env:ORCA_LOCAL_BUILD_VERSION" --generate-notes
+  if ($LASTEXITCODE) { throw 'gh release create failed' }
+  Write-Host "Published $tag to https://github.com/$originRepo/releases/tag/$tag"
+} else {
+  Write-Host "Built Orca $env:ORCA_LOCAL_BUILD_VERSION (-NoRelease: skipped tag/push/GitHub Release)."
+}

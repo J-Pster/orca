@@ -6,6 +6,7 @@ set -euo pipefail
 
 SKIP_PULL=0
 NO_INSTALL=0
+FORCE_INSTALL=0
 NO_RELEASE=0
 WITH_APPIMAGE=0
 
@@ -16,6 +17,7 @@ Usage: fork/update.sh [options]
 Options:
   --skip-pull      Skip fetching/merging upstream/main (rebuild current checkout)
   --no-install     Build (and optionally release) without running sudo dpkg -i
+  --force-install  Install even if Orca is currently running (skip close prompt)
   --no-release     Skip git tag, push, and GitHub Release creation
   --with-appimage  Also build and attach the Linux AppImage alongside the .deb
   -h, --help       Show this help
@@ -26,6 +28,7 @@ for arg in "$@"; do
   case "$arg" in
     --skip-pull) SKIP_PULL=1 ;;
     --no-install) NO_INSTALL=1 ;;
+    --force-install) FORCE_INSTALL=1 ;;
     --no-release) NO_RELEASE=1 ;;
     --with-appimage) WITH_APPIMAGE=1 ;;
     -h|--help) usage; exit 0 ;;
@@ -123,6 +126,15 @@ if [[ ! -f "$DEB_FILE" ]]; then
 fi
 
 if [[ "$NO_INSTALL" -eq 0 ]]; then
+  if [[ "$FORCE_INSTALL" -eq 0 ]] && pgrep -x orca-ide >/dev/null 2>&1; then
+    if [[ -t 0 ]]; then
+      while pgrep -x orca-ide >/dev/null 2>&1; do
+        read -r -p "Close Orca (all windows) before installing to avoid stale app.asar chunks, then press Enter..."
+      done
+    else
+      echo "WARNING: Orca is currently running; restart Orca immediately after dpkg finishes to avoid stale app.asar chunks." >&2
+    fi
+  fi
   echo "Installing $(basename "$DEB_FILE")..."
   sudo dpkg -i "$DEB_FILE"
 fi

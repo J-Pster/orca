@@ -18,7 +18,7 @@ export const NEW_PROFILE_COHORT_SEEDS = {
   claudeCodeThemeSyncOffer: 'pending',
   experimentalNewWorktreeCardStyle: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalNewWorktreeCardStyle,
   experimentalWorktreeCardV2: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalWorktreeCardV2,
-  worktreeCardStyleInSettings: false,
+  worktreeCardStyleInSettings: true,
   experimentalAppRail: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalAppRail,
   experimentalActivityCenter: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalActivityCenter,
   showMobileButton: false,

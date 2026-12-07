@@ -171,7 +171,7 @@ describe('floating workspace default cohort', () => {
       nonMacSearchKeybindingSeed: 'done',
       experimentalNewWorktreeCardStyle: true,
       experimentalWorktreeCardV2: true,
-      worktreeCardStyleInSettings: false,
+      worktreeCardStyleInSettings: true,
       experimentalAppRail: true,
       experimentalActivityCenter: true,
       showMobileButton: false,
@@ -350,13 +350,13 @@ describe('floating workspace default cohort', () => {
     })
     await closeTestStores()
 
-    // Fresh profile: starts on v2 with no switcher and all notices marked seen.
+    // Fresh profile: starts on v2 with switcher enabled and all notices marked seen.
     rmSync(testState.dir, { recursive: true, force: true })
     const fresh = createStore()
     expect(fresh.getSettings()).toMatchObject({
       experimentalNewWorktreeCardStyle: true,
       experimentalWorktreeCardV2: true,
-      worktreeCardStyleInSettings: false
+      worktreeCardStyleInSettings: true
     })
     expect(fresh.getUI()).toMatchObject({
       worktreeCardsIntroNoticeSeen: true,

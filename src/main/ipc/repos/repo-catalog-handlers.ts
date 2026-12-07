@@ -76,7 +76,12 @@ export function registerRepoCatalogHandlers(
     )
     const project = store.getProjects().find((entry) => entry.id === args.projectId)
     assertWslMoveReposWritable(store, project?.sourceRepoIds ?? [])
-    return store.updateProject(args.projectId, args.updates)
+    const updated = store.updateProject(args.projectId, args.updates)
+    if (updated && args.updates.members !== undefined) {
+      invalidateAuthorizedRootsCache()
+      notifyReposChanged(mainWindow)
+    }
+    return updated
   })
 
   ipcMain.handle('projectHostSetups:list', () => {

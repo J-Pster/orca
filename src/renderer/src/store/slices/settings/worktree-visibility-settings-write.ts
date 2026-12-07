@@ -180,7 +180,7 @@ export async function persistVisibilityAwareSettings(args: {
             ...state.worktreeVisibilityDefaultsByHost,
             [LOCAL_EXECUTION_HOST_ID]: (nextSettings as GlobalSettings | undefined)
               ?.worktreeVisibilityDefaults ??
-              normalizedUpdates.worktreeVisibilityDefaults ?? { external: 'hide' }
+              normalizedUpdates.worktreeVisibilityDefaults ?? { external: 'show' }
           }
         }
       : {})

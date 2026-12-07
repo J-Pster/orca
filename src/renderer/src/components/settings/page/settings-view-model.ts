@@ -239,7 +239,8 @@ export function buildSettingsViewModel(
   const repoNavSections = buildProjectNavSections(
     navigation.visibleNavSections.filter((section) => section.group === 'repositories'),
     model.repos,
-    model.projectGroups
+    model.projectGroups,
+    model.settingsProjectList.map((entry) => entry.project)
   ).map((section) => ({
     ...section,
     project: projectBySection.get(section.id),

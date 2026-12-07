@@ -38,7 +38,7 @@ export function buildDefaultSettings(args: {
 }): GlobalSettings {
   return {
     workspaceDir: args.workspaceDir,
-    worktreeVisibilityDefaults: { external: 'hide' },
+    worktreeVisibilityDefaults: { external: 'show' },
     workspaceCleanupPolicy: getDefaultWorkspaceCleanupRules(),
     nestWorkspaces: true,
     workspaceDirHistory: [],

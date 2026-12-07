@@ -44,7 +44,7 @@ export function TaskFolderUnifiedSourceControl({
         worktreeId,
         workspaceRoot: taskFolderRoot,
         explicitMembers: [...members],
-        discoverNested: false
+        discoverNested: true
       })
       if (loadSeqRef.current === seq) {
         setSnapshot(next)

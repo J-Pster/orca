@@ -66,13 +66,13 @@ function hasAnyLineageSource(
   }
   for (const worktree of worktrees) {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: resolved rows may carry an inline lineage the Worktree type omits; it is only read.
-    if ((worktree as WorktreeWithInlineLineage).lineage) {
+    if ((worktree as WorktreeWithInlineLineage).lineage || worktree.taskFolderRoot) {
       return true
     }
   }
   for (const worktree of worktreeMap.values()) {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: resolved rows may carry an inline lineage the Worktree type omits; it is only read.
-    if ((worktree as WorktreeWithInlineLineage).lineage) {
+    if ((worktree as WorktreeWithInlineLineage).lineage || worktree.taskFolderRoot) {
       return true
     }
   }
@@ -134,6 +134,7 @@ export function getSidebarLineageChildren(
     if (
       !parent ||
       (allowedRepoIds &&
+        !(parent.taskFolderRoot && allowedRepoIds.has(parent.repoId)) &&
         (!allowedRepoIds.has(child.repoId) ||
           (!allowedRepoIds.has(parent.repoId) &&
             !folderIdentities?.has(getWorktreeHostIdentity(parent)))))

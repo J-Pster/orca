@@ -37,6 +37,7 @@ export function resolveFeedLineageParentIdentities(
   const crossStoreByRow = new Map<Worktree, unknown>()
   const folderEdgeByRow = new Map<Worktree, WorkspaceLineageEdge>()
   const legacyParentIdByRow = new Map<Worktree, string>()
+  let hasTaskFolderRoot = false
   for (const entry of workspaces) {
     if (entry.crossStoreParent && !entry.folderWorkspace) {
       crossStoreByRow.set(entry.worktree, entry.crossStoreParent)
@@ -47,8 +48,16 @@ export function resolveFeedLineageParentIdentities(
     if (policy.acceptLegacyLineage && entry.legacyLineage) {
       legacyParentIdByRow.set(entry.worktree, entry.legacyLineage.parentWorktreeId)
     }
+    if (!entry.worktree.isArchived && entry.worktree.taskFolderRoot) {
+      hasTaskFolderRoot = true
+    }
   }
-  if (crossStoreByRow.size === 0 && folderEdgeByRow.size === 0 && legacyParentIdByRow.size === 0) {
+  if (
+    crossStoreByRow.size === 0 &&
+    folderEdgeByRow.size === 0 &&
+    legacyParentIdByRow.size === 0 &&
+    !hasTaskFolderRoot
+  ) {
     return undefined
   }
   const rows = new Map(

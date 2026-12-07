@@ -70,7 +70,7 @@ export function isLegacyRepoForExternalWorktreeVisibility(
 
 export function effectiveExternalWorktreeVisibility(
   repo: Pick<Repo, 'externalWorktreeVisibility'>,
-  isLegacyRepoForVisibility: boolean,
+  _isLegacyRepoForVisibility: boolean,
   defaults?: WorktreeVisibilityDefaults
 ): ExternalWorktreeVisibility {
   if (repo.externalWorktreeVisibility) {
@@ -79,7 +79,7 @@ export function effectiveExternalWorktreeVisibility(
   if (defaults?.external === 'show' || defaults?.external === 'hide') {
     return defaults.external
   }
-  return isLegacyRepoForVisibility ? 'show' : 'hide'
+  return 'show'
 }
 
 export function normalizeWorktreeVisibilityDefaults(
@@ -133,7 +133,7 @@ export function migrateExternalWorktreeVisibilityDefaults(
       externalWorktreeVisibilityLegacy: true
     }
   })
-  return { repos: migratedRepos, defaults: { external: 'hide' }, changed: true }
+  return { repos: migratedRepos, defaults: { external: 'show' }, changed: true }
 }
 
 export function effectiveAgentWorktreeVisibility(

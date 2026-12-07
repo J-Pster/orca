@@ -135,7 +135,7 @@ export class RuntimeClientSettingsController {
               ORCA_CLOUD_TEAM_POLICY_FLAGS.artifactSharing
             )
           }),
-      worktreeVisibilityDefaults: settings.worktreeVisibilityDefaults ?? { external: 'hide' },
+      worktreeVisibilityDefaults: settings.worktreeVisibilityDefaults ?? { external: 'show' },
       workspaceCleanupPolicy: settings.workspaceCleanupPolicy ?? getDefaultWorkspaceCleanupRules(),
       machineName: settings.machineName ?? '',
       // A paired browser dictates through this host, which refuses unless these allow it.

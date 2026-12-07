@@ -3,6 +3,7 @@ import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
+import { isMultiRepoProject } from '../../../../../shared/project/multi-repo-project'
 import { useTranslate } from '@/i18n/use-translate'
 import { Label } from '../../ui/label'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -139,14 +140,17 @@ export function RepositoryIdentitySearchRows(
             updateRepo={updateSelectedRepo}
             forceVisible={forceVisible}
           />
-          <RepositoryWorktreeDefaultsSection
-            repo={repo}
-            settings={props.repoOwnerSettings}
-            updateRepo={updateSelectedRepo}
-            refreshRepo={props.refreshRepoWorktrees}
-            forceVisible={forceVisible}
-          />
         </>
+      ) : null}
+      {!isFolder || isMultiRepoProject(props.project, repo) ? (
+        <RepositoryWorktreeDefaultsSection
+          repo={repo}
+          settings={props.repoOwnerSettings}
+          updateRepo={updateSelectedRepo}
+          refreshRepo={props.refreshRepoWorktrees}
+          forceVisible={forceVisible}
+          isFolder={isFolder}
+        />
       ) : null}
     </>
   )

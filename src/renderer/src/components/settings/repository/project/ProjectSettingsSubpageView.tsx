@@ -19,6 +19,7 @@ import { RepoSettingsDraftInput } from '../RepositorySettingsDraftInput'
 import { RepositoryJiraProjectSection } from '../RepositoryJiraProjectSection'
 import { RepositorySidebarVisibilitySection } from '../RepositorySidebarVisibilitySection'
 import { RepositoryWorkspaceCleanupSection } from '../workspace-cleanup/RepositoryWorkspaceCleanupSection'
+import { isMultiRepoProject } from '../../../../../../shared/project/multi-repo-project'
 import { RepositoryWorktreeDefaultsSection } from '../worktrees/RepositoryWorktreeDefaultsSection'
 import { WorktreeSymlinksSection } from '../worktrees/WorktreeSymlinksSection'
 import { SparsePresetSettingsSection } from '../worktrees/SparsePresetSettingsSection'
@@ -172,10 +173,16 @@ export function ProjectSettingsSubpageView(
         </>
       )
       break
-    case 'worktrees':
+    case 'worktrees': {
+      const isMultiRepo = isMultiRepoProject(project, repo)
+      const memberRepoIds = isMultiRepo
+        ? (project?.members ?? [])
+            .filter((member) => member.kind === 'git' && member.repoId && member.repoId !== repo.id)
+            .map((member) => member.repoId!)
+        : undefined
       content = (
         <>
-          {!isFolder ? (
+          {!isFolder || isMultiRepo ? (
             <SettingsGroup
               title={t('settings.project.worktrees.defaultsTitle', 'Worktree defaults')}
               description={t(
@@ -189,6 +196,8 @@ export function ProjectSettingsSubpageView(
                 updateRepo={updateSelectedRepo}
                 refreshRepo={props.refreshRepoWorktrees}
                 forceVisible
+                isFolder={isFolder}
+                memberRepoIds={memberRepoIds}
               />
             </SettingsGroup>
           ) : null}
@@ -200,6 +209,7 @@ export function ProjectSettingsSubpageView(
         </>
       )
       break
+    }
     case 'hosts':
       content = !isFolder ? (
         <RepositoryWindowsRuntimeSection

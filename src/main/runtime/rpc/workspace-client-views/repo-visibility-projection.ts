@@ -22,7 +22,7 @@ export function projectRepoVisibilityForClient(repo: Repo, context: RepoProjecti
     externalWorktreeVisibility: effectiveExternalWorktreeVisibility(
       repo,
       isLegacyRepoForExternalWorktreeVisibility(repo),
-      settings ? (settings.worktreeVisibilityDefaults ?? { external: 'hide' }) : undefined
+      settings ? (settings.worktreeVisibilityDefaults ?? { external: 'show' }) : undefined
     )
   }
 }

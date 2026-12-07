@@ -63,7 +63,7 @@ export function loadWorktreeVisibilityDefaults(set: SettingsStateSetter, get: ()
         ? await readRuntimeWorktreeVisibilitySnapshot(owner.environmentId)
         : await window.api.settings.get().then(
             (settings) => ({
-              defaults: settings.worktreeVisibilityDefaults ?? { external: 'hide' as const },
+              defaults: settings.worktreeVisibilityDefaults ?? { external: 'show' as const },
               sourceDefaultsSupported: true
             }),
             () => ({ defaults: undefined, sourceDefaultsSupported: false })
@@ -104,7 +104,7 @@ export async function hydrateOwnerWorktreeVisibilityDefaults(
       sourceDefaultsSupportedRuntimeEnvironmentId: null,
       defaultsByHost: {
         ...defaultsByHost,
-        [LOCAL_EXECUTION_HOST_ID]: settings.worktreeVisibilityDefaults ?? { external: 'hide' }
+        [LOCAL_EXECUTION_HOST_ID]: settings.worktreeVisibilityDefaults ?? { external: 'show' }
       }
     }
   }

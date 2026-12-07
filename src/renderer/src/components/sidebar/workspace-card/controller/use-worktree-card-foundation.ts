@@ -31,10 +31,15 @@ import {
   selectDrawsNewWorktreeCards,
   selectDrawsWorktreeCardV2
 } from '@/store/appearance/worktree-card-style'
-import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
+import {
+  selectFolderWorkspaces,
+  selectWorktreesByRepo
+} from '@/store/workspaces/catalog/workspace-record-fields'
+import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { folderIdOfSelector } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { workspaceKeyOfRow } from '../../../../../../shared/worktree/lineage/lineage-row-identity'
 import { pickFolderLineageRecord } from '../../../../../../shared/worktree/lineage/folder-lineage-parents'
+import { findContainingTaskFolderRow } from '../../../../../../shared/worktree/lineage/task-folder-lineage-parents'
 
 // Non-hook helper so React Compiler does not treat `useAppStore.getState()` as a bare hook reference.
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
@@ -72,13 +77,19 @@ export function useWorktreeCardFoundation({
   const repoWorkspaceParentName = useAppStore((s) => {
     const edge = pickFolderLineageRecord(s.workspaceLineageByChildKey[worktreeLineageKey], worktree)
     const parentFolderWorkspaceId = edge ? folderIdOfSelector(edge.parentWorkspaceKey) : undefined
-    if (!parentFolderWorkspaceId) {
-      return null
+    if (parentFolderWorkspaceId) {
+      const parent = selectFolderWorkspaces(s).find(
+        (entry) => entry.id === parentFolderWorkspaceId && Boolean(entry.repoWorkspace)
+      )
+      if (parent?.name) {
+        return parent.name
+      }
     }
-    const parent = selectFolderWorkspaces(s).find(
-      (entry) => entry.id === parentFolderWorkspaceId && Boolean(entry.repoWorkspace)
+    const containingTaskFolder = findContainingTaskFolderRow(
+      worktree,
+      getIndexedAllWorktrees(selectWorktreesByRepo(s))
     )
-    return parent?.name ?? null
+    return containingTaskFolder?.displayName ?? null
   })
   // A one-line card is always the Compact card, which only the default style has.
   const drawsNewCards = useAppStore(selectDrawsNewWorktreeCards)

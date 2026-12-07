@@ -26,6 +26,8 @@ type RepositoryWorktreeDefaultsSectionProps = {
   ) => void | Promise<boolean>
   refreshRepo: (repoId: string) => void | Promise<unknown>
   forceVisible: boolean
+  isFolder?: boolean
+  memberRepoIds?: readonly string[]
 }
 
 export function RepositoryWorktreeDefaultsSection({
@@ -33,12 +35,13 @@ export function RepositoryWorktreeDefaultsSection({
   settings,
   updateRepo,
   refreshRepo,
-  forceVisible
+  forceVisible,
+  isFolder = false,
+  memberRepoIds
 }: RepositoryWorktreeDefaultsSectionProps): React.JSX.Element {
   const t = useTranslate()
   const isLegacyRepo = isLegacyRepoForExternalWorktreeVisibility(repo)
-  const globalVisibility =
-    settings?.worktreeVisibilityDefaults?.external ?? (isLegacyRepo ? 'show' : 'hide')
+  const globalVisibility = settings?.worktreeVisibilityDefaults?.external ?? 'show'
   const effectiveVisibility = effectiveExternalWorktreeVisibility(
     repo,
     isLegacyRepo,
@@ -52,6 +55,9 @@ export function RepositoryWorktreeDefaultsSection({
     }
     if (updated !== false) {
       await refreshRepo(repo.id)
+      if (memberRepoIds && memberRepoIds.length > 0) {
+        await Promise.all(memberRepoIds.map((id) => Promise.resolve(refreshRepo(id))))
+      }
     }
   }
   return (
@@ -117,27 +123,29 @@ export function RepositoryWorktreeDefaultsSection({
         </div>
       </SearchableSetting>
 
-      <SearchableSetting
-        title={t('auto.components.settings.RepositoryPane.38df44846b', 'Default worktree base')}
-        description={t(
-          'auto.components.settings.RepositoryPane.8984d06520',
-          'Default base branch or ref when creating worktrees.'
-        )}
-        keywords={[repo.displayName, 'base ref', 'branch']}
-        className="space-y-3 py-3"
-        forceVisible={forceVisible}
-      >
-        <Label className="text-sm font-semibold">
-          {t('auto.components.settings.RepositoryPane.38df44846b', 'Default worktree base')}
-        </Label>
-        <BaseRefPicker
-          repoId={repo.id}
-          hostId={getRepoExecutionHostId(repo)}
-          currentBaseRef={repo.worktreeBaseRef}
-          onSelect={(ref) => updateRepo(repo.id, { worktreeBaseRef: ref })}
-          onUsePrimary={() => updateRepo(repo.id, { worktreeBaseRef: undefined })}
-        />
-      </SearchableSetting>
+      {!isFolder ? (
+        <SearchableSetting
+          title={t('auto.components.settings.RepositoryPane.38df44846b', 'Default worktree base')}
+          description={t(
+            'auto.components.settings.RepositoryPane.8984d06520',
+            'Default base branch or ref when creating worktrees.'
+          )}
+          keywords={[repo.displayName, 'base ref', 'branch']}
+          className="space-y-3 py-3"
+          forceVisible={forceVisible}
+        >
+          <Label className="text-sm font-semibold">
+            {t('auto.components.settings.RepositoryPane.38df44846b', 'Default worktree base')}
+          </Label>
+          <BaseRefPicker
+            repoId={repo.id}
+            hostId={getRepoExecutionHostId(repo)}
+            currentBaseRef={repo.worktreeBaseRef}
+            onSelect={(ref) => updateRepo(repo.id, { worktreeBaseRef: ref })}
+            onUsePrimary={() => updateRepo(repo.id, { worktreeBaseRef: undefined })}
+          />
+        </SearchableSetting>
+      ) : null}
 
       <SearchableSetting
         title={t('auto.components.settings.RepositoryPane.5ff7788414', 'Worktree location')}

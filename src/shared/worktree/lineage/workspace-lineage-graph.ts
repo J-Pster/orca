@@ -14,6 +14,10 @@ import {
   type FolderLineageRecordOf,
   type FolderLineageRow
 } from './folder-lineage-parents'
+import {
+  resolveTaskFolderLineageParents,
+  type TaskFolderLineageRow
+} from './task-folder-lineage-parents'
 
 export type WorktreeWithInlineLineage = Worktree & { lineage?: WorktreeLineage | null }
 
@@ -49,7 +53,7 @@ export function getSameStoreLineageParent(
     : undefined
 }
 
-type LineagePolicyRow = FolderLineageRow & Pick<Worktree, 'instanceId'>
+type LineagePolicyRow = FolderLineageRow & TaskFolderLineageRow & Pick<Worktree, 'instanceId'>
 
 /** How a reader picks each child's one parent. Desktop and the phone share precedence and folder
  * rules; they differ only in the same-store worktree edge they trust and in old-peer loops. */
@@ -70,10 +74,16 @@ export function resolveLineageParentsByPolicy<Row extends LineagePolicyRow>(
   rowsByHostIdentity: ReadonlyMap<string, Row>,
   policy: WorkspaceLineagePolicy<Row>
 ): Map<string, Row> {
-  const parentByIdentity = policy.crossStoreLineage
+  const parentByIdentity = resolveTaskFolderLineageParents(rowsByHostIdentity)
+  const crossStoreParents = policy.crossStoreLineage
     ? resolveCrossStoreLineageParents(rowsByHostIdentity, policy.crossStoreLineage)
-    : new Map<string, Row>()
-  const hasCrossStore = parentByIdentity.size > 0
+    : undefined
+  const hasCrossStore = (crossStoreParents?.size ?? 0) > 0
+  if (crossStoreParents) {
+    for (const [identity, parent] of crossStoreParents) {
+      parentByIdentity.set(identity, parent)
+    }
+  }
   if (policy.folderRecordOf) {
     for (const [identity, folder] of resolveFolderLineageParents(
       rowsByHostIdentity,

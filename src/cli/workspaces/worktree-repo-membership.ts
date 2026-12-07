@@ -10,6 +10,10 @@ import type { ArchiveHookOverride } from '../../shared/worktree/removal/archive-
 import { worktreeRemovalReplyTimeoutMs } from '../../shared/worktree/removal/archive-hook-removal-gate'
 import { getFolderSourceRepos } from '../../shared/folder-workspaces/folder-workspace-source-repos'
 import {
+  resolveTaskFolderWorkspaceIdForWorktree,
+  tryCreateMultiRepoProjectWorkspace
+} from './task-folder-repo-membership'
+import {
   folderIdOfSelector,
   folderWorkspaceKey
 } from '../../shared/workspace/identity/workspace-scope'
@@ -37,15 +41,20 @@ async function resolveRepoWorkspaceId(
   const shown = await client.call<{ worktree: RuntimeWorktreeRecord }>('worktree.show', {
     worktree: selector
   })
-  const parentKey = shown.result.worktree.workspaceLineage?.parentWorkspaceKey
+  const worktree = shown.result.worktree
+  const parentKey = worktree.workspaceLineage?.parentWorkspaceKey
   const parentFolderId = parentKey ? folderIdOfSelector(parentKey) : undefined
-  if (parentFolderId === undefined) {
-    throw new RuntimeClientError(
-      'invalid_argument',
-      '--worktree must name a multi-repo workspace (folder:<id>) or a project worktree inside one.'
-    )
+  if (parentFolderId !== undefined) {
+    return parentFolderId
   }
-  return parentFolderId
+  const taskFolderId = await resolveTaskFolderWorkspaceIdForWorktree(client, worktree)
+  if (taskFolderId) {
+    return taskFolderId
+  }
+  throw new RuntimeClientError(
+    'invalid_argument',
+    '--worktree must name a multi-repo workspace (folder:<id> or TaskFolder) or a project worktree inside one.'
+  )
 }
 
 async function resolveRepoId(client: RuntimeClient, flags: Flags): Promise<string> {
@@ -224,7 +233,25 @@ export const WORKTREE_REPO_MEMBERSHIP_HANDLERS: Record<string, CommandHandler> =
       client.call<{ groups: ProjectGroup[] }>('projectGroup.list'),
       client.call<{ repos: Repo[] }>('repo.list')
     ])
-    const group = resolveProjectGroup(groupList.groups, groupSelector, cwd)
+    let group: ProjectGroup | null = null
+    try {
+      group = resolveProjectGroup(groupList.groups, groupSelector, cwd)
+    } catch (groupError) {
+      const handled = await tryCreateMultiRepoProjectWorkspace({
+        client,
+        repos: repoList.repos,
+        groupSelector,
+        reposFlag,
+        name,
+        runHooks,
+        cwd,
+        json
+      })
+      if (handled) {
+        return
+      }
+      throw groupError
+    }
     const groupRepos = getFolderSourceRepos(repoList.repos, groupList.groups, group)
     const repoIds = resolveGroupRepoIds(group, groupRepos, reposFlag)
     const result = await client.call<FolderWorkspaceCreateResult>(

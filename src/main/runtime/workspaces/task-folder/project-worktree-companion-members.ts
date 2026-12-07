@@ -75,7 +75,8 @@ export function resolveProjectPrimaryMembersForWorktree(
     getRepos?: Store['getRepos']
     getRepo: Store['getRepo']
   },
-  repo: Repo
+  repo: Repo,
+  selectedMemberIds?: readonly string[]
 ): ProjectMultiMemberWorktreePlan | null {
   const anchorHostId = getRepoExecutionHostId(repo)
   const setup = store
@@ -156,11 +157,16 @@ export function resolveProjectPrimaryMembersForWorktree(
 
   const withSegments = assignUniqueSegments(resolved)
   const anchor = withSegments[anchorIndex]
-  const companions = withSegments.filter((_, idx) => idx !== anchorIndex)
-  if (companions.length === 0) {
-    return null
-  }
-  if (folderAnchor && !companions.some((companion) => companion.kind === 'git')) {
+  const picked = selectedMemberIds?.length ? new Set(selectedMemberIds) : null
+  const companions = withSegments.filter(
+    (entry, idx) =>
+      idx !== anchorIndex &&
+      (!picked ||
+        entry.kind !== 'git' ||
+        picked.has(entry.memberId) ||
+        (entry.repoId !== undefined && picked.has(entry.repoId)))
+  )
+  if (companions.length === 0 || (folderAnchor && !companions.some((c) => c.kind === 'git'))) {
     return null
   }
 

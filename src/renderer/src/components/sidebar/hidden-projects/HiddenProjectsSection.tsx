@@ -11,7 +11,8 @@ const HiddenProjectsSection = React.memo(function HiddenProjectsSection() {
   // A group-only group's projects are hidden by the group, so they never list here.
   const repos = useUserManagedRepos()
   const projectGroups = useAppStore((state) => state.projectGroups)
-  const hasHiddenRepos = getUserHiddenRepos(repos, projectGroups).length > 0
+  const projects = useAppStore((state) => state.projects)
+  const hasHiddenRepos = getUserHiddenRepos(repos, projectGroups, projects).length > 0
   if (!hasHiddenRepos) {
     return null
   }

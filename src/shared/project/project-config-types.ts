@@ -27,12 +27,20 @@ export type ProjectMember = {
 
 export type ProjectSecretStage = 'build' | 'runtime' | 'both'
 
+/**
+ * Controls whether an AI agent process inherits a resolved project secret in its own environment.
+ * - `direct`: injected into terminals and agent environments (default for backwards compatibility).
+ * - `sealed`: omitted from agent environments; agents must run approved commands via `orca secrets run`.
+ */
+export type ProjectSecretAgentExposure = 'direct' | 'sealed'
+
 /** Portable secret requirement metadata. Never carries raw values or external vault references. */
 export type ProjectSecretDeclaration = {
   name: string
   description?: string
   required?: boolean
   stage?: ProjectSecretStage
+  agentExposure?: ProjectSecretAgentExposure
 }
 
 export type ProjectMcpServerOverride = {

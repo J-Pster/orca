@@ -131,8 +131,11 @@ function filterDeclarationsForPrincipal(
   declarations: readonly ProjectSecretDeclaration[],
   principal: ProjectRuntimePrincipal
 ): ProjectSecretDeclaration[] {
-  if (principal.kind !== 'bot') {
+  if (principal.kind === 'user-terminal') {
     return [...declarations]
+  }
+  if (principal.kind === 'agent') {
+    return declarations.filter((decl) => decl.agentExposure !== 'sealed')
   }
   if (!principal.isOwnerTurn) {
     return []

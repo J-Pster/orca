@@ -132,7 +132,11 @@ export async function materializePlainFolderTaskFolder(args: {
   const rollbacks: MaterializedRollbackItem[] = []
   const safeBranchName = assertSafeGitArg(branchName, 'branch')
   const usedRelativePaths = new Set<string>()
-  const occupiedTopLevel = new Set<string>(['.git', '.orca-task-folder.json'])
+  const occupiedTopLevel = new Set<string>([
+    '.git',
+    '.orca-task-folder.json',
+    ...(plan.excludedTopLevelNames ?? []).map((name) => name.toLowerCase())
+  ])
   const relTaskFromAnchor = path.relative(
     path.resolve(plan.anchor.sourcePath),
     path.resolve(taskRootPath)

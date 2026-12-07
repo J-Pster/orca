@@ -66,9 +66,7 @@ export function useRightSidebarActivityItems({
   const physicalActiveWorktreeId = activeWorktreeId ? physicalWorkspaceOf(activeWorktreeId) : null
   const activeWorkspaceScope = parseWorkspaceKey(physicalActiveWorktreeId ?? '')
   const isFolderWorkspace = activeWorkspaceScope?.type === 'folder'
-  const hasMultiRepoGitMembers =
-    Boolean(activeWorktree?.taskFolderRoot) &&
-    (activeWorktree?.taskFolderMembers?.some((member) => member.kind === 'git') ?? false)
+  const hasMultiRepoGitMembers = Boolean(activeWorktree?.taskFolderRoot)
   const isFolder =
     isFolderWorkspace || (activeRepo ? isFolderRepo(activeRepo) && !hasMultiRepoGitMembers : false)
   const bot = useBotForWorkspace(isFolderWorkspace ? physicalActiveWorktreeId : null)

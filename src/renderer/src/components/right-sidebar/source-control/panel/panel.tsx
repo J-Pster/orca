@@ -24,7 +24,6 @@ export const SourceControlPanel = memo(function SourceControlPanel() {
   if (isFolder) {
     const hasLocalMultiRepoMembers =
       Boolean(activeWorktree.taskFolderRoot) &&
-      (activeWorktree.taskFolderMembers?.some((member) => member.kind === 'git') ?? false) &&
       (!activeWorktree.hostId || activeWorktree.hostId === 'local')
     if (hasLocalMultiRepoMembers && activeWorktree.taskFolderRoot) {
       return (

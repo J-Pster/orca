@@ -8,8 +8,10 @@ import {
 } from '../../shared/api-keys/api-key-use-limits'
 import {
   CLI_VAULT_DEFAULT_DAILY_LIMIT,
+  validateCliVaultCustomConfig,
   validateCliVaultProfileName,
   type CliVaultAccessMode,
+  type CliVaultCustomConfig,
   type CliVaultEntry,
   type CliVaultProviderId,
   type CliVaultSaveResult,
@@ -44,6 +46,7 @@ export type CliVaultUpsertBundleInput = {
   defaultArgs?: string[]
   accessMode?: CliVaultAccessMode
   dailyLimit?: number | null
+  customConfig?: CliVaultCustomConfig
   files: CliVaultBundleFiles
 }
 
@@ -96,11 +99,8 @@ export class CliVaultStore {
       return read
     }
     const entry = read.value.entries.find((candidate) => candidate.id === id)
-    if (!entry) {
-      return { ok: false, reason: 'not-found' }
-    }
-    const sealedFiles = read.value.bundles[id]
-    if (!sealedFiles) {
+    const sealedFiles = entry ? read.value.bundles[id] : undefined
+    if (!entry || !sealedFiles) {
       return { ok: false, reason: 'not-found' }
     }
     const files: CliVaultBundleFiles = {}
@@ -119,6 +119,12 @@ export class CliVaultStore {
       const nameError = validateCliVaultProfileName(input.name)
       if (nameError) {
         return { ok: false, reason: 'invalid', message: nameError }
+      }
+      if (input.provider === 'custom') {
+        const customError = validateCliVaultCustomConfig(input.customConfig)
+        if (customError) {
+          return { ok: false, reason: 'invalid', message: customError }
+        }
       }
       const read = await file.read()
       if (!read.ok) {
@@ -154,12 +160,15 @@ export class CliVaultStore {
         dailyLimit,
         usage: existing?.usage ?? null,
         fileNames: sealed.value.fileNames,
+        ...(input.provider === 'custom' && input.customConfig
+          ? { customConfig: input.customConfig }
+          : {}),
         createdAt: existing?.createdAt ?? at,
         updatedAt: at,
         lastUsedAt: existing?.lastUsedAt ?? null
       }
       const entries = existing
-        ? read.value.entries.map((candidate) => (candidate.id === id ? entry : candidate))
+        ? read.value.entries.map((c) => (c.id === id ? entry : c))
         : [...read.value.entries, entry]
       const written = await file.write({
         entries,
@@ -220,6 +229,14 @@ export class CliVaultStore {
           message: `A CLI profile named ${normalizedName} already exists.`
         }
       }
+      if (current.provider === 'custom' && input.customConfig !== undefined) {
+        const customError = validateCliVaultCustomConfig(input.customConfig)
+        if (customError) {
+          return { ok: false, reason: 'invalid', message: customError }
+        }
+      }
+      const nextCustomConfig =
+        current.provider === 'custom' ? (input.customConfig ?? current.customConfig) : undefined
       const entry: CliVaultEntry = {
         ...current,
         name: normalizedName,
@@ -230,15 +247,14 @@ export class CliVaultStore {
           ? { botAccess: input.botAccess }
           : {}),
         dailyLimit: isApiKeyDailyLimit(input.dailyLimit) ? input.dailyLimit : current.dailyLimit,
+        ...(nextCustomConfig ? { customConfig: nextCustomConfig } : {}),
         updatedAt: this.now()
       }
       if (!input.botAccess || input.botAccess.mode === 'ask') {
         delete entry.botAccess
       }
       const written = await file.write({
-        entries: read.value.entries.map((candidate) =>
-          candidate.id === current.id ? entry : candidate
-        ),
+        entries: read.value.entries.map((c) => (c.id === current.id ? entry : c)),
         bundles: read.value.bundles
       })
       return written.ok ? { ok: true, entry } : written
@@ -295,8 +311,6 @@ export class CliVaultStore {
 }
 
 let shared: CliVaultStore | null = null
-
 export function cliVaultStore(): CliVaultStore {
-  shared ??= new CliVaultStore()
-  return shared
+  return (shared ??= new CliVaultStore())
 }

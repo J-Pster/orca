@@ -1,4 +1,13 @@
-import type { CliVaultProviderId } from './cli-vault-types'
+import type { CliVaultCustomConfig, CliVaultProviderId } from './cli-vault-types'
+import {
+  classifyDockerCommand,
+  classifyEasCommand,
+  classifyFlyCommand,
+  classifyKubectlCommand,
+  classifySupabaseCommand,
+  classifyVercelCommand,
+  classifyCustomCliCommand
+} from './cli-vault-policy-cloud'
 import {
   classifyAwsCommand,
   classifyGcloudCommand,
@@ -58,7 +67,8 @@ function hasUniversalExfilFlag(args: readonly string[]): string | null {
 
 export function classifyCliCommand(
   provider: CliVaultProviderId,
-  args: readonly string[]
+  args: readonly string[],
+  customConfig?: CliVaultCustomConfig
 ): CliCommandClassification {
   if (args.length === 0) {
     return { kind: 'denied', reason: 'Command arguments are required.' }
@@ -80,6 +90,20 @@ export function classifyCliCommand(
       return classifyTwilioCommand(args)
     case 'stripe':
       return classifyStripeCommand(args)
+    case 'eas':
+      return classifyEasCommand(args)
+    case 'vercel':
+      return classifyVercelCommand(args)
+    case 'fly':
+      return classifyFlyCommand(args)
+    case 'supabase':
+      return classifySupabaseCommand(args)
+    case 'kubectl':
+      return classifyKubectlCommand(args)
+    case 'docker':
+      return classifyDockerCommand(args)
+    case 'custom':
+      return classifyCustomCliCommand(args, customConfig)
   }
 }
 

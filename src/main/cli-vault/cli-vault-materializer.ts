@@ -17,6 +17,7 @@ import {
   CLI_VAULT_MAX_BUNDLE_FILES,
   CLI_VAULT_MAX_FILE_BYTES,
   CLI_VAULT_MAX_TOTAL_BYTES,
+  type CliVaultCustomConfig,
   type CliVaultProviderId
 } from '../../shared/cli-vault/cli-vault-types'
 import {
@@ -72,11 +73,25 @@ async function shredDirectory(dirPath: string): Promise<void> {
 
 export async function collectCredentialFilesFromDir(
   rootDir: string,
-  provider: CliVaultProviderId
+  provider: CliVaultProviderId,
+  customConfig?: CliVaultCustomConfig
 ): Promise<CliVaultBundleFiles> {
-  const spec = getCliVaultProviderSpec(provider)
+  const spec = getCliVaultProviderSpec(provider, customConfig)
   const files: CliVaultBundleFiles = {}
   let totalBytes = 0
+
+  try {
+    const rootInfo = await stat(rootDir)
+    if (rootInfo.isFile()) {
+      const baseName = path.basename(rootDir)
+      if (isSafeVaultRelativePath(baseName) && rootInfo.size <= CLI_VAULT_MAX_FILE_BYTES) {
+        files[baseName] = await readFile(rootDir)
+      }
+      return files
+    }
+  } catch {
+    return files
+  }
 
   async function walk(currentDir: string, prefixPosix: string): Promise<void> {
     let entries
@@ -124,6 +139,15 @@ export async function secureDeleteHostCredentialFiles(
   rootDir: string,
   relPaths: readonly string[]
 ): Promise<void> {
+  try {
+    const info = await stat(rootDir)
+    if (info.isFile()) {
+      await zeroAndRemoveFile(rootDir)
+      return
+    }
+  } catch {
+    return
+  }
   for (const rel of relPaths) {
     if (!isSafeVaultRelativePath(rel)) {
       continue
@@ -181,7 +205,8 @@ export async function withMaterializedCliBundle<T>(
   provider: CliVaultProviderId,
   files: CliVaultBundleFiles,
   run: (ctx: MaterializedCliContext) => Promise<T>,
-  onRefreshed?: (updatedFiles: CliVaultBundleFiles) => Promise<void>
+  onRefreshed?: (updatedFiles: CliVaultBundleFiles) => Promise<void>,
+  customConfig?: CliVaultCustomConfig
 ): Promise<T> {
   const baseDir = await chooseEphemeralBaseDir()
   const rootDir = await mkdtemp(path.join(baseDir, 'orca-clivault-'))
@@ -189,9 +214,25 @@ export async function withMaterializedCliBundle<T>(
     if (process.platform !== 'win32') {
       await chmod(rootDir, 0o700)
     }
-    const subdir = materializedSubdirForProvider(provider)
-    const configDir = subdir ? path.join(rootDir, subdir) : rootDir
-    if (subdir) {
+    const subdir = materializedSubdirForProvider(provider, customConfig)
+    const fileKeys = Object.keys(files)
+    const isSingleHomeFile =
+      provider === 'custom' &&
+      Boolean(subdir) &&
+      fileKeys.length === 1 &&
+      path.posix.basename(subdir) === fileKeys[0]
+    const configDir = isSingleHomeFile
+      ? path.join(
+          rootDir,
+          ...path.posix
+            .dirname(subdir)
+            .split('/')
+            .filter((s) => s && s !== '.')
+        )
+      : subdir
+        ? path.join(rootDir, ...subdir.split('/'))
+        : rootDir
+    if (configDir !== rootDir) {
       await mkdir(configDir, { recursive: true, mode: 0o700 })
     }
     for (const [relPath, bytes] of Object.entries(files)) {
@@ -202,12 +243,13 @@ export async function withMaterializedCliBundle<T>(
       await mkdir(path.dirname(target), { recursive: true, mode: 0o700 })
       await writeFile(target, bytes, { mode: 0o600 })
     }
-    const spec = getCliVaultProviderSpec(provider)
+    const spec = getCliVaultProviderSpec(provider, customConfig)
     const env = spec.buildIsolatedEnv(rootDir, process.platform)
     const secretValues = extractAllSecretsFromBundle(files)
-    const result = await run({ rootDir, configDir, env, secretValues })
+    const refreshTarget = isSingleHomeFile ? path.join(configDir, fileKeys[0]!) : configDir
+    const result = await run({ rootDir, configDir: refreshTarget, env, secretValues })
     if (onRefreshed) {
-      const updated = await collectCredentialFilesFromDir(configDir, provider)
+      const updated = await collectCredentialFilesFromDir(refreshTarget, provider, customConfig)
       if (Object.keys(updated).length > 0 && bundlesDiffer(files, updated)) {
         await onRefreshed(updated)
       }

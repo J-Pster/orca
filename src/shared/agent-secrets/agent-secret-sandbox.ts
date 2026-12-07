@@ -8,7 +8,7 @@
  * - Windows: honestly reports `unavailable` (no fake protection).
  */
 import { spawnProcess } from '@orca/process-host'
-import { existsSync } from 'node:fs'
+import { access } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { CLI_VAULT_PROVIDER_SPECS } from '../cli-vault/cli-vault-providers'
@@ -34,13 +34,13 @@ export type SandboxCommandSpec = {
 const EXTRA_SENSITIVE_HOME_SUBPATHS = ['.ssh', '.gnupg', '.bidchex-secrets', '.netrc', '.npmrc']
 
 /** Returns deduplicated absolute paths that should be concealed from sandboxed agent shells. */
-export function collectSensitiveCredentialPaths(
+export async function collectSensitiveCredentialPaths(
   options: {
     homeDir?: string
     orcaVaultDirs?: readonly string[]
     onlyExisting?: boolean
   } = {}
-): string[] {
+): Promise<string[]> {
   const homeDir = options.homeDir ?? os.homedir()
   const raw = new Set<string>()
   for (const spec of Object.values(CLI_VAULT_PROVIDER_SPECS)) {
@@ -60,7 +60,17 @@ export function collectSensitiveCredentialPaths(
   if (options.onlyExisting === false) {
     return list
   }
-  return list.filter((p) => existsSync(p))
+  const checks = await Promise.all(
+    list.map(async (p) => {
+      try {
+        await access(p)
+        return p
+      } catch {
+        return null
+      }
+    })
+  )
+  return checks.filter((p): p is string => p !== null)
 }
 
 /** Pure argv builder for Linux Bubblewrap (tested directly without spawning bwrap). */
@@ -149,7 +159,7 @@ export async function probeAgentSecretSandbox(
   orcaVaultDirs: readonly string[] = []
 ): Promise<AgentSecretSandboxStatus> {
   const platform = process.platform
-  const hiddenPaths = collectSensitiveCredentialPaths({ orcaVaultDirs })
+  const hiddenPaths = await collectSensitiveCredentialPaths({ orcaVaultDirs })
 
   if (!cachedProbe || cachedProbe.platform !== platform) {
     if (platform === 'linux') {

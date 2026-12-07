@@ -3,6 +3,8 @@ import os from 'node:os'
 import {
   CLI_VAULT_MAX_OUTPUT_BYTES,
   CLI_VAULT_MAX_TIMEOUT_MS,
+  validateCliVaultCustomConfig,
+  type CliVaultCustomConfig,
   type CliVaultEntry,
   type CliVaultImportInput,
   type CliVaultProviderId,
@@ -114,9 +116,15 @@ export async function importHostCliProfile(
   deps: Pick<CliVaultRunnerDeps, 'store' | 'audit' | 'now'>,
   input: CliVaultImportInput
 ): Promise<CliVaultSaveResult> {
-  const spec = getCliVaultProviderSpec(input.provider)
+  if (input.provider === 'custom') {
+    const err = validateCliVaultCustomConfig(input.customConfig)
+    if (err) {
+      return { ok: false, reason: 'invalid', message: err }
+    }
+  }
+  const spec = getCliVaultProviderSpec(input.provider, input.customConfig)
   const nativeDir = spec.resolveNativeConfigDir(os.homedir(), process.env, process.platform)
-  const files = await collectCredentialFilesFromDir(nativeDir, input.provider)
+  const files = await collectCredentialFilesFromDir(nativeDir, input.provider, input.customConfig)
   if (Object.keys(files).length === 0) {
     return {
       ok: false,
@@ -131,6 +139,7 @@ export async function importHostCliProfile(
     defaultArgs: input.defaultArgs,
     accessMode: input.accessMode ?? 'allow-readonly',
     dailyLimit: input.dailyLimit,
+    customConfig: input.customConfig,
     files
   })
   if (!saved.ok) {
@@ -152,6 +161,32 @@ export async function importHostCliProfile(
   return saved
 }
 
+/** Re-imports fresh credentials from `$HOME` into an existing vaulted profile by id. */
+export async function resyncHostCliProfile(
+  deps: Pick<CliVaultRunnerDeps, 'store' | 'audit' | 'now'>,
+  id: string,
+  removeSourceAfterImport = false
+): Promise<CliVaultSaveResult> {
+  const list = await deps.store.list()
+  if (!list.ok) {
+    return list
+  }
+  const entry = list.value.find((candidate) => candidate.id === id)
+  if (!entry) {
+    return { ok: false, reason: 'not-found' }
+  }
+  return importHostCliProfile(deps, {
+    name: entry.name,
+    provider: entry.provider,
+    accountLabel: entry.accountLabel,
+    defaultArgs: entry.defaultArgs,
+    accessMode: entry.accessMode,
+    dailyLimit: entry.dailyLimit,
+    customConfig: entry.customConfig,
+    removeSourceAfterImport
+  })
+}
+
 /**
  * Human-only OAuth sign-in (called from Settings IPC, never RPC): launches the CLI's browser
  * OAuth login inside an isolated ephemeral directory, seals the resulting credentials directly
@@ -165,8 +200,16 @@ export async function signInCliProfile(
     accountLabel?: string
     defaultArgs?: string[]
     accessMode?: CliVaultEntry['accessMode']
+    customConfig?: CliVaultCustomConfig
   }
 ): Promise<CliVaultSaveResult> {
+  if (input.provider === 'custom') {
+    return {
+      ok: false,
+      reason: 'invalid',
+      message: 'Custom CLIs must be signed in natively first, then imported from your home folder.'
+    }
+  }
   const spec = getCliVaultProviderSpec(input.provider)
   let capturedFiles: Record<string, Buffer> = {}
 

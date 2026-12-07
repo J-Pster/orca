@@ -183,7 +183,9 @@ export function registerCliVaultIpcHandlers(ipc: IpcHandleRegistrar): void {
         provider: raw.provider,
         accountLabel: asString(raw.accountLabel) || undefined,
         defaultArgs: asStringArray(raw.defaultArgs),
-        accessMode: isCliVaultAccessMode(raw.accessMode) ? raw.accessMode : 'allow-readonly'
+        accessMode: isCliVaultAccessMode(raw.accessMode) ? raw.accessMode : 'allow-readonly',
+        dailyLimit:
+          raw.dailyLimit === null || typeof raw.dailyLimit === 'number' ? raw.dailyLimit : undefined
       })
     },
     UNTRUSTED

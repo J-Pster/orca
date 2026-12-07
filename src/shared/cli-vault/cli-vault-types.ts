@@ -47,7 +47,8 @@ export const CLI_VAULT_RPC_TIMEOUT_MS = 360_000
 export const CLI_VAULT_MAX_BUNDLE_FILES = 64
 export const CLI_VAULT_MAX_FILE_BYTES = 2 * 1024 * 1024
 export const CLI_VAULT_MAX_TOTAL_BYTES = 8 * 1024 * 1024
-export const CLI_VAULT_DEFAULT_DAILY_LIMIT = 200
+export const CLI_VAULT_DEFAULT_DAILY_LIMIT: number | null = null
+export const CLI_VAULT_SUGGESTED_DAILY_LIMIT = 200
 
 export type CliVaultEntry = {
   id: string

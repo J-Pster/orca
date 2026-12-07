@@ -29,6 +29,7 @@ export type CliVaultApi = {
     accountLabel?: string
     defaultArgs?: string[]
     accessMode?: CliVaultEntry['accessMode']
+    dailyLimit?: number | null
   }) => Promise<CliVaultSaveResult>
   update: (args: CliVaultUpdateInput) => Promise<CliVaultSaveResult>
   resyncFromHost: (args: {

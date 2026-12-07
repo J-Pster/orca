@@ -9,6 +9,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { ApiKeyEntry } from '../../../../../shared/api-keys/api-keys-types'
 import { apiKeyUsesToday } from '../../../../../shared/api-keys/api-key-use-limits'
 import { ApiKeyDialog } from './ApiKeyDialog'
+import { GlobalSecretsSection } from '../cli-vault/GlobalSecretsSection'
 
 // `readAt` dates the list, so "used 3 minutes ago" reads the same on every render until it reloads.
 type Listing = { ok: true; entries: ApiKeyEntry[]; readAt: number } | { ok: false; message: string }
@@ -225,6 +226,7 @@ export function ApiKeysPane(): React.JSX.Element {
           ))}
         </ul>
       )}
+      <GlobalSecretsSection />
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent surface="security" className="sm:max-w-lg">
           {editing !== null ? (

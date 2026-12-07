@@ -42,7 +42,7 @@ export function apiKeyDraftOf(entry: ApiKeyEntry | null): ApiKeyDraft {
     envName: entry?.envName ?? '',
     note: '',
     methods: [...(entry?.allowedMethods ?? API_KEY_DEFAULT_METHODS)],
-    limited: entry ? entry.dailyLimit !== null : true,
+    limited: entry ? entry.dailyLimit !== null : false,
     dailyLimit: String(entry?.dailyLimit ?? API_KEY_DEFAULT_DAILY_LIMIT)
   }
 }

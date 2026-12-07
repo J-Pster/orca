@@ -16,6 +16,9 @@ export function GlobalSecretsSection(): React.JSX.Element {
   const [importOpen, setImportOpen] = useState(false)
 
   const reload = useCallback(async () => {
+    if (!window.api?.cliVault?.getGlobalSecrets) {
+      return
+    }
     const data = await window.api.cliVault.getGlobalSecrets()
     setSnapshot(data)
   }, [])

@@ -200,6 +200,7 @@ export async function signInCliProfile(
     accountLabel?: string
     defaultArgs?: string[]
     accessMode?: CliVaultEntry['accessMode']
+    dailyLimit?: number | null
     customConfig?: CliVaultCustomConfig
   }
 ): Promise<CliVaultSaveResult> {
@@ -261,6 +262,7 @@ export async function signInCliProfile(
     accountLabel: input.accountLabel?.trim() || `${spec.displayName} (${input.name})`,
     defaultArgs: input.defaultArgs,
     accessMode: input.accessMode ?? 'allow-readonly',
+    dailyLimit: input.dailyLimit,
     files: capturedFiles
   })
   if (saved.ok) {

@@ -24,7 +24,6 @@ import { apiKeyUsesToday } from '../../../../../shared/api-keys/api-key-use-limi
 import { SettingsBadge } from '../form-controls/SettingsFormControls'
 import { CliVaultAddDialog } from './CliVaultAddDialog'
 import { CliVaultEditDialog } from './CliVaultEditDialog'
-import { GlobalSecretsSection } from './GlobalSecretsSection'
 
 type Listing =
   | { ok: true; entries: CliVaultEntry[]; readAt: number }
@@ -272,8 +271,6 @@ export function CliVaultPane(): React.JSX.Element {
           })}
         </ul>
       )}
-
-      <GlobalSecretsSection />
 
       <CliVaultAddDialog open={importOpen} onOpenChange={setImportOpen} onSaved={reload} />
 

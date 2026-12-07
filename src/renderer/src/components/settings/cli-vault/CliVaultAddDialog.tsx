@@ -14,6 +14,7 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import {
   CLI_VAULT_PROVIDERS,
+  CLI_VAULT_SUGGESTED_DAILY_LIMIT,
   isCliVaultAccessMode,
   isCliVaultProviderId,
   type CliVaultAccessMode,
@@ -66,6 +67,8 @@ export function CliVaultAddDialog({
   const [accountLabel, setAccountLabel] = useState('')
   const [defaultArgsText, setDefaultArgsText] = useState('')
   const [accessMode, setAccessMode] = useState<CliVaultAccessMode>('allow-readonly')
+  const [unlimited, setUnlimited] = useState(true)
+  const [dailyLimitText, setDailyLimitText] = useState(String(CLI_VAULT_SUGGESTED_DAILY_LIMIT))
   const [customForm, setCustomForm] = useState<CustomCliFormState>(EMPTY_CUSTOM_FORM)
   const [removeSource, setRemoveSource] = useState(false)
   const [busyMode, setBusyMode] = useState<'import' | 'signin' | null>(null)
@@ -77,7 +80,25 @@ export function CliVaultAddDialog({
 
   const parseDefaultArgs = (): string[] => defaultArgsText.trim().split(/\s+/).filter(Boolean)
 
+  const resolveDailyLimit = (): { ok: true; value: number | null } | { ok: false } => {
+    if (unlimited) {
+      return { ok: true, value: null }
+    }
+    const parsed = Number.parseInt(dailyLimitText.trim(), 10)
+    if (!Number.isFinite(parsed) || parsed < 1) {
+      toast.error(
+        t('settings.cliVault.invalidDailyLimit', 'Daily limit must be a positive number.')
+      )
+      return { ok: false }
+    }
+    return { ok: true, value: parsed }
+  }
+
   const submitImport = async (): Promise<void> => {
+    const limit = resolveDailyLimit()
+    if (!limit.ok) {
+      return
+    }
     setBusyMode('import')
     try {
       const result = await window.api.cliVault.importFromHost({
@@ -86,6 +107,7 @@ export function CliVaultAddDialog({
         accountLabel: accountLabel.trim() || undefined,
         defaultArgs: parseDefaultArgs(),
         accessMode,
+        dailyLimit: limit.value,
         ...(provider === 'custom' ? { customConfig: customFormToConfig(customForm) } : {}),
         removeSourceAfterImport: removeSource
       })
@@ -119,6 +141,10 @@ export function CliVaultAddDialog({
   }
 
   const submitSignIn = async (): Promise<void> => {
+    const limit = resolveDailyLimit()
+    if (!limit.ok) {
+      return
+    }
     setBusyMode('signin')
     try {
       const result = await window.api.cliVault.signIn({
@@ -126,7 +152,8 @@ export function CliVaultAddDialog({
         provider,
         accountLabel: accountLabel.trim() || undefined,
         defaultArgs: parseDefaultArgs(),
-        accessMode
+        accessMode,
+        dailyLimit: limit.value
       })
       if (!result.ok) {
         toast.error(
@@ -255,6 +282,32 @@ export function CliVaultAddDialog({
                 </SelectItem>
               </SelectContent>
             </Select>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              {t('settings.cliVault.dailyLimitLabel', 'Daily call limit')}
+            </label>
+            <div className="flex items-center gap-3">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={unlimited}
+                  onChange={(e) => setUnlimited(e.target.checked)}
+                  disabled={busyMode !== null}
+                />
+                {t('settings.cliVault.noLimit', 'No daily limit')}
+              </label>
+              {!unlimited ? (
+                <Input
+                  type="number"
+                  min={1}
+                  className="h-8 w-28"
+                  value={dailyLimitText}
+                  onChange={(e) => setDailyLimitText(e.target.value)}
+                  disabled={busyMode !== null}
+                />
+              ) : null}
+            </div>
           </div>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <input

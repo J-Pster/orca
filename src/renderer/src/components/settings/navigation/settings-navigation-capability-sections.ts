@@ -1,8 +1,11 @@
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
+import { getApiKeysPaneSearchEntries } from '@/components/settings/api-keys/api-keys-search'
+import { getCliVaultPaneSearchEntries } from '@/components/settings/cli-vault/cli-vault-search'
 import { getComputerUsePaneSearchEntries } from '@/components/settings/computer-use/computer-use-search'
 import { getGeneralPaneSearchEntries } from '@/components/settings/general/general-search'
+import { getGlobalRulesPaneSearchEntries } from '@/components/settings/global-rules/global-rules-search'
 import { getIntegrationsPaneSearchEntries } from '@/components/settings/integrations/integrations-search'
 import { getLinearAgentSkillPaneSearchEntries } from '@/components/settings/skills/linear/linear-agent-skill-search'
 import { getMcpServersPaneSearchEntries } from '@/components/settings/mcp-servers/mcp-servers-search'
@@ -22,10 +25,13 @@ import {
   Brain,
   BrushCleaning,
   CircleUserRound,
+  FileText,
+  KeyRound,
   Mic,
   MousePointerClick,
   Network,
   Plug,
+  Shield,
   SlidersHorizontal,
   Smartphone,
   UserCog
@@ -70,6 +76,17 @@ export function buildCapabilitySettingsSections(
       ),
       icon: Brain,
       searchEntries: getAiMemoryPaneSearchEntries(t),
+      group: 'capabilities'
+    },
+    {
+      id: 'global-rules',
+      title: t('settings.globalRules.title', 'Global rules'),
+      description: t(
+        'settings.globalRules.description',
+        'One ~/.agents/AGENTS.md rules file synced to your installed coding agents.'
+      ),
+      icon: FileText,
+      searchEntries: getGlobalRulesPaneSearchEntries(t),
       group: 'capabilities'
     },
     ...(mcpServersAvailable
@@ -139,6 +156,28 @@ export function buildCapabilitySettingsSections(
             ),
             icon: MousePointerClick,
             searchEntries: getComputerUsePaneSearchEntries(),
+            group: 'capabilities'
+          },
+          {
+            id: 'api-keys',
+            title: t('settings.apiKeys.title', 'API keys'),
+            description: t(
+              'settings.apiKeys.description',
+              'Keys your agents can use through Orca without seeing them.'
+            ),
+            icon: KeyRound,
+            searchEntries: getApiKeysPaneSearchEntries(t),
+            group: 'capabilities'
+          },
+          {
+            id: 'cli-vault',
+            title: t('settings.cliVault.title', 'CLI vault & shield'),
+            description: t(
+              'settings.cliVault.description',
+              'Sealed CLI credentials, OAuth logins, and OS sandbox isolation for agents.'
+            ),
+            icon: Shield,
+            searchEntries: getCliVaultPaneSearchEntries(t),
             group: 'capabilities'
           },
           {

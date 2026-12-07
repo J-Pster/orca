@@ -4,10 +4,13 @@ import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observa
 import { AgentsPane } from '../agents/AgentsPane'
 import { AgentDefaultSurfaceSection } from '../agents/surfaces/AgentDefaultSurfaceSection'
 import { ComputerUsePane } from '../computer-use/ComputerUsePane'
+import { ApiKeysPane } from '../api-keys/ApiKeysPane'
+import { CliVaultPane } from '../cli-vault/CliVaultPane'
 import { LinearAgentSkillPane } from '../skills/linear/LinearAgentSkillPane'
 import { OrchestrationPane } from '../orchestration/OrchestrationPane'
 import { VoicePane } from '../voice/VoicePane'
 import { SettingsSection } from '../section-layout/SettingsSection'
+import { GlobalRulesSettings } from '../global-rules/GlobalRulesSettings'
 import { McpServersSettings } from '../mcp-servers/McpServersSettings'
 import { AiMemorySettingsPane } from '../ai-memory/AiMemorySettingsPane'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
@@ -77,6 +80,33 @@ export function renderAiMemorySettingsSection(
         <SettingsHostScopeUnavailableNotice />
       ) : (
         <AiMemorySettingsPane
+          key={runtimeTargetEnvironmentId(model.settingsHostScope.target) ?? 'local'}
+          target={model.settingsHostScope.target}
+        />
+      )}
+    </SettingsSection>
+  )
+}
+
+export function renderGlobalRulesSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element {
+  const { model, navigation, view } = context
+  return (
+    <SettingsSection
+      id="global-rules"
+      title={t('settings.globalRules.title', 'Global rules')}
+      description={t(
+        'settings.globalRules.description',
+        'One ~/.agents/AGENTS.md rules file synced to your installed coding agents.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('global-rules')}
+    >
+      {!view.isSectionMounted('global-rules') ? null : !model.settingsHostScope.available ? (
+        <SettingsHostScopeUnavailableNotice />
+      ) : (
+        <GlobalRulesSettings
           key={runtimeTargetEnvironmentId(model.settingsHostScope.target) ?? 'local'}
           target={model.settingsHostScope.target}
         />
@@ -237,6 +267,30 @@ export function renderDesktopCapabilitySettingsSections(
         searchEntries={navigation.getSectionSearchEntries('computer-use')}
       >
         {view.isSectionMounted('computer-use') ? <ComputerUsePane /> : null}
+      </SettingsSection>
+
+      <SettingsSection
+        id="api-keys"
+        title={t('settings.apiKeys.title', 'API keys')}
+        description={t(
+          'settings.apiKeys.description',
+          'Keys your agents can use through Orca without seeing them.'
+        )}
+        searchEntries={navigation.getSectionSearchEntries('api-keys')}
+      >
+        {view.isSectionMounted('api-keys') ? <ApiKeysPane /> : null}
+      </SettingsSection>
+
+      <SettingsSection
+        id="cli-vault"
+        title={t('settings.cliVault.title', 'CLI vault & shield')}
+        description={t(
+          'settings.cliVault.description',
+          'Sealed CLI credentials, OAuth logins, and OS sandbox isolation for agents.'
+        )}
+        searchEntries={navigation.getSectionSearchEntries('cli-vault')}
+      >
+        {view.isSectionMounted('cli-vault') ? <CliVaultPane /> : null}
       </SettingsSection>
 
       <SettingsSection

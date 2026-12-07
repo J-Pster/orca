@@ -21926,6 +21926,7 @@
         "serverBusyRetryingIn": "Sunucu meşgul · {{duration}} sonra yeniden deneniyor",
         "serverBusyRetryingAttempts": "Sunucu meşgul · yeniden deneniyor ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Sunucu meşgul · yeniden deneniyor",
+        "starting": "{{agent}} başlatılıyor…",
         "waitingFor": "{{agent}} bekleniyor…",
         "sendingTo": "Gönderiliyor: {{agent}}…"
       },

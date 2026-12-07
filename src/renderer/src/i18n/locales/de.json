@@ -21916,6 +21916,7 @@
         "serverBusyRetryingIn": "Server ausgelastet · neuer Versuch in {{duration}}",
         "serverBusyRetryingAttempts": "Server ausgelastet · neuer Versuch ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Server ausgelastet · neuer Versuch",
+        "starting": "{{agent}} wird gestartet…",
         "waitingFor": "Warten auf {{agent}}…",
         "sendingTo": "Wird an {{agent}} gesendet…"
       },

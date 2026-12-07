@@ -21050,6 +21050,7 @@
         "serverBusyRetryingIn": "서버 혼잡 · {{duration}} 후 재시도",
         "serverBusyRetryingAttempts": "서버 혼잡 · 재시도 중 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "서버 혼잡 · 재시도 중",
+        "starting": "{{agent}} 시작 중…",
         "waitingFor": "{{agent}} 응답 대기 중…",
         "sendingTo": "{{agent}}에 보내는 중…"
       },

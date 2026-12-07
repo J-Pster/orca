@@ -53,6 +53,8 @@ export type NativeChatMessageListProps = {
   turnActivity?: NativeChatTurnActivity | null
   /** A person's Stop is ending the live turn: its tail line reads "Stopping…". */
   stopping?: boolean
+  /** The provider child is still starting (spawning or handshaking). */
+  starting?: boolean
   runtimeContext?: RuntimeFileOperationArgs | null
   /** A bot Chat's kickoff view, and a new bot's first screen over the transcript. */
   botHome?: NativeChatBotKickoffView

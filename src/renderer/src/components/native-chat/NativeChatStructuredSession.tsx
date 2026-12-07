@@ -78,10 +78,9 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   const slackMirror = useNativeChatSlackMirror(chatBot, props.sessionId)
   const fileLinkContext = useNativeChatFileLinkContext(props.tabId)
   const provisionalLaunch = useNativeChatProvisionalLaunch(ownerWorktreeId, props.sessionId)
-  const { hostExecution, paneKey, composerRef, questionAnswerInputRef, focusComposer, controller } =
-    useNativeChatStructuredSessionController(props, provisionalLaunch)
-  const activeAgent = hostExecution.agent ?? props.agent
-  const activeProps = activeAgent === props.agent ? props : { ...props, agent: activeAgent }
+  const sessionCtrl = useNativeChatStructuredSessionController(props, provisionalLaunch)
+  const { hostExecution, activeAgent, activeProps, paneKey, composerRef, controller } = sessionCtrl
+  const { questionAnswerInputRef, focusComposer } = sessionCtrl
   useRecheckNativeChatFileLinksWhenTurnEnds(controller.isWorking)
   const { composerError, reportComposerError } = useNativeChatComposerError(
     controller.commandRefusalCauses,
@@ -308,6 +307,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                                 awaitingInput={prompt === null ? null : 'shown'}
                                 turnActivity={controller.turnActivity}
                                 stopping={bot.stopControls.stopping}
+                                starting={hostExecution.starting}
                                 structuredAttachments
                                 runtimeContext={imageRuntimeContext}
                                 deliveryNotices={deliveryNotices}

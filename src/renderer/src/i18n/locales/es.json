@@ -21269,6 +21269,7 @@
         "serverBusyRetryingIn": "Servidor ocupado · reintentando en {{duration}}",
         "serverBusyRetryingAttempts": "Servidor ocupado · reintentando ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Servidor ocupado · reintentando",
+        "starting": "Iniciando {{agent}}…",
         "waitingFor": "Esperando a {{agent}}…",
         "sendingTo": "Enviando a {{agent}}…"
       },

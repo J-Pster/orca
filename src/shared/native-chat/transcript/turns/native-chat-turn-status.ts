@@ -15,6 +15,7 @@ export const NATIVE_CHAT_TURN_STATUS_COPY = {
   working: 'Working…',
   stopping: 'Stopping…',
   compacting: 'Compacting context…',
+  starting: 'Starting {{agent}}…',
   waitingFor: 'Waiting for {{agent}}…',
   /** The same line while the message is still on its way to the agent. */
   sendingTo: 'Sending to {{agent}}…',
@@ -89,6 +90,7 @@ export type NativeChatActiveTurnLabel =
   | { source: 'retry'; retry: AgentSessionTurnRetryActivity }
   | { source: 'activity'; text: string }
   | { source: 'status'; key: 'thinking' | 'working' | 'stopping' }
+  | { source: 'starting'; agentName: string }
   /** `delivering`: the agent has not taken the message yet, so the wait is not for its reply. */
   | { source: 'waiting'; agentName: string; delivering?: true }
   /** The agent is compacting its context: the line is drawn as the compaction row, running. */
@@ -100,6 +102,7 @@ export function describeNativeChatActiveTurnLabel({
   retry = null,
   thinking,
   stopping = false,
+  starting = false,
   waitingFor = null,
   delivering = false
 }: {
@@ -107,6 +110,7 @@ export function describeNativeChatActiveTurnLabel({
   retry?: AgentSessionTurnRetryActivity | null
   thinking: boolean
   stopping?: boolean
+  starting?: boolean
   waitingFor?: string | null
   /** The awaited agent has not taken the message yet. */
   delivering?: boolean
@@ -127,9 +131,12 @@ export function describeNativeChatActiveTurnLabel({
   if (thinking) {
     return { source: 'status', key: 'thinking' }
   }
-  return waitingFor
-    ? { source: 'waiting', agentName: waitingFor, ...(delivering ? { delivering: true } : {}) }
-    : { source: 'status', key: 'working' }
+  if (waitingFor) {
+    return starting
+      ? { source: 'starting', agentName: waitingFor }
+      : { source: 'waiting', agentName: waitingFor, ...(delivering ? { delivering: true } : {}) }
+  }
+  return { source: 'status', key: 'working' }
 }
 
 /** The live tail line's label in English. For platforms without i18n (mobile). */
@@ -141,14 +148,16 @@ export function formatNativeChatActiveTurnLabel(
     ? formatNativeChatRetryLabel(label.retry)
     : label.source === 'activity'
       ? label.text
-      : label.source === 'waiting'
-        ? NATIVE_CHAT_TURN_STATUS_COPY[label.delivering ? 'sendingTo' : 'waitingFor'].replaceAll(
-            '{{agent}}',
-            label.agentName
-          )
-        : label.source === 'compacting'
-          ? NATIVE_CHAT_TURN_STATUS_COPY.compacting
-          : NATIVE_CHAT_TURN_STATUS_COPY[label.key]
+      : label.source === 'starting'
+        ? NATIVE_CHAT_TURN_STATUS_COPY.starting.replaceAll('{{agent}}', label.agentName)
+        : label.source === 'waiting'
+          ? NATIVE_CHAT_TURN_STATUS_COPY[label.delivering ? 'sendingTo' : 'waitingFor'].replaceAll(
+              '{{agent}}',
+              label.agentName
+            )
+          : label.source === 'compacting'
+            ? NATIVE_CHAT_TURN_STATUS_COPY.compacting
+            : NATIVE_CHAT_TURN_STATUS_COPY[label.key]
 }
 
 /** Resolve the turn bar's label in English. For platforms without i18n (mobile). */

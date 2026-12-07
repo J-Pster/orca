@@ -1155,7 +1155,8 @@
       "serverBusyRetryingInAttempts": "서버 혼잡 · {{duration}} 후 재시도 ({{attempt}}/{{maxAttempts}})",
       "serverBusyRetryingIn": "서버 혼잡 · {{duration}} 후 재시도",
       "serverBusyRetryingAttempts": "서버 혼잡 · 재시도 중 ({{attempt}}/{{maxAttempts}})",
-      "serverBusyRetrying": "서버 혼잡 · 재시도 중"
+      "serverBusyRetrying": "서버 혼잡 · 재시도 중",
+      "starting": "{{agent}} 시작 중…"
     },
     "usageLimit": {
       "reached": "{{agent}}이(가) 사용 한도에 도달했습니다.",

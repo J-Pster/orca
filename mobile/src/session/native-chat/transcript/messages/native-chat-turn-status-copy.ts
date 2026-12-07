@@ -103,6 +103,9 @@ export function formatMobileNativeChatActiveTurnLabel(
   if (label.source === 'retry') {
     return formatMobileRetryStatusLabel(label.retry, remainingRetrySeconds, t)
   }
+  if (label.source === 'starting') {
+    return t('chat.turnStatus.starting', 'Starting {{agent}}…', { agent: label.agentName })
+  }
   if (label.source === 'waiting') {
     return t('chat.turnStatus.waitingFor', 'Waiting for {{agent}}…', { agent: label.agentName })
   }

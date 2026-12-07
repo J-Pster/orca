@@ -20765,6 +20765,7 @@
         "serverBusyRetryingIn": "服务器繁忙 · {{duration}}后重试",
         "serverBusyRetryingAttempts": "服务器繁忙 · 正在重试 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "服务器繁忙 · 正在重试",
+        "starting": "正在启动 {{agent}}…",
         "waitingFor": "正在等待 {{agent}}…",
         "sendingTo": "正在发送给 {{agent}}…"
       },

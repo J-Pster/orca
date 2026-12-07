@@ -21635,6 +21635,7 @@
         "serverBusyRetryingIn": "伺服器忙碌 · {{duration}}後重試",
         "serverBusyRetryingAttempts": "伺服器忙碌 · 正在重試 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "伺服器忙碌 · 正在重試",
+        "starting": "正在啟動 {{agent}}…",
         "waitingFor": "正在等待 {{agent}}…",
         "sendingTo": "正在傳送給 {{agent}}…"
       },

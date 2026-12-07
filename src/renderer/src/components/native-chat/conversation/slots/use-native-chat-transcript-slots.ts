@@ -53,6 +53,7 @@ export function useNativeChatTranscriptSlots({
     tailRow: 'awaiting-input' | 'activity' | null
     thinking: boolean
     stopping?: boolean
+    starting?: boolean
     activityText?: string | null
     retry?: AgentSessionTurnRetryActivity | null
     waitingFor?: string | null
@@ -164,6 +165,7 @@ export function useNativeChatTranscriptSlots({
     tailRow,
     thinking,
     stopping = false,
+    starting = false,
     activityText,
     retry = null,
     waitingFor,
@@ -192,6 +194,7 @@ export function useNativeChatTranscriptSlots({
         draws,
         thinking,
         stopping,
+        starting,
         activityText,
         retry,
         waitingFor,
@@ -215,6 +218,7 @@ export function useNativeChatTranscriptSlots({
       liveTurnKey,
       messages,
       stopping,
+      starting,
       thinking,
       turnKeys,
       unresolvedRowIds,

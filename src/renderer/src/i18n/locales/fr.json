@@ -21669,6 +21669,7 @@
         "serverBusyRetryingIn": "Serveur occupé · nouvelle tentative dans {{duration}}",
         "serverBusyRetryingAttempts": "Serveur occupé · nouvelle tentative ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Serveur occupé · nouvelle tentative",
+        "starting": "Démarrage de {{agent}}…",
         "waitingFor": "En attente : {{agent}}…",
         "sendingTo": "Envoi à {{agent}}…"
       },

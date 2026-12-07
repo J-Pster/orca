@@ -31,7 +31,8 @@ function list(
   messages: NativeChatMessage[],
   isWorking: boolean,
   deliveryNotices?: ReadonlyMap<string, NativeChatDeliveryNotice>,
-  activityText?: string
+  activityText?: string,
+  starting = false
 ): React.JSX.Element {
   const session: NativeChatLiveSession = {
     messages,
@@ -49,6 +50,7 @@ function list(
       <NativeChatMessageList
         session={session}
         isWorking={isWorking}
+        starting={starting}
         expandSignal={false}
         deliveryNotices={deliveryNotices}
         turnActivity={activityText ? { kind: 'description', text: activityText } : null}
@@ -63,6 +65,24 @@ const sending = new Map<string, NativeChatDeliveryNotice>([[sent.id, { sending: 
 function activity(): string | null {
   return document.querySelector('[data-native-chat-turn-activity]')?.textContent ?? null
 }
+
+it.each([
+  ['antigravity', 'Antigravity'],
+  ['claude', 'Claude'],
+  ['codex', 'Codex']
+] as const)('shows Starting while %s boots, then Waiting until its first output', (agent, name) => {
+  const view = render(list(agent, [sent], false, sending, undefined, true))
+  expect(activity()).toBe(`Starting ${name}…`)
+
+  view.rerender(list(agent, [sent], true, undefined, undefined, true))
+  expect(activity()).toBe(`Starting ${name}…`)
+
+  view.rerender(list(agent, [sent], true, undefined, undefined, false))
+  expect(activity()).toBe(`Waiting for ${name}…`)
+
+  view.rerender(list(agent, [sent, row('reply', 'assistant', 'Looking.')], true))
+  expect(activity()).toBe('Working…')
+})
 
 it.each([
   ['claude', 'Claude'],

@@ -23164,6 +23164,7 @@
         "serverBusyRetryingIn": "Сервер занят · повтор через {{duration}}",
         "serverBusyRetryingAttempts": "Сервер занят · повтор ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Сервер занят · повтор",
+        "starting": "Запуск {{agent}}…",
         "waitingFor": "Ожидание агента {{agent}}…",
         "sendingTo": "Отправка агенту {{agent}}…"
       },

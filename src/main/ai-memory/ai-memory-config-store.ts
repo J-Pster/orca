@@ -219,11 +219,12 @@ export class AiMemoryConfigStore {
       string,
       Omit<AiMemoryProviderConfig, 'authToken'> & { sealedAuthToken?: string }
     > = {}
+    const normalizedProviders: Record<string, AiMemoryProviderConfig> = {}
     const nextPreserved = new Map(this.preservedSealedTokens)
-    for (const [id, providerConfig] of Object.entries(config.providers)) {
-      const { authToken, ...rest } = providerConfig
+    for (const [id, { authToken, ...rest }] of Object.entries(config.providers)) {
       const trimmedToken = authToken?.trim()
       const preserved = nextPreserved.get(id)
+      normalizedProviders[id] = trimmedToken ? { ...rest, authToken: trimmedToken } : rest
       if (trimmedToken) {
         nextPreserved.delete(id)
         sanitizedProviders[id] = { ...rest, sealedAuthToken: sealAuthToken(trimmedToken) }
@@ -247,15 +248,10 @@ export class AiMemoryConfigStore {
       encoding: 'utf8',
       mode: 0o600
     })
-    try {
-      await chmod(tempPath, 0o600)
-    } catch {
-      // Best-effort on Windows.
-    }
+    await chmod(tempPath, 0o600).catch(() => undefined)
     await rename(tempPath, this.configPath)
     this.preservedSealedTokens = nextPreserved
-    this.cached = config
-    return config
+    return (this.cached = { ...config, providers: normalizedProviders })
   }
 
   save(config: AiMemoryGlobalConfig): Promise<AiMemoryGlobalConfig> {

@@ -126,7 +126,7 @@ export function AiMemorySettingsPane({
         serverUrl: serverUrl.trim(),
         dataDir: dataDir.trim(),
         binaryPath: binaryPath.trim(),
-        authToken: authToken.trim(),
+        ...(authTokenDirty ? { authToken: authToken.trim() } : {}),
         defaultWorkspace: defaultWorkspace.trim() || 'default'
       })
       const latencyMs = Math.max(1, Date.now() - startedAt)
@@ -371,9 +371,17 @@ export function AiMemorySettingsPane({
               }}
               placeholder={t(
                 'settings.aiMemory.authTokenPlaceholder',
-                'Bearer token if auth is enabled'
+                'Auto-detected locally when left blank'
               )}
             />
+            {status.authSource === 'auto-detected' && !authToken.trim() ? (
+              <p className="text-2xs text-muted-foreground">
+                {t(
+                  'settings.aiMemory.authTokenAutoDetected',
+                  'Using local bearer token auto-detected from your data directory.'
+                )}
+              </p>
+            ) : null}
           </div>
 
           <AiMemoryConnectionResult result={testResult} fallbackError={status.error} />

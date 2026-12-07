@@ -1,21 +1,14 @@
 import type { AiMemoryProviderConfig } from '../../../shared/ai-memory/ai-memory-types'
+import { resolveAkitaAuthToken } from './akita-ai-memory-auth'
+import { normalizeServerUrl } from './akita-ai-memory-cli'
+
+export { normalizeServerUrl }
 
 const DEFAULT_TIMEOUT_MS = 15_000
 
 export type AkitaHttpResult<T = unknown> =
   | { ok: true; status: number; data: T }
   | { ok: false; status: number; error: string }
-
-export function normalizeServerUrl(serverUrl: string): string {
-  const trimmed = serverUrl.trim().replace(/\/+$/, '')
-  if (!trimmed) {
-    return 'http://127.0.0.1:49374'
-  }
-  if (/^https?:\/\//i.test(trimmed)) {
-    return trimmed
-  }
-  return `http://${trimmed}`
-}
 
 export async function akitaHttpRequest(
   config: AiMemoryProviderConfig,
@@ -24,18 +17,24 @@ export async function akitaHttpRequest(
     method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
     body?: unknown
     timeoutMs?: number
+    resolvedAuthToken?: string
   } = {}
 ): Promise<AkitaHttpResult<unknown>> {
   const baseUrl = normalizeServerUrl(config.serverUrl)
   const url = `${baseUrl}${endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`}`
+  const authToken =
+    'resolvedAuthToken' in options
+      ? options.resolvedAuthToken?.trim()
+      : (await resolveAkitaAuthToken(config)).token
+
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
 
   const headers: Record<string, string> = {
     Accept: 'application/json'
   }
-  if (config.authToken?.trim()) {
-    headers.Authorization = `Bearer ${config.authToken.trim()}`
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`
   }
   let serializedBody: string | undefined
   if (options.body !== undefined) {
@@ -51,16 +50,18 @@ export async function akitaHttpRequest(
       signal: controller.signal
     })
     const text = await response.text()
+    const trimmedText = text.trim()
     if (!response.ok) {
       let message = `HTTP ${response.status}`
-      if (text) {
+      if (trimmedText) {
         try {
-          const parsed: unknown = JSON.parse(text)
-          message = isRecord(parsed)
-            ? (readString(parsed, 'error', 'message') ?? text.slice(0, 240))
-            : text.slice(0, 240)
+          const parsed: unknown = JSON.parse(trimmedText)
+          const parsedMessage = isRecord(parsed)
+            ? readString(parsed, 'error', 'message')?.trim()
+            : undefined
+          message = parsedMessage || trimmedText.slice(0, 240)
         } catch {
-          message = text.slice(0, 240)
+          message = trimmedText.slice(0, 240)
         }
       }
       return { ok: false, status: response.status, error: message }

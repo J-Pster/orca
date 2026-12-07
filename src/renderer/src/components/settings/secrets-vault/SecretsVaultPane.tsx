@@ -90,6 +90,12 @@ export function SecretsVaultPane(): React.JSX.Element {
                   'When enabled, new agent sessions launch inside the OS sandbox so ~/.aws, ~/.config/gh, ~/.ssh, etc. appear empty to AI agents while your own terminals keep normal access.'
                 )}
               </p>
+              <p className="text-2xs text-muted-foreground/85">
+                {t(
+                  'settings.secretsVault.shieldTradeoffs',
+                  'Trade-offs when on: blocks sudo/setuid, SSH git/GPG signing (~/.ssh, ~/.gnupg), private ~/.npmrc auth, external process visibility (ps/kill), and nested sandboxes. When off, vaulted CLIs, API keys, and sealed secrets still stay encrypted in Orca with output scrubbing — only plaintext files left on disk remain readable.'
+                )}
+              </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2 pt-0.5">

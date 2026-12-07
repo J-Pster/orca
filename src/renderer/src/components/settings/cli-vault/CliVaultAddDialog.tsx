@@ -1,0 +1,273 @@
+import { useState } from 'react'
+import { Download, Loader2, LogIn } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { useTranslate } from '@/i18n/use-translate'
+import {
+  CLI_VAULT_PROVIDERS,
+  isCliVaultAccessMode,
+  isCliVaultProviderId,
+  type CliVaultAccessMode,
+  type CliVaultProviderId
+} from '../../../../../shared/cli-vault/cli-vault-types'
+
+const PROVIDER_LABELS: Record<CliVaultProviderId, string> = {
+  aws: 'AWS CLI',
+  gh: 'GitHub CLI (gh)',
+  gcloud: 'Google Cloud (gcloud)',
+  sentry: 'Sentry CLI',
+  twilio: 'Twilio CLI',
+  stripe: 'Stripe CLI'
+}
+
+type CliVaultAddDialogProps = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onSaved: () => Promise<void>
+}
+
+export function CliVaultAddDialog({
+  open,
+  onOpenChange,
+  onSaved
+}: CliVaultAddDialogProps): React.JSX.Element {
+  const t = useTranslate()
+  const [provider, setProvider] = useState<CliVaultProviderId>('aws')
+  const [name, setName] = useState('aws-default')
+  const [accountLabel, setAccountLabel] = useState('')
+  const [defaultArgsText, setDefaultArgsText] = useState('')
+  const [accessMode, setAccessMode] = useState<CliVaultAccessMode>('allow-readonly')
+  const [removeSource, setRemoveSource] = useState(false)
+  const [busyMode, setBusyMode] = useState<'import' | 'signin' | null>(null)
+
+  const handleProviderChange = (next: CliVaultProviderId): void => {
+    setProvider(next)
+    setName(`${next}-default`)
+  }
+
+  const parseDefaultArgs = (): string[] => defaultArgsText.trim().split(/\s+/).filter(Boolean)
+
+  const submitImport = async (): Promise<void> => {
+    setBusyMode('import')
+    try {
+      const result = await window.api.cliVault.importFromHost({
+        name: name.trim(),
+        provider,
+        accountLabel: accountLabel.trim() || undefined,
+        defaultArgs: parseDefaultArgs(),
+        accessMode,
+        removeSourceAfterImport: removeSource
+      })
+      if (!result.ok) {
+        toast.error(
+          'message' in result
+            ? result.message
+            : t('settings.cliVault.importFailed', 'Could not import CLI credentials.')
+        )
+        return
+      }
+      toast.success(
+        removeSource
+          ? t(
+              'settings.cliVault.importedWiped',
+              'Sealed {{name}} and removed plaintext home files.',
+              { name: result.entry.name }
+            )
+          : t('settings.cliVault.imported', 'Sealed {{name}} into Orca CLI vault.', {
+              name: result.entry.name
+            })
+      )
+      onOpenChange(false)
+      await onSaved()
+    } finally {
+      setBusyMode(null)
+    }
+  }
+
+  const submitSignIn = async (): Promise<void> => {
+    setBusyMode('signin')
+    try {
+      const result = await window.api.cliVault.signIn({
+        name: name.trim(),
+        provider,
+        accountLabel: accountLabel.trim() || undefined,
+        defaultArgs: parseDefaultArgs(),
+        accessMode
+      })
+      if (!result.ok) {
+        toast.error(
+          'message' in result
+            ? result.message
+            : t('settings.cliVault.signInFailed', 'CLI sign-in failed.')
+        )
+        return
+      }
+      toast.success(
+        t('settings.cliVault.signedIn', 'Signed in and sealed {{name}}.', {
+          name: result.entry.name
+        })
+      )
+      onOpenChange(false)
+      await onSaved()
+    } finally {
+      setBusyMode(null)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => !busyMode && onOpenChange(next)}>
+      <DialogContent surface="security" className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t('settings.cliVault.modalTitle', 'Add vaulted CLI profile')}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 text-sm">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">
+              {t('settings.cliVault.providerLabel', 'CLI provider')}
+            </label>
+            <Select
+              value={provider}
+              onValueChange={(value) => {
+                if (isCliVaultProviderId(value)) {
+                  handleProviderChange(value)
+                }
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CLI_VAULT_PROVIDERS.map((id) => (
+                  <SelectItem key={id} value={id}>
+                    {PROVIDER_LABELS[id]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">
+              {t('settings.cliVault.profileNameLabel', 'Profile name')}
+            </label>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('settings.cliVault.profileNamePlaceholder', 'bidchex-aws')}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">
+              {t('settings.cliVault.accountLabel', 'Account label (optional)')}
+            </label>
+            <Input
+              value={accountLabel}
+              onChange={(e) => setAccountLabel(e.target.value)}
+              placeholder={t(
+                'settings.cliVault.accountPlaceholder',
+                'BidChexProduction / joao@bidchex.com'
+              )}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">
+              {t('settings.cliVault.defaultFlagsLabel', 'Default flags (optional)')}
+            </label>
+            <Input
+              value={defaultArgsText}
+              onChange={(e) => setDefaultArgsText(e.target.value)}
+              placeholder={t(
+                'settings.cliVault.defaultFlagsPlaceholder',
+                '--profile BidChexProduction --region us-east-1'
+              )}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">
+              {t('settings.cliVault.agentAccessLabel', 'Agent access')}
+            </label>
+            <Select
+              value={accessMode}
+              onValueChange={(value) => {
+                if (isCliVaultAccessMode(value)) {
+                  setAccessMode(value)
+                }
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="allow-readonly">
+                  {t(
+                    'settings.cliVault.modeAllowReadonly',
+                    'Allow read-only commands, ask for mutations'
+                  )}
+                </SelectItem>
+                <SelectItem value="ask">
+                  {t('settings.cliVault.modeAsk', 'Ask every time')}
+                </SelectItem>
+                <SelectItem value="never">
+                  {t('settings.cliVault.modeNever', 'Never allow agents')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={removeSource}
+              onChange={(e) => setRemoveSource(e.target.checked)}
+            />
+            <span>
+              {t(
+                'settings.cliVault.shredSourceLabel',
+                'Shred plaintext credentials from home folder after importing into Orca vault'
+              )}
+            </span>
+          </label>
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            <Button
+              variant="ghost"
+              disabled={busyMode !== null}
+              onClick={() => onOpenChange(false)}
+            >
+              {t('common.cancel', 'Cancel')}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busyMode !== null || !name.trim()}
+              onClick={() => void submitSignIn()}
+            >
+              {busyMode === 'signin' ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <LogIn className="size-3.5" />
+              )}
+              {t('settings.cliVault.signInOauth', 'Sign in (OAuth)')}
+            </Button>
+            <Button
+              disabled={busyMode !== null || !name.trim()}
+              onClick={() => void submitImport()}
+            >
+              {busyMode === 'import' ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Download className="size-3.5" />
+              )}
+              {t('settings.cliVault.importFromHome', 'Import from home')}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

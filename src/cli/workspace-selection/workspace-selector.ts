@@ -59,6 +59,25 @@ export async function resolveCurrentWorktreeSelector(
   return (await resolveCurrentWorktreeSelection(cwd, client, purpose)).selector
 }
 
+/** Resolves the caller's own workspace id from ORCA_AGENT_SESSION_ID when no terminal workspace
+ *  env var is set, so equal-depth workspaces sharing the same cwd never hit selector_ambiguous. */
+async function resolveCallerChatWorkspaceIds(client: RuntimeClient): Promise<string[]> {
+  if (client.isRemote || isLaunchedByAnotherRuntime(process.env, client.userDataPath)) {
+    return []
+  }
+  const sessionId = createChatCallerEvidence(process.env)?.agentSessionId
+  if (!sessionId) {
+    return []
+  }
+  const found = await client
+    .call<OrchestrationPartyLocationResult>('orchestration.partyLocation', {
+      address: `${ORCA_SESSION_ADDRESS_PREFIX}${sessionId}`
+    })
+    .catch(() => null)
+  const location = found?.result.location
+  return location?.kind === 'chat' && location.worktreeId ? [location.worktreeId] : []
+}
+
 export async function resolveCurrentWorktreeSelection(
   cwd: string,
   client: RuntimeClient,
@@ -66,12 +85,18 @@ export async function resolveCurrentWorktreeSelection(
 ): Promise<HostScopedWorktreeSelection> {
   assertLocalCwdWorktreeSelector('current', client)
 
+  const envCallerIds = getCallerWorkspaceIds()
+  // Run catalog fetch and chat caller lookup in parallel so disambiguation adds zero latency.
+  const [catalog, chatCallerIds] = await Promise.all([
+    readEnclosingWorkspaceCatalog(client, cwd),
+    envCallerIds.length > 0 ? Promise.resolve<string[]>([]) : resolveCallerChatWorkspaceIds(client)
+  ])
   // Preserve the repo id: duplicate registrations can make a bare path selector ambiguous.
   const selection = selectEnclosingWorktreeSelectionOnHost(
-    await readEnclosingWorkspaceCatalog(client, cwd),
+    catalog,
     cwd,
     getCallerExecutionHostId(),
-    getCallerWorkspaceIds(),
+    envCallerIds.length > 0 ? envCallerIds : chatCallerIds,
     purpose
   )
   if (!selection) {

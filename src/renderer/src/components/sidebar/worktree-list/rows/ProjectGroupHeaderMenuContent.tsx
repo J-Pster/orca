@@ -1,5 +1,13 @@
 import React from 'react'
-import { Layers, Pencil, RefreshCw, Shapes, SlidersHorizontal, Trash2 } from 'lucide-react'
+import {
+  Layers,
+  Pencil,
+  RefreshCw,
+  RotateCcw,
+  Shapes,
+  SlidersHorizontal,
+  Trash2
+} from 'lucide-react'
 import { toast } from 'sonner'
 import {
   DropdownMenuContent,
@@ -16,6 +24,7 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import { getFolderProjectGroupRefreshHandler } from './project-group-folder-refresh'
+import { useDeletedWorkspaces } from '../../workspace-actions/deletion/use-deleted-workspaces'
 import { stopRepoHeaderMenuEvent } from './header-event-guards'
 
 export function ProjectGroupHeaderMenuContent({
@@ -36,6 +45,7 @@ export function ProjectGroupHeaderMenuContent({
   onDelete: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const deletedCount = useDeletedWorkspaces().length
   const onRefresh = getFolderProjectGroupRefreshHandler(projectGroup, onRefreshProjectGroup)
   const settingsGroup =
     projectGroup && getProjectGroupSettingsSectionId(projectGroup) ? projectGroup : null
@@ -111,6 +121,21 @@ export function ProjectGroupHeaderMenuContent({
       <DropdownMenuItem onSelect={() => onRename(groupId, label, hostId)}>
         <Pencil className="size-3.5" />
         {t('auto.components.sidebar.WorktreeList.4d7b73658c', 'Rename group')}
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onSelect={() => useAppStore.getState().openModal('recently-deleted-workspaces')}
+      >
+        <RotateCcw className="size-3.5" />
+        <span className="flex flex-1 items-center justify-between gap-3">
+          <span>
+            {t('auto.components.sidebar.deletedWorkspaces.menuLabel', 'Recently Deleted')}
+          </span>
+          {deletedCount > 0 ? (
+            <span className="font-mono text-2xs text-muted-foreground tabular-nums">
+              {deletedCount}
+            </span>
+          ) : null}
+        </span>
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" onSelect={() => onDelete(groupId, label, hostId)}>

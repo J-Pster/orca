@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
-import { KeyRound, ShieldAlert, ShieldCheck, Terminal } from 'lucide-react'
+import { HelpCircle, KeyRound, ShieldAlert, ShieldCheck, Terminal } from 'lucide-react'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AgentSecretSandboxStatus } from '../../../../../shared/agent-secrets/agent-secret-sandbox'
 import { SettingsBadge } from '../form-controls/SettingsFormControls'
 import { ApiKeysPane } from '../api-keys/ApiKeysPane'
 import { CliVaultPane } from '../cli-vault/CliVaultPane'
+import { AgentSecretShieldInfoDialog } from './AgentSecretShieldInfoDialog'
 import { SecretsEnvironmentManager } from './SecretsEnvironmentManager'
 
 export function SecretsVaultPane(): React.JSX.Element {
   const t = useTranslate()
   const [shield, setShield] = useState<AgentSecretSandboxStatus | null>(null)
   const [togglingShield, setTogglingShield] = useState(false)
+  const [shieldInfoOpen, setShieldInfoOpen] = useState(false)
 
   const reloadShield = useCallback(async () => {
     if (!window.api?.cliVault?.getShieldStatus) {
@@ -76,24 +79,30 @@ export function SecretsVaultPane(): React.JSX.Element {
                     {t('settings.secretsVault.shieldActiveBadge', 'Auto-shield on')}
                   </SettingsBadge>
                 ) : null}
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  className="size-6 text-muted-foreground hover:text-foreground"
+                  aria-label={t(
+                    'settings.secretsVault.shieldInfoAria',
+                    'Learn how Agent Secret Shield works and its trade-offs'
+                  )}
+                  onClick={() => setShieldInfoOpen(true)}
+                >
+                  <HelpCircle className="size-3.5" />
+                </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                {shield?.detail ??
-                  t(
-                    'settings.cliVault.shieldLoading',
-                    'Checking OS sandbox capability for hiding credential files from agent shells.'
-                  )}
-              </p>
-              <p className="text-2xs text-muted-foreground">
                 {t(
-                  'settings.secretsVault.shieldToggleHint',
-                  'When enabled, new agent sessions launch inside the OS sandbox so ~/.aws, ~/.config/gh, ~/.ssh, etc. appear empty to AI agents while your own terminals keep normal access.'
+                  'settings.secretsVault.shieldShortSummary',
+                  'Optional OS sandbox that hides plaintext files on disk (~/.aws, ~/.config/gh, ~/.ssh) from agents. Vaulted CLIs, API keys, and sealed secrets stay protected even when off.'
                 )}
               </p>
               <p className="text-2xs text-muted-foreground/85">
                 {t(
-                  'settings.secretsVault.shieldTradeoffs',
-                  'Trade-offs when on: blocks sudo/setuid, SSH git/GPG signing (~/.ssh, ~/.gnupg), private ~/.npmrc auth, external process visibility (ps/kill), and nested sandboxes. When off, vaulted CLIs, API keys, and sealed secrets still stay encrypted in Orca with output scrubbing — only plaintext files left on disk remain readable.'
+                  'settings.secretsVault.shieldShortCaveat',
+                  'May block sudo, SSH git/GPG, private ~/.npmrc, or external ps/kill. Click ? for full details.'
                 )}
               </p>
             </div>
@@ -111,6 +120,13 @@ export function SecretsVaultPane(): React.JSX.Element {
           </div>
         </div>
       </div>
+
+      <AgentSecretShieldInfoDialog
+        open={shieldInfoOpen}
+        onOpenChange={setShieldInfoOpen}
+        hiddenPathsCount={shield?.hiddenPaths.length ?? 0}
+        backend={shield?.backend ?? 'sandbox'}
+      />
 
       <div className="space-y-2.5">
         <div className="flex items-center gap-1.5 text-sm font-medium">

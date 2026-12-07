@@ -1,6 +1,7 @@
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
+import { getApiKeysPaneSearchEntries } from '@/components/settings/api-keys/api-keys-search'
 import { getComputerUsePaneSearchEntries } from '@/components/settings/computer-use/computer-use-search'
 import { getGeneralPaneSearchEntries } from '@/components/settings/general/general-search'
 import { getIntegrationsPaneSearchEntries } from '@/components/settings/integrations/integrations-search'
@@ -22,6 +23,7 @@ import {
   Brain,
   BrushCleaning,
   CircleUserRound,
+  KeyRound,
   Mic,
   MousePointerClick,
   Network,
@@ -139,6 +141,17 @@ export function buildCapabilitySettingsSections(
             ),
             icon: MousePointerClick,
             searchEntries: getComputerUsePaneSearchEntries(),
+            group: 'capabilities'
+          },
+          {
+            id: 'api-keys',
+            title: t('settings.apiKeys.title', 'API keys'),
+            description: t(
+              'settings.apiKeys.description',
+              'Keys your agents can use through Orca without seeing them.'
+            ),
+            icon: KeyRound,
+            searchEntries: getApiKeysPaneSearchEntries(t),
             group: 'capabilities'
           },
           {

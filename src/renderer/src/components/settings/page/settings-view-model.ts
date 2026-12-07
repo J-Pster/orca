@@ -1,4 +1,3 @@
-import { buildProjectNavSections } from '../navigation/settings-project-nav-sections'
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
 import { useCallback, useEffect, useRef } from 'react'
 import type { SettingsNavGroup } from '@/components/settings/navigation/settings-navigation-types'
@@ -197,15 +196,16 @@ export type SettingsNavigationActions = ReturnType<typeof useSettingsNavigationA
 export function buildSettingsViewModel(
   model: Pick<
     SettingsStoreModel,
-    | 'repos'
-    | 'projectGroups'
     | 'settingsSearchQuery'
     | 'activeSectionId'
     | 'settingsProjectList'
     | 'settingsProjectHostSelection'
     | 'settingsProjectSetupSelection'
   >,
-  navigation: Pick<SettingsNavigationModel, 'visibleNavSections' | 'neededSectionIds'>,
+  navigation: Pick<
+    SettingsNavigationModel,
+    'projectNavSections' | 'projectTree' | 'visibleNavSections' | 'neededSectionIds'
+  >,
   t: Translate = translate
 ) {
   const generalNavSections = navigation.visibleNavSections.filter(
@@ -222,10 +222,9 @@ export function buildSettingsViewModel(
       sections: generalNavSections.filter((section) => section.group === group.id)
     }))
     .filter((group) => group.sections.length > 0 || group.id === 'setup')
-  const projectBySection = new Map(
-    model.settingsProjectList.map((project) => [`repo-${project.representativeRepoId}`, project])
+  const activeProject = model.settingsProjectList.find(
+    (project) => `repo-${project.representativeRepoId}` === model.activeSectionId
   )
-  const activeProject = projectBySection.get(model.activeSectionId)
   const selection = activeProject
     ? getSettingsEntryHostSelection(
         activeProject,
@@ -236,15 +235,6 @@ export function buildSettingsViewModel(
   const activeCheckout = activeProject
     ? getSettingsProjectSelectedSetup(activeProject.setups, selection?.hostId, selection?.setupId)
     : undefined
-  const repoNavSections = buildProjectNavSections(
-    navigation.visibleNavSections.filter((section) => section.group === 'repositories'),
-    model.repos,
-    model.projectGroups
-  ).map((section) => ({
-    ...section,
-    project: projectBySection.get(section.id),
-    activeCheckout: section.id === model.activeSectionId ? activeCheckout : undefined
-  }))
   const isSectionMounted = (sectionId: string): boolean =>
     navigation.neededSectionIds.has(sectionId)
   const isFocusedShortcutsPane =
@@ -256,7 +246,9 @@ export function buildSettingsViewModel(
 
   return {
     generalNavGroups,
-    repoNavSections,
+    repoNavSections: navigation.projectNavSections,
+    projectTree: navigation.projectTree,
+    activeCheckout,
     isSectionMounted,
     isFocusedShortcutsPane,
     isFocusedSetupGuidePane,

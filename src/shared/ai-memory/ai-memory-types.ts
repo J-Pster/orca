@@ -55,6 +55,8 @@ export type AiMemoryGlobalConfig = {
   unlinkedRepoIds?: string[]
 }
 
+export type AiMemoryAuthSource = 'configured' | 'auto-detected' | 'none'
+
 export type AiMemoryStatus = {
   providerId: AiMemoryProviderId
   providerName: string
@@ -67,6 +69,7 @@ export type AiMemoryStatus = {
   binaryPath?: string
   projectCount?: number
   pageCount?: number
+  authSource?: AiMemoryAuthSource
   error?: string
 }
 

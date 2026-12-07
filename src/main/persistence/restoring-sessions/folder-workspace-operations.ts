@@ -145,6 +145,7 @@ export class FolderWorkspacePersistenceOperations {
         | 'lastTerminalUseAt'
         | 'diffComments'
         | 'externalConversations'
+        | 'botOwner'
       >
     > &
       WorkspaceAttachmentMutation &
@@ -210,18 +211,6 @@ export class FolderWorkspacePersistenceOperations {
         ? linkedTaskSourceContext
         : null
     }
-    if (updates.comment !== undefined) {
-      workspace.comment = updates.comment
-    }
-    if (updates.isArchived !== undefined) {
-      workspace.isArchived = updates.isArchived
-    }
-    if (updates.isUnread !== undefined) {
-      workspace.isUnread = updates.isUnread
-    }
-    if (updates.isPinned !== undefined) {
-      workspace.isPinned = updates.isPinned
-    }
     if (updates.sortOrder !== undefined && Number.isFinite(updates.sortOrder)) {
       workspace.sortOrder = updates.sortOrder
     }
@@ -258,8 +247,17 @@ export class FolderWorkspacePersistenceOperations {
     if (updates.diffComments !== undefined || updates.deliveredDiffCommentSnapshots !== undefined) {
       workspace.diffComments = applyDiffCommentWrite(workspace.diffComments, updates)
     }
-    if (updates.externalConversations !== undefined) {
-      workspace.externalConversations = updates.externalConversations
+    for (const key of [
+      'comment',
+      'isArchived',
+      'isUnread',
+      'isPinned',
+      'externalConversations',
+      'botOwner'
+    ] as const) {
+      if (updates[key] !== undefined) {
+        Object.assign(workspace, { [key]: updates[key] })
+      }
     }
     workspace.updatedAt = Date.now()
     this.operations.scheduleSave(

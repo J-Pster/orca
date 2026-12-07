@@ -5,10 +5,24 @@ import { parse as parseToml } from 'smol-toml'
 import { runProcess } from '@orca/process-host'
 import type { AiMemoryProviderConfig } from '../../../shared/ai-memory/ai-memory-types'
 import type { DetectedRepoMarker } from '../ai-memory-provider'
-import { isRecord, normalizeServerUrl } from './akita-ai-memory-http'
 
 const MARKER_FILENAME = '.ai-memory.toml'
 const DEFAULT_CLI_TIMEOUT_MS = 60_000
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function normalizeServerUrl(serverUrl: string): string {
+  const trimmed = serverUrl.trim().replace(/\/+$/, '')
+  if (!trimmed) {
+    return 'http://127.0.0.1:49374'
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed
+  }
+  return `http://${trimmed}`
+}
 
 async function fileExists(targetPath: string): Promise<boolean> {
   try {
@@ -103,7 +117,8 @@ export async function runAkitaCli(
   args: string[],
   options: { cwd?: string; timeoutMs?: number } = {}
 ): Promise<AkitaCliResult> {
-  const binary = config.binaryPath.trim() || (await detectAkitaBinaryPath(config.dataDir))
+  const effectiveDataDir = config.dataDir.trim() || getDefaultAkitaDataDir()
+  const binary = config.binaryPath.trim() || (await detectAkitaBinaryPath(effectiveDataDir))
   const env: NodeJS.ProcessEnv = { ...process.env }
   if (config.dataDir.trim()) {
     env.AI_MEMORY_DATA_DIR = config.dataDir.trim()

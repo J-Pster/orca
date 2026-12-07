@@ -20,6 +20,7 @@ import type {
   AiMemoryProviderSetupResult,
   DetectedRepoMarker
 } from '../ai-memory-provider'
+import { resolveAkitaAuthToken } from './akita-ai-memory-auth'
 import {
   detectAkitaBinaryPath,
   detectAkitaServerUrl,
@@ -88,10 +89,12 @@ export class AkitaAiMemoryProvider implements AiMemoryProvider {
 
   async getStatus(config: AiMemoryProviderConfig): Promise<AiMemoryStatus> {
     const serverUrl = normalizeServerUrl(config.serverUrl)
+    const resolvedAuth = await resolveAkitaAuthToken(config)
+    const requestOptions = { timeoutMs: 5_000, resolvedAuthToken: resolvedAuth.token }
     const [versionRes, adminRes, projectsRes] = await Promise.all([
       runAkitaCli(config, ['--version'], { timeoutMs: 8_000 }),
-      akitaHttpRequest(config, '/admin/status', { timeoutMs: 5_000 }),
-      akitaHttpRequest(config, '/api/v1/projects', { timeoutMs: 5_000 })
+      akitaHttpRequest(config, '/admin/status', requestOptions),
+      akitaHttpRequest(config, '/api/v1/projects', requestOptions)
     ])
 
     const installed = versionRes.ok
@@ -118,6 +121,7 @@ export class AkitaAiMemoryProvider implements AiMemoryProvider {
       binaryPath: config.binaryPath,
       projectCount: projects.length,
       pageCount,
+      authSource: resolvedAuth.source,
       error: running
         ? undefined
         : `Server unreachable at ${serverUrl} (${adminRes.ok ? 'unknown' : adminRes.error})`

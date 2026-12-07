@@ -27,6 +27,7 @@ import {
   getDefaultWakaTimeSettings,
   normalizeWakaTimeSettings
 } from '../../../shared/wakatime/wakatime-types'
+import { normalizeGiteaApiBaseUrlSetting } from '../../../shared/source-control/gitea-settings'
 import { applySettingsUpdateSideEffects } from './settings-update-side-effects'
 
 export async function handleSettingsSet(
@@ -116,6 +117,9 @@ export async function handleSettingsSet(
   }
   if ('uiLanguage' in args) {
     sanitizedArgs.uiLanguage = normalizeUiLanguage(args.uiLanguage)
+  }
+  if ('giteaApiBaseUrl' in args) {
+    sanitizedArgs.giteaApiBaseUrl = normalizeGiteaApiBaseUrlSetting(args.giteaApiBaseUrl)
   }
   if ('mobilePairingCustomAddress' in args) {
     sanitizedArgs.mobilePairingCustomAddress = normalizeMobilePairingCustomAddress(

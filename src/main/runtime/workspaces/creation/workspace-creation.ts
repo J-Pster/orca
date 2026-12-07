@@ -111,13 +111,19 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
       this.notifyActivateWorktree.bind(this),
       args.navigation
     )
+    const lineageInput =
+      args.lineage || args.comment ? { ...args.lineage, comment: args.comment } : undefined
     // Match IPC routing: executionHostId-only SSH repos must not create locally.
     const createRoute = resolveWorktreeCreateRoute(repo)
     if (isFolderRepo(repo)) {
+      const botOwner =
+        args.botOwner ??
+        (await this.resolveLineageForWorktreeCreate(lineageInput, repo).catch(() => undefined))
+          ?.botOwner
       const { createRuntimeFolderWorktree } = await import('./runtime-folder-worktree-create')
       // A folder workspace is a registration, not a filesystem create, so it is host-agnostic.
       return createRuntimeFolderWorktree({
-        request: args,
+        request: botOwner ? { ...args, botOwner } : args,
         repo,
         startup: effectiveStartup,
         startupFollowup: effectiveStartupFollowup,
@@ -140,8 +146,6 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
         }
       })
     }
-    const lineageInput =
-      args.lineage || args.comment ? { ...args.lineage, comment: args.comment } : undefined
     const lineageResolution = await this.resolveLineageForWorktreeCreate(lineageInput, repo).catch(
       async (error: unknown) => {
         if (error instanceof RuntimeLineageError && error.code === LINEAGE_PARENT_AMBIGUOUS) {
@@ -156,7 +160,13 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
       }
     )
     const { placeInRepoWorkspace } = await import('./repo-workspace-placement')
-    const placed = await placeInRepoWorkspace(args, repo, lineageResolution, store)
+    const stampedBotOwner = args.botOwner ?? lineageResolution.botOwner
+    const placed = await placeInRepoWorkspace(
+      stampedBotOwner ? { ...args, botOwner: stampedBotOwner } : args,
+      repo,
+      lineageResolution,
+      store
+    )
     const placedArgs = placed.args
     if (createRoute.kind === 'runtime') {
       throw new ExecutionHostNotDispatchableError(createRoute.hostId)
@@ -181,17 +191,13 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
     const localCreate = await createRuntimeLocalManagedWorktree({
       request: placedArgs,
       repo,
-      store: this.requireStore(),
+      store,
       createdWithAgent: effectiveCreatedWithAgent,
       hostedReviewExecutionContext: this.getHostedReviewExecutionOptions(repo),
-      resolveRemoteTrackingBase: (path, base, ...options) =>
-        this.resolveRemoteTrackingBase(path, base, ...options),
-      hasRemoteTrackingRef: (path, base, ...options) =>
-        this.hasRemoteTrackingRef(path, base, ...options),
-      refreshRemoteTrackingBase: (path, base, ...options) =>
-        this.getOrStartRemoteTrackingBaseRefresh(path, base, ...options),
-      fetchRemote: (path, remote, ...options) =>
-        this.fetchRemoteWithCache(path, remote, ...options),
+      resolveRemoteTrackingBase: this.resolveRemoteTrackingBase.bind(this),
+      hasRemoteTrackingRef: this.hasRemoteTrackingRef.bind(this),
+      refreshRemoteTrackingBase: this.getOrStartRemoteTrackingBaseRefresh.bind(this),
+      fetchRemote: this.fetchRemoteWithCache.bind(this),
       onWorktreeMetadataPersisted: (persistedWorktree) => {
         onWorkspaceCreated(persistedWorktree.id)
         return this.recordCreatedWorktreeLineage(persistedWorktree, lineageResolution)
@@ -202,7 +208,6 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
     const { worktree, worktreePath, includeCopyWarning, created, addResult, metadataResult } =
       localCreate
     const { lineage, workspaceLineage } = metadataResult
-
     const preparedSetup = await prepareRuntimeLocalWorktreeSetup({
       request: placedArgs,
       repo,
@@ -211,7 +216,9 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
       runtimeTarget: this.getLocalGitExecutionOptionArgs(repo)[0],
       shouldUseSetupRunner: this.canUseSetupRunner(effectiveStartup),
       warning:
-        [includeCopyWarning, addResult.upstreamWarning].filter(Boolean).join(' ') || undefined
+        [localCreate.staleBaseWarning, includeCopyWarning, addResult.upstreamWarning]
+          .filter(Boolean)
+          .join(' ') || undefined
     })
     const { setup, defaultTabs, setupTrustMismatch } = preparedSetup
     let { warning } = preparedSetup
@@ -228,17 +235,7 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
 
     extendOrcaWorktreeSettle(repo.id)
     notifyLineageRepos(this.notifyWorktreesChanged.bind(this), repo.id, lineage?.parentWorktreeId)
-    const {
-      warning: terminalWarning,
-      returnedSetup,
-      didSpawnSetup,
-      didSpawnStartup,
-      setupTerminalHandle,
-      startupTerminalHandle,
-      startupTerminalTabId,
-      startupTerminalPaneKey,
-      startupTerminalPtyId
-    } = await startRuntimeLocalWorktreeTerminals({
+    const terminals = await startRuntimeLocalWorktreeTerminals({
       request: placedArgs,
       repo,
       worktree,
@@ -253,7 +250,7 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
       warning,
       ports: this.localWorktreeTerminalPorts(args, activationCallbacks.local, worktree)
     })
-    warning = terminalWarning
+    warning = terminals.warning
     this.emitWorktreeLifecycle({
       kind: 'created',
       worktreeId: worktree.id,
@@ -271,13 +268,13 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
         git: created
       },
       ...(lineageInput ? metadataResult : {}),
-      ...(returnedSetup ? { setup: returnedSetup } : {}),
+      ...(terminals.returnedSetup ? { setup: terminals.returnedSetup } : {}),
       ...(args.awaitTerminalProvisioning
         ? {
             setupReceipt: buildRuntimeSetupReceipt(
               preparedSetup,
-              didSpawnSetup,
-              setupTerminalHandle
+              terminals.didSpawnSetup,
+              terminals.setupTerminalHandle
             )
           }
         : {}),
@@ -291,14 +288,16 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
       ...(addResult.localBaseRefUpdateSuggestion
         ? { localBaseRefUpdateSuggestion: addResult.localBaseRefUpdateSuggestion }
         : {}),
-      ...(didSpawnStartup && startupTerminalHandle
+      ...(terminals.didSpawnStartup && terminals.startupTerminalHandle
         ? {
             startupTerminal: {
               spawned: true,
-              handle: startupTerminalHandle,
-              ...(startupTerminalTabId ? { tabId: startupTerminalTabId } : {}),
-              ...(startupTerminalPaneKey ? { paneKey: startupTerminalPaneKey } : {}),
-              ...(startupTerminalPtyId ? { ptyId: startupTerminalPtyId } : {}),
+              handle: terminals.startupTerminalHandle,
+              ...(terminals.startupTerminalTabId ? { tabId: terminals.startupTerminalTabId } : {}),
+              ...(terminals.startupTerminalPaneKey
+                ? { paneKey: terminals.startupTerminalPaneKey }
+                : {}),
+              ...(terminals.startupTerminalPtyId ? { ptyId: terminals.startupTerminalPtyId } : {}),
               surface: 'background' as const
             }
           }
@@ -308,8 +307,6 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
 
   // A window, an agent or a PTY host can show setup in a terminal; otherwise it runs in-process.
   private canUseSetupRunner(startup: unknown): boolean {
-    return (
-      this.authoritativeWindowId !== null || Boolean(startup) || Boolean(this.ptyController?.spawn)
-    )
+    return this.authoritativeWindowId !== null || Boolean(startup || this.ptyController?.spawn)
   }
 }

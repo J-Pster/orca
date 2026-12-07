@@ -5,7 +5,6 @@ import type {
   StructuredAgentSessionCommandRun
 } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import type { AcpPromptCancel } from '../acp-dialects/acp-dialect'
-import type { PromptResponse } from '../generated/acp-protocol.generated'
 import { acpPromptTurnId, type AcpPromptOpening } from '../timeline/acp-prompt-turns'
 import { ACP_PROMPT_REQUIRED_GRACE_MS, AcpPendingSteers } from './acp-pending-steers'
 import { AcpPromptReplyQuiet } from './acp-prompt-reply-quiet'
@@ -14,7 +13,8 @@ import { AcpTurnFlight } from './acp-structured-turn-flight'
 import {
   interruptAcpUnpromptedTurn,
   runAcpCompactTurn,
-  settleAcpEndedTurns
+  settleAcpEndedTurns,
+  type AcpEarlierPromptAnswer
 } from './acp-structured-turn-settlement'
 import type {
   AcpSteerMode,
@@ -264,8 +264,12 @@ export class AcpStructuredTurns {
   }
 
   /** An earlier app's prompt to a kept agent: its answer ends the open turn; its send settles here. */
-  adoptEarlier(id: string, answered: () => Promise<PromptResponse>, ...opening: AcpPromptOpening) {
-    if (!this.running && !this.ended && !this.steerCancel.is('recycling')) {
+  adoptEarlier(id: string, answered: AcpEarlierPromptAnswer, ...opening: AcpPromptOpening) {
+    if (
+      (!this.running || this.flight.canAdoptSteer()) &&
+      !this.ended &&
+      !this.steerCancel.is('recycling')
+    ) {
       this.promptQuiet.reset()
       this.steers.unsettled.add(id)
       this.flight.adoptEarlier(id, answered, ...opening)

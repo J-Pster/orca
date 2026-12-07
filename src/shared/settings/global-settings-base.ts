@@ -1,5 +1,6 @@
 import type { ProviderAccountOrder } from '../agent-accounts/provider-account-order'
 import type { LinearExecutionHostId } from '../execution-host/execution-host'
+import type { PausedAccounts } from './paused-accounts'
 import type { WorkspaceChatHistorySettings } from './workspace-chat-history-settings'
 import type { AntigravityChatAuthSettings } from '../agent-accounts/antigravity/antigravity-chat-auth-config'
 import type { EmulatorOpeningSettings } from '../emulator/emulator-opening-preferences'
@@ -114,7 +115,6 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   WslDriveLegacyGitSetting & {
     /** On by default: compact a long idle Claude chat before its prompt cache expires. */
     nativeChatIdleCompaction?: boolean
-    experimentalRustTerminalHost?: boolean
     providerAccountOrder?: ProviderAccountOrder
     /** Host that owns Linear credentials and API calls; null/absent keeps Linear on the local client. */
     linearHostId?: LinearExecutionHostId | null
@@ -122,4 +122,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     aiVaultSearch?: AiVaultSearchSettings
     /** WakaTime / Wakapi hour-tracking settings. */
     wakatime?: WakaTimeSettings
+    pausedAccounts?: PausedAccounts
+    /** Why: a Claude rate-limit reset spends a saved reset grant on the live account; applies only when one kind fits. */
+    skipClaudeRateLimitResetConfirm: boolean
   }

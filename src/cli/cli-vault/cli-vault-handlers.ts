@@ -83,10 +83,15 @@ function formatProjectSecretsList(result: ProjectSecretsListResult): string {
   }
   return [
     `Project: ${result.projectName} (${result.projectId})`,
-    ...result.secrets.map(
-      (s) =>
-        `  ${s.name}  exposure=${s.agentExposure}  bound=${s.bound ? 'yes' : 'no'}${s.required ? '  required' : ''}`
-    )
+    ...result.secrets.map((s) => {
+      const scopeTag =
+        s.scope === 'global'
+          ? 'scope=global'
+          : s.scope === 'folder' && s.pathScope
+            ? `scope=folder:${s.pathScope}`
+            : 'scope=project'
+      return `  ${s.name}  ${scopeTag}  exposure=${s.agentExposure}  bound=${s.bound ? 'yes' : 'no'}${s.required ? '  required' : ''}`
+    })
   ].join('\n')
 }
 
@@ -151,10 +156,10 @@ export const CLI_VAULT_HANDLERS: Record<string, CommandHandler> = {
   'secrets list': async (context) => {
     assertLocalRuntime(context)
     const projectId = getOptionalStringFlag(context.flags, 'project')
-    const response = await context.client.call<ProjectSecretsListResult>(
-      'projectSecrets.list',
-      projectId ? { projectId } : {}
-    )
+    const response = await context.client.call<ProjectSecretsListResult>('projectSecrets.list', {
+      ...(projectId ? { projectId } : {}),
+      ...(context.cwd ? { cwd: context.cwd } : {})
+    })
     printResult(response, context.json, formatProjectSecretsList)
     if (response.result.status !== 'ok') {
       process.exitCode = 1

@@ -4,12 +4,10 @@
  * with those secrets injected in memory by Orca main — replacing plaintext `.env` files while
  * keeping secret values out of agent environments and transcripts.
  */
-import { spawnProcess } from '@orca/process-host'
 import { scrubApiKeyBytes } from '../../shared/api-keys/api-key-scrub'
 import { formatCliCommandForApproval } from '../../shared/cli-vault/cli-vault-policy'
 import {
   CLI_VAULT_DEFAULT_TIMEOUT_MS,
-  CLI_VAULT_MAX_OUTPUT_BYTES,
   CLI_VAULT_MAX_TIMEOUT_MS
 } from '../../shared/cli-vault/cli-vault-types'
 import {
@@ -24,6 +22,16 @@ import type {
 export type { ProjectSecretAgentItem, ProjectSecretsListResult, ProjectSecretsRunResult }
 import { getHostProjectSecretBindingStore } from '../credentials/project-secrets/host-project-secret-binding-store'
 import { mergeSecretDeclarations } from '../credentials/project-secrets/project-runtime-secret-env'
+import {
+  readGlobalSecretsSafe,
+  resolveLayeredPlainEnvVars,
+  resolveLayeredSecrets,
+  selectMatchingScopedDeclarations
+} from '../credentials/project-secrets/scoped-secret-resolution'
+import {
+  GLOBAL_SECRETS_PROJECT_ID,
+  scopedSecretBindingKey
+} from '../../shared/project/secrets/secret-scope-matching'
 import { decideAgentSecretUse } from '../agent-secrets/agent-secret-approval'
 import type { AgentSecretDecision, AgentSecretPrompt } from '../agent-secrets/agent-secret-caller'
 import {
@@ -34,6 +42,7 @@ import {
 import type { Project } from '../../shared/project/project-types'
 import { browserPasswordAgentAuditCaller } from '../browser-passwords/browser-password-agent-access-rule'
 import { cliVaultAuditLog } from './cli-vault-audit-log'
+import { execIsolatedCli } from './cli-vault-enroll'
 import type { CliVaultAgentCaller } from './cli-vault-runner'
 
 const PAIRED_DETAIL =
@@ -56,32 +65,59 @@ function resolveProject(projects: readonly Project[], projectId?: string, repoId
 export async function listProjectSecretsForAgent(
   projects: readonly Project[],
   caller: Pick<CliVaultAgentCaller, 'pairedDeviceId'>,
-  params: { projectId?: string; repoId?: string }
+  params: { projectId?: string; repoId?: string; cwd?: string }
 ): Promise<ProjectSecretsListResult> {
   if (caller.pairedDeviceId !== undefined) {
     return { status: 'denied', detail: PAIRED_DETAIL }
   }
+  const globalCfg = await readGlobalSecretsSafe()
+  const globalBindings =
+    await getHostProjectSecretBindingStore().listSummaries(GLOBAL_SECRETS_PROJECT_ID)
+  const globalBound = new Set(globalBindings.map((b) => b.name))
+  const globalItems: ProjectSecretAgentItem[] = globalCfg.secretDeclarations.map((decl) => ({
+    name: decl.name,
+    ...(decl.description ? { description: decl.description } : {}),
+    required: Boolean(decl.required),
+    agentExposure: decl.agentExposure ?? 'direct',
+    bound: globalBound.has(decl.name),
+    scope: 'global'
+  }))
+
   const project = resolveProject(projects, params.projectId, params.repoId)
   if (!project) {
+    if (globalItems.length > 0) {
+      return {
+        status: 'ok',
+        projectId: GLOBAL_SECRETS_PROJECT_ID,
+        projectName: 'Global',
+        secrets: globalItems
+      }
+    }
     return {
       status: 'no_project',
       detail: 'Could not identify the project. Pass `--project <id>`.'
     }
   }
   const declarations = mergeSecretDeclarations(project.config?.secretDeclarations, undefined)
+  const matching = params.cwd
+    ? selectMatchingScopedDeclarations(declarations, params.cwd)
+    : declarations
   const bindings = await getHostProjectSecretBindingStore().listSummaries(project.id)
   const boundNames = new Set(bindings.map((b) => b.name))
+  const projectItems: ProjectSecretAgentItem[] = matching.map((decl) => ({
+    name: decl.name,
+    ...(decl.description ? { description: decl.description } : {}),
+    required: Boolean(decl.required),
+    agentExposure: decl.agentExposure ?? 'direct',
+    bound: boundNames.has(scopedSecretBindingKey(decl.name, decl.pathScope)),
+    scope: decl.pathScope ? 'folder' : 'project',
+    ...(decl.pathScope ? { pathScope: decl.pathScope } : {})
+  }))
   return {
     status: 'ok',
     projectId: project.id,
     projectName: project.displayName,
-    secrets: declarations.map((decl) => ({
-      name: decl.name,
-      ...(decl.description ? { description: decl.description } : {}),
-      required: Boolean(decl.required),
-      agentExposure: decl.agentExposure ?? 'direct',
-      bound: boundNames.has(decl.name)
-    }))
+    secrets: [...globalItems, ...projectItems]
   }
 }
 
@@ -103,41 +139,53 @@ export async function runWithProjectSecretsForAgent(
   if (caller.pairedDeviceId !== undefined) {
     return { status: 'denied', detail: PAIRED_DETAIL }
   }
+  const globalCfg = await readGlobalSecretsSafe()
   const project = resolveProject(projects, params.projectId, params.repoId)
-  if (!project) {
+  const projectId = project?.id ?? GLOBAL_SECRETS_PROJECT_ID
+  const projectName = project?.displayName ?? 'Global'
+  if (!project && globalCfg.secretDeclarations.length === 0) {
     return {
       status: 'no_project',
       detail: 'Could not identify the project. Pass `--project <id>`.'
     }
   }
-  const declarations = mergeSecretDeclarations(project.config?.secretDeclarations, undefined)
+  const declarations = project
+    ? selectMatchingScopedDeclarations(
+        mergeSecretDeclarations(project.config?.secretDeclarations, undefined),
+        params.cwd
+      )
+    : []
   const requestedSet =
     params.secretNames && params.secretNames.length > 0 ? new Set(params.secretNames) : null
-  const selected = requestedSet
+  const selectedProject = requestedSet
     ? declarations.filter((d) => requestedSet.has(d.name))
     : declarations
+  const selectedGlobal = requestedSet
+    ? globalCfg.secretDeclarations.filter((d) => requestedSet.has(d.name))
+    : globalCfg.secretDeclarations
 
-  if (selected.length === 0) {
+  if (selectedProject.length === 0 && selectedGlobal.length === 0) {
     return {
       status: 'missing_secrets',
-      detail:
-        'No matching project secrets are declared. Configure them in Project Settings > Secrets & environment.'
+      detail: 'No matching project or global secrets are declared. Configure them in Settings.'
     }
   }
 
   const audited = browserPasswordAgentAuditCaller(caller.rpc, caller.agentSessionId, caller.bot)
   const decide = overrides?.decide ?? decideAgentSecretUse
   const cmdDisplay = formatCliCommandForApproval(params.command[0]!, params.command.slice(1))
-  const secretNamesList = selected.map((s) => s.name)
+  const secretNamesList = [
+    ...new Set([...selectedGlobal.map((s) => s.name), ...selectedProject.map((s) => s.name)])
+  ]
 
   const decision = await decide({
     touchIdReason: null,
     dialog: {
       type: 'question',
-      title: `Run command with ${project.displayName} secrets?`,
-      message: `An agent wants to run a command with ${secretNamesList.length} sealed project secret(s).`,
+      title: `Run command with ${projectName} secrets?`,
+      message: `An agent wants to run a command with ${secretNamesList.length} sealed secret(s).`,
       detail: [
-        `Project: ${project.displayName}`,
+        `Scope: ${projectName}`,
         `Secrets: ${secretNamesList.join(', ')}`,
         `Command: ${cmdDisplay}`,
         '',
@@ -154,8 +202,8 @@ export async function runWithProjectSecretsForAgent(
   if (!decision.allowed) {
     await audit.append({
       at: Date.now(),
-      entryId: project.id,
-      profileName: `project:${project.displayName}`,
+      entryId: projectId,
+      profileName: `project:${projectName}`,
       provider: 'unknown',
       caller: audited,
       action: 'cli-run',
@@ -173,8 +221,8 @@ export async function runWithProjectSecretsForAgent(
   const useId = newSealedAuditUseId()
   const baseAudit = {
     at: Date.now(),
-    entryId: project.id,
-    profileName: `project:${project.displayName}`,
+    entryId: projectId,
+    profileName: `project:${projectName}`,
     provider: 'unknown' as const,
     caller: audited,
     action: 'cli-run' as const,
@@ -188,11 +236,19 @@ export async function runWithProjectSecretsForAgent(
     (line) => audit.append(line),
     [{ ...baseAudit, result: SEALED_AUDIT_STARTED }],
     async (): Promise<ProjectSecretsRunResult> => {
-      const resolved = await getHostProjectSecretBindingStore().resolveEnv({
-        projectId: project.id,
-        declarations: selected,
-        connectors: project.config?.secretConnectors,
-        stage: 'runtime'
+      const resolved = await resolveLayeredSecrets({
+        projectId,
+        projectDeclarations: selectedProject,
+        globalDeclarations: selectedGlobal,
+        connectors: project?.config?.secretConnectors,
+        stage: 'runtime',
+        cwd: params.cwd
+      })
+      const layeredPlain = resolveLayeredPlainEnvVars({
+        globalEnvVars: globalCfg.envVars,
+        projectEnvVars: project?.config?.envVars,
+        scopedEnvVars: project?.config?.scopedEnvVars,
+        cwd: params.cwd
       })
       const secretValues = Object.values(resolved.resolvedEnv)
       for (const value of secretValues) {
@@ -203,83 +259,28 @@ export async function runWithProjectSecretsForAgent(
         CLI_VAULT_MAX_TIMEOUT_MS
       )
 
-      return new Promise((resolve) => {
-        const stdoutChunks: Buffer[] = []
-        const stderrChunks: Buffer[] = []
-        let totalBytes = 0
-        let truncated = false
-        let settled = false
-
-        const child = spawnProcess({
-          program: params.command[0]!,
-          args: params.command.slice(1),
-          cwd: params.cwd,
-          env: { ...process.env, ...project.config?.envVars, ...resolved.resolvedEnv },
-          stdio: ['ignore', 'pipe', 'pipe']
-        })
-
-        const finish = (outcome: ProjectSecretsRunResult): void => {
-          if (settled) {
-            return
-          }
-          settled = true
-          clearTimeout(timer)
-          resolve(outcome)
-        }
-
-        const timer = setTimeout(() => {
-          try {
-            child.kill('SIGTERM')
-          } catch {
-            // Ignore.
-          }
-          finish({
-            status: 'timeout',
-            detail: `Command timed out after ${Math.round(timeoutMs / 1000)}s.`
-          })
-        }, timeoutMs)
-
-        const collect = (target: Buffer[], chunk: Buffer): void => {
-          if (totalBytes >= CLI_VAULT_MAX_OUTPUT_BYTES) {
-            truncated = true
-            return
-          }
-          const remaining = CLI_VAULT_MAX_OUTPUT_BYTES - totalBytes
-          if (chunk.byteLength > remaining) {
-            target.push(chunk.subarray(0, remaining))
-            totalBytes += remaining
-            truncated = true
-            return
-          }
-          target.push(chunk)
-          totalBytes += chunk.byteLength
-        }
-
-        child.stdout?.on('data', (chunk: Buffer) => collect(stdoutChunks, Buffer.from(chunk)))
-        child.stderr?.on('data', (chunk: Buffer) => collect(stderrChunks, Buffer.from(chunk)))
-        child.on('error', (error: NodeJS.ErrnoException) => {
-          finish({
-            status: 'failed',
-            detail: `Could not start "${params.command[0]}" (${error.code ?? 'error'}).`
-          })
-        })
-        child.on('close', (code) => {
-          const outText = redactKnownSecretValues(
-            scrubApiKeyBytes(Buffer.concat(stdoutChunks), secretValues).toString('utf8')
-          )
-          const errText = redactKnownSecretValues(
-            scrubApiKeyBytes(Buffer.concat(stderrChunks), secretValues).toString('utf8')
-          )
-          finish({
-            status: 'ok',
-            exitCode: code ?? 1,
-            stdout: outText,
-            stderr: errText,
-            truncated,
-            injectedNames: Object.keys(resolved.resolvedEnv)
-          })
-        })
-      })
+      const execResult = await execIsolatedCli(
+        params.command[0]!,
+        params.command.slice(1),
+        { ...layeredPlain, ...resolved.resolvedEnv },
+        params.cwd,
+        timeoutMs
+      )
+      if (!execResult.ok) {
+        return { status: execResult.status, detail: execResult.detail }
+      }
+      return {
+        status: 'ok',
+        exitCode: execResult.exitCode,
+        stdout: redactKnownSecretValues(
+          scrubApiKeyBytes(execResult.stdout, secretValues).toString('utf8')
+        ),
+        stderr: redactKnownSecretValues(
+          scrubApiKeyBytes(execResult.stderr, secretValues).toString('utf8')
+        ),
+        truncated: execResult.truncated,
+        injectedNames: Object.keys(resolved.resolvedEnv)
+      }
     }
   )
 

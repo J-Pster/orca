@@ -25,7 +25,7 @@ export type CliVaultAgentHost = {
   listProjectSecrets: (
     projects: readonly Project[],
     caller: Pick<CliVaultHostCaller, 'pairedDeviceId'>,
-    params: { projectId?: string; repoId?: string }
+    params: { projectId?: string; repoId?: string; cwd?: string }
   ) => Promise<ProjectSecretsListResult>
   runProjectSecrets: (
     projects: readonly Project[],

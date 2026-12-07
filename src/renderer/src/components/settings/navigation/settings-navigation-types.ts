@@ -45,6 +45,7 @@ const SETTINGS_NAV_TARGETS = [
   'plugins',
   'agents',
   'ai-memory',
+  'global-rules',
   'mcp-servers',
   'orchestration',
   'artifacts',

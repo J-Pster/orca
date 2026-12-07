@@ -26,6 +26,7 @@ import { COMPUTER_METHODS } from './computer/computer'
 import { AUTOMATION_METHODS } from './automations/automations'
 import { AUTOMATIC_WORK_METHODS } from './automations/automatic-work'
 import { ARTIFACT_METHODS } from './artifacts/artifacts'
+import { GLOBAL_RULES_METHODS } from './global-rules/global-rules'
 import { SKILL_METHODS } from './skills/skills'
 import { AI_MEMORY_METHODS } from './ai-memory/ai-memory'
 import { LINK_PREVIEW_METHODS } from './link-preview/link-preview'
@@ -147,6 +148,7 @@ const SERVICE_RPC_METHODS = [
   ...JIRA_METHODS,
   ...COMPUTER_METHODS,
   ...AUTOMATIC_WORK_METHODS,
+  ...GLOBAL_RULES_METHODS,
   ...SKILL_METHODS,
   ...AI_MEMORY_METHODS,
   ...LINK_PREVIEW_METHODS,

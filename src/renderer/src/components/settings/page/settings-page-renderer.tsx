@@ -16,6 +16,7 @@ import {
   renderAgentsSettingsSection,
   renderAiMemorySettingsSection,
   renderDesktopCapabilitySettingsSections,
+  renderGlobalRulesSettingsSection,
   renderLinearSettingsSection,
   renderMcpServersSettingsSection,
   renderOrchestrationSettingsSection
@@ -208,6 +209,7 @@ export function renderSettingsPage(
                   >
                     {renderAgentsSettingsSection(context, t)}
                     {renderAiMemorySettingsSection(context, t)}
+                    {renderGlobalRulesSettingsSection(context, t)}
                     {renderMcpServersSettingsSection(context, t)}
                     {renderAccountsSettingsSection(context, t)}
                     {renderOrchestrationSettingsSection(context, t)}

@@ -8,6 +8,7 @@ import { LinearAgentSkillPane } from '../skills/linear/LinearAgentSkillPane'
 import { OrchestrationPane } from '../orchestration/OrchestrationPane'
 import { VoicePane } from '../voice/VoicePane'
 import { SettingsSection } from '../section-layout/SettingsSection'
+import { GlobalRulesSettings } from '../global-rules/GlobalRulesSettings'
 import { McpServersSettings } from '../mcp-servers/McpServersSettings'
 import { AiMemorySettingsPane } from '../ai-memory/AiMemorySettingsPane'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
@@ -77,6 +78,33 @@ export function renderAiMemorySettingsSection(
         <SettingsHostScopeUnavailableNotice />
       ) : (
         <AiMemorySettingsPane
+          key={runtimeTargetEnvironmentId(model.settingsHostScope.target) ?? 'local'}
+          target={model.settingsHostScope.target}
+        />
+      )}
+    </SettingsSection>
+  )
+}
+
+export function renderGlobalRulesSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element {
+  const { model, navigation, view } = context
+  return (
+    <SettingsSection
+      id="global-rules"
+      title={t('settings.globalRules.title', 'Global rules')}
+      description={t(
+        'settings.globalRules.description',
+        'One ~/.agents/AGENTS.md rules file synced to your installed coding agents.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('global-rules')}
+    >
+      {!view.isSectionMounted('global-rules') ? null : !model.settingsHostScope.available ? (
+        <SettingsHostScopeUnavailableNotice />
+      ) : (
+        <GlobalRulesSettings
           key={runtimeTargetEnvironmentId(model.settingsHostScope.target) ?? 'local'}
           target={model.settingsHostScope.target}
         />

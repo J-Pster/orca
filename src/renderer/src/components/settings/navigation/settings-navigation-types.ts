@@ -33,6 +33,8 @@ const SETTINGS_NAV_TARGETS = [
   'quick-commands',
   'notifications',
   'computer-use',
+  'api-keys',
+  'cli-vault',
   'developer-permissions',
   'privacy',
   'advanced',

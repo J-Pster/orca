@@ -79,6 +79,42 @@ export function ProjectSecretsSection({
   const readyCount = checkedEntries.filter((entry) => entry.status === 'resolved').length
   const hasChecked = checkedEntries.length > 0
 
+  const handleToggleAgentExposure = async (name: string): Promise<void> => {
+    try {
+      const latestConfig =
+        useAppStore.getState().projects.find((entry) => entry.id === project.id)?.config ??
+        project.config
+      const existing = latestConfig?.secretDeclarations ?? []
+      const hasEntry = existing.some((d) => d.name === name)
+      const nextDeclarations = hasEntry
+        ? existing.map((d) =>
+            d.name === name
+              ? {
+                  ...d,
+                  agentExposure:
+                    d.agentExposure === 'sealed' ? ('direct' as const) : ('sealed' as const)
+                }
+              : d
+          )
+        : [...existing, { name, agentExposure: 'sealed' as const }]
+      const updated = await updateProject(project.id, {
+        config: {
+          ...latestConfig,
+          secretDeclarations: nextDeclarations
+        }
+      })
+      if (updated === false) {
+        toast.error(
+          t('settings.project.secrets.saveFailed', 'Could not save secret {{name}}. Try again.', {
+            name
+          })
+        )
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error))
+    }
+  }
+
   const handleRemoveSecret = async (name: string): Promise<void> => {
     if (state.yamlSecretNames.has(name)) {
       return
@@ -260,10 +296,12 @@ export function ProjectSecretsSection({
                   readiness={state.readinessByName[decl.name]}
                   hasChecked={hasChecked}
                   isYamlDeclared={state.yamlSecretNames.has(decl.name)}
+                  agentExposure={decl.agentExposure ?? 'direct'}
                   isRemoteHost={Boolean(state.activeTarget?.isRemote)}
                   activeHostLabel={state.activeHostLabel}
                   connectors={project.config?.secretConnectors}
                   onEdit={() => openEditDialog(decl.name)}
+                  onToggleAgentExposure={() => void handleToggleAgentExposure(decl.name)}
                   onClearValue={() => void state.clearValueOnActiveHost(decl.name)}
                   onRemoveSecret={() => void handleRemoveSecret(decl.name)}
                 />

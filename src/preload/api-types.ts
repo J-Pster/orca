@@ -55,6 +55,8 @@ import type {
 import type { PetApi } from './api/pets/pet-api'
 import type { AppIconApi } from './api/window-ui/app-icon-api'
 import type { BrowserPasswordsApi } from './api/browser/browser-passwords-api'
+import type { ApiKeysApi } from './api/api-keys/api-keys-api'
+import type { CliVaultApi } from './api/cli-vault/cli-vault-api'
 import type { PluginsApi } from './api/plugins/plugin-host-api'
 import type { PreflightApi } from './api/preflight/preflight-api'
 import type { BackgroundWorkerApi } from './api/diagnostics/background-worker-api'
@@ -165,6 +167,8 @@ export type PreloadApi = {
   appIcon: AppIconApi
   browser: BrowserApi
   browserPasswords: BrowserPasswordsApi
+  apiKeys: ApiKeysApi
+  cliVault: CliVaultApi
   emulator: EmulatorApi
   hooks: HooksApi
   ephemeralVm: EphemeralVmApi

@@ -9,6 +9,14 @@ import type {
   CliVaultUpdateInput
 } from '../../../shared/cli-vault/cli-vault-types'
 import type { AgentSecretSandboxStatus } from '../../../shared/agent-secrets/agent-secret-sandbox'
+import type { ProjectSecretDeclaration } from '../../../shared/project/project-config-types'
+import type { ProjectSecretBindingSummary } from '../../../shared/project/secrets/project-secret-types'
+
+export type GlobalSecretsSnapshot = {
+  envVars: Record<string, string>
+  secretDeclarations: ProjectSecretDeclaration[]
+  bindings: ProjectSecretBindingSummary[]
+}
 
 export type CliVaultApi = {
   getStatus: () => Promise<CliVaultStatus>
@@ -23,6 +31,20 @@ export type CliVaultApi = {
     accessMode?: CliVaultEntry['accessMode']
   }) => Promise<CliVaultSaveResult>
   update: (args: CliVaultUpdateInput) => Promise<CliVaultSaveResult>
+  resyncFromHost: (args: {
+    id: string
+    removeSourceAfterImport?: boolean
+  }) => Promise<CliVaultSaveResult>
   delete: (args: { id: string }) => Promise<CliVaultStoreResult<true>>
   listAudit: (args: { entryId?: string }) => Promise<CliVaultAuditRecord[] | null>
+  getGlobalSecrets: () => Promise<GlobalSecretsSnapshot>
+  saveGlobalEnvVars: (args: { envVars: Record<string, string> }) => Promise<boolean>
+  saveGlobalSecretDeclarations: (args: {
+    declarations: ProjectSecretDeclaration[]
+  }) => Promise<boolean>
+  setGlobalSecretBinding: (args: {
+    name: string
+    literalValue: string
+  }) => Promise<ProjectSecretBindingSummary | null>
+  deleteGlobalSecretBinding: (args: { name: string }) => Promise<boolean>
 }

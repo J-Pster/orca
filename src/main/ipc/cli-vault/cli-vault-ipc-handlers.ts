@@ -4,6 +4,7 @@ import {
   isCliVaultAccessMode,
   isCliVaultProviderId,
   type CliVaultAuditRecord,
+  type CliVaultCustomConfig,
   type CliVaultEntry,
   type CliVaultSaveResult,
   type CliVaultStatus,
@@ -18,7 +19,11 @@ import { getBrowserPasswordVaultProfileDirectory } from '../../browser-passwords
 import { confirmBrowserPasswordOwner } from '../../browser-passwords/browser-password-reauth'
 import { cliVaultAuditLog } from '../../cli-vault/cli-vault-audit-log'
 import { defaultCliVaultRunnerDeps } from '../../cli-vault/cli-vault-runner'
-import { importHostCliProfile, signInCliProfile } from '../../cli-vault/cli-vault-enroll'
+import {
+  importHostCliProfile,
+  resyncHostCliProfile,
+  signInCliProfile
+} from '../../cli-vault/cli-vault-enroll'
 import { cliVaultDirectory, cliVaultStore } from '../../cli-vault/cli-vault-store'
 import { isTrustedBrowserRenderer } from '../browser/browser-renderer-trust'
 
@@ -41,6 +46,34 @@ function asStringArray(value: unknown): string[] | undefined {
     return undefined
   }
   return value.filter((item): item is string => typeof item === 'string')
+}
+
+function asCustomConfig(value: unknown): CliVaultCustomConfig | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return undefined
+  }
+  const rec = asRecord(value)
+  const binary = asString(rec.binary).trim()
+  const nativePath = asString(rec.nativePath).trim()
+  if (!binary && !nativePath) {
+    return undefined
+  }
+  return {
+    binary,
+    nativePath,
+    ...(asString(rec.configEnvVar).trim()
+      ? { configEnvVar: asString(rec.configEnvVar).trim() }
+      : {}),
+    ...(asString(rec.materializedSubdir).trim()
+      ? { materializedSubdir: asString(rec.materializedSubdir).trim() }
+      : {}),
+    ...(asStringArray(rec.readonlySubcommands)
+      ? { readonlySubcommands: asStringArray(rec.readonlySubcommands) }
+      : {}),
+    ...(asStringArray(rec.deniedSubcommands)
+      ? { deniedSubcommands: asStringArray(rec.deniedSubcommands) }
+      : {})
+  }
 }
 
 function handle<T>(
@@ -125,6 +158,7 @@ export function registerCliVaultIpcHandlers(ipc: IpcHandleRegistrar): void {
           typeof raw.dailyLimit === 'number' || raw.dailyLimit === null
             ? raw.dailyLimit
             : undefined,
+        customConfig: asCustomConfig(raw.customConfig),
         removeSourceAfterImport: raw.removeSourceAfterImport === true
       })
     },
@@ -173,8 +207,28 @@ export function registerCliVaultIpcHandlers(ipc: IpcHandleRegistrar): void {
         defaultArgs: asStringArray(raw.defaultArgs),
         accessMode: raw.accessMode,
         dailyLimit:
-          typeof raw.dailyLimit === 'number' || raw.dailyLimit === null ? raw.dailyLimit : 200
+          typeof raw.dailyLimit === 'number' || raw.dailyLimit === null ? raw.dailyLimit : 200,
+        customConfig: asCustomConfig(raw.customConfig)
       })
+    },
+    UNTRUSTED
+  )
+
+  handle<CliVaultSaveResult>(
+    ipc,
+    'cliVault:resyncFromHost',
+    async (raw) => {
+      const owner = await confirmBrowserPasswordOwner(
+        're-import CLI credentials from your home folder into Orca vault'
+      )
+      if (!owner) {
+        return { ok: false, reason: 'unavailable', message: 'Could not confirm it is you.' }
+      }
+      return resyncHostCliProfile(
+        defaultCliVaultRunnerDeps(),
+        asString(raw.id),
+        raw.removeSourceAfterImport === true
+      )
     },
     UNTRUSTED
   )

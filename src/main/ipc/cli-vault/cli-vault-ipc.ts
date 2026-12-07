@@ -1,5 +1,7 @@
 import { ipcMain } from 'electron'
+import { decideAgentSecretUse } from '../../agent-secrets/agent-secret-approval'
 import { setCliVaultAgentHostLoader } from '../../cli-vault/cli-vault-agent-host'
+import { setAgentPeerApprovalDecider } from '../../runtime/agent-conversations/agent-peer-approval'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 
 export const CLI_VAULT_IPC_CHANNELS = [
@@ -66,6 +68,7 @@ async function loadLiveCliVaultHost() {
 /** Settings > CLI vault. Handlers load lazily on first invoke and install the desktop vault host. */
 export function registerLazyCliVaultHandlers(): void {
   setCliVaultAgentHostLoader(loadLiveCliVaultHost)
+  setAgentPeerApprovalDecider(decideAgentSecretUse)
   void import('../../cli-vault/agent-secret-shield-runtime')
     .then(({ refreshAgentSecretShieldRuntime }) => refreshAgentSecretShieldRuntime())
     .catch(() => {})

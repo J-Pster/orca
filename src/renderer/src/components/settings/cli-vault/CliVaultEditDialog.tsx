@@ -14,6 +14,10 @@ import {
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { apiKeyUsesToday } from '../../../../../shared/api-keys/api-key-use-limits'
 import {
+  GLOBAL_VAULT_SCOPE,
+  type VaultScope
+} from '../../../../../shared/agent-secrets/vault-scope'
+import {
   isCliVaultAccessMode,
   type CliVaultAccessMode,
   type CliVaultEntry
@@ -24,6 +28,7 @@ import {
   customFormToConfig,
   type CustomCliFormState
 } from './CliVaultCustomFields'
+import { VaultScopeSelector } from '../secrets-vault/VaultScopeSelector'
 
 type CliVaultEditDialogProps = {
   entry: CliVaultEntry
@@ -46,6 +51,7 @@ export function CliVaultEditDialog({
   const [accountLabel, setAccountLabel] = useState(entry.accountLabel)
   const [defaultArgsText, setDefaultArgsText] = useState(entry.defaultArgs.join(' '))
   const [accessMode, setAccessMode] = useState<CliVaultAccessMode>(entry.accessMode)
+  const [scope, setScope] = useState<VaultScope>(entry.scope ?? GLOBAL_VAULT_SCOPE)
   const [unlimited, setUnlimited] = useState(entry.dailyLimit === null)
   const [dailyLimitText, setDailyLimitText] = useState(
     entry.dailyLimit === null ? '200' : String(entry.dailyLimit)
@@ -78,6 +84,7 @@ export function CliVaultEditDialog({
         defaultArgs: defaultArgsText.trim().split(/\s+/).filter(Boolean),
         accessMode,
         dailyLimit: parsedLimit,
+        scope,
         ...(entry.provider === 'custom' ? { customConfig: customFormToConfig(customForm) } : {})
       })
       if (!res.ok) {
@@ -239,6 +246,8 @@ export function CliVaultEditDialog({
               </div>
             </div>
           </div>
+
+          <VaultScopeSelector value={scope} onChange={setScope} disabled={busy !== null} />
 
           {entry.provider === 'custom' ? (
             <CliVaultCustomFields

@@ -2,6 +2,7 @@ import type {
   BrowserPasswordAgentAccess,
   BrowserPasswordAgentAuditCaller
 } from '../browser/passwords/browser-password-agent-access'
+import type { VaultScope } from '../agent-secrets/vault-scope'
 import type { ApiKeyDayUsage } from '../api-keys/api-key-use-limits'
 
 export const CLI_VAULT_PROVIDERS = [
@@ -67,6 +68,8 @@ export type CliVaultEntry = {
   fileNames: string[]
   /** Present only when `provider === 'custom'`. */
   customConfig?: CliVaultCustomConfig
+  /** Optional scope (`global` when omitted, or `project` / `folder`). */
+  scope?: VaultScope
   createdAt: number
   updatedAt: number
   lastUsedAt: number | null
@@ -80,6 +83,7 @@ export type CliVaultAgentView = {
   accessMode: CliVaultAccessMode
   dailyLimit: number | null
   usedToday: number
+  scope?: VaultScope
 }
 
 export type CliVaultStatus = { available: true } | { available: false; reason: string }
@@ -101,9 +105,22 @@ export type CliVaultImportInput = {
   defaultArgs?: string[]
   accessMode?: CliVaultAccessMode
   dailyLimit?: number | null
+  scope?: VaultScope
   customConfig?: CliVaultCustomConfig
   /** When true, securely deletes the plaintext source files from the user's home after sealing. */
   removeSourceAfterImport?: boolean
+}
+
+export type CliVaultUpsertBundleInput = {
+  name: string
+  provider: CliVaultProviderId
+  accountLabel: string
+  defaultArgs?: string[]
+  accessMode?: CliVaultAccessMode
+  dailyLimit?: number | null
+  scope?: VaultScope
+  customConfig?: CliVaultCustomConfig
+  files: Record<string, Buffer>
 }
 
 export type CliVaultUpdateInput = {
@@ -114,6 +131,7 @@ export type CliVaultUpdateInput = {
   accessMode: CliVaultAccessMode
   botAccess?: BrowserPasswordAgentAccess
   dailyLimit: number | null
+  scope?: VaultScope
   customConfig?: CliVaultCustomConfig
 }
 

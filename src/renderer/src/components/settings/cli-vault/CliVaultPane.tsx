@@ -24,6 +24,7 @@ import { apiKeyUsesToday } from '../../../../../shared/api-keys/api-key-use-limi
 import { SettingsBadge } from '../form-controls/SettingsFormControls'
 import { CliVaultAddDialog } from './CliVaultAddDialog'
 import { CliVaultEditDialog } from './CliVaultEditDialog'
+import { VaultScopedGroupList } from '../secrets-vault/VaultScopedGroupList'
 
 type Listing =
   | { ok: true; entries: CliVaultEntry[]; readAt: number }
@@ -176,8 +177,9 @@ export function CliVaultPane({
           )}
         </p>
       ) : (
-        <ul className="divide-y divide-border/60 rounded-md border border-border/60">
-          {listing.entries.map((entry) => {
+        <VaultScopedGroupList
+          items={listing.entries}
+          renderItem={(entry) => {
             const used = apiKeyUsesToday(entry.usage, listing.readAt)
             const usageSummary =
               entry.dailyLimit === null
@@ -274,8 +276,8 @@ export function CliVaultPane({
                 </div>
               </li>
             )
-          })}
-        </ul>
+          }}
+        />
       )}
 
       <CliVaultAddDialog open={importOpen} onOpenChange={setImportOpen} onSaved={reload} />

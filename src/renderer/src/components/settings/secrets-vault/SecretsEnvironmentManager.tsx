@@ -62,6 +62,24 @@ export function SecretsEnvironmentManager(): React.JSX.Element {
 
   const projects = useMemo(() => projectEntries.map((e) => e.project), [projectEntries])
 
+  const populatedProjectEntries = useMemo(
+    () =>
+      projectEntries.filter(({ project }) => {
+        const cfg = project.config
+        if (!cfg) {
+          return false
+        }
+        if ((cfg.secretDeclarations?.length ?? 0) > 0) {
+          return true
+        }
+        if (Object.keys(cfg.envVars ?? {}).length > 0) {
+          return true
+        }
+        return Object.values(cfg.scopedEnvVars ?? {}).some((vars) => Object.keys(vars).length > 0)
+      }),
+    [projectEntries]
+  )
+
   const globalRows = useMemo(() => {
     if (!globalSnapshot) {
       return []
@@ -241,12 +259,12 @@ export function SecretsEnvironmentManager(): React.JSX.Element {
         }
       />
 
-      {projectEntries.length > 0 ? (
+      {populatedProjectEntries.length > 0 ? (
         <div className="space-y-2 pt-1">
           <div className="text-2xs font-medium tracking-wide text-muted-foreground uppercase">
             {t('settings.secretsVault.projectsHeading', 'Projects & folders')}
           </div>
-          {projectEntries.map(({ project, bindings }) => (
+          {populatedProjectEntries.map(({ project, bindings }) => (
             <ProjectSecretsAccordionCard
               key={project.id}
               project={project}

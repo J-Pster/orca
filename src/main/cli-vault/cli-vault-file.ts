@@ -6,6 +6,7 @@
  */
 import { readFile } from 'node:fs/promises'
 import { readBrowserPasswordAgentAccess } from '../../shared/browser/passwords/browser-password-agent-access'
+import { normalizeVaultScope } from '../../shared/agent-secrets/vault-scope'
 import { isApiKeyDailyLimit, readApiKeyDayUsage } from '../../shared/api-keys/api-key-use-limits'
 import {
   CLI_VAULT_DEFAULT_DAILY_LIMIT,
@@ -170,6 +171,7 @@ function readEntry(value: unknown): CliVaultEntry | null {
   if (value.provider === 'custom' && !customConfig) {
     return null
   }
+  const scope = value.scope !== undefined ? normalizeVaultScope(value.scope) : undefined
   return {
     id: value.id,
     name: value.name,
@@ -184,6 +186,7 @@ function readEntry(value: unknown): CliVaultEntry | null {
     usage: readApiKeyDayUsage(value.usage),
     fileNames: [...value.fileNames],
     ...(customConfig ? { customConfig } : {}),
+    ...(scope && scope.kind !== 'global' ? { scope } : {}),
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
     lastUsedAt: value.lastUsedAt

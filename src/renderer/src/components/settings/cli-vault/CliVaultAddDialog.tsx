@@ -13,6 +13,10 @@ import {
 } from '@/components/ui/select'
 import { useTranslate } from '@/i18n/use-translate'
 import {
+  GLOBAL_VAULT_SCOPE,
+  type VaultScope
+} from '../../../../../shared/agent-secrets/vault-scope'
+import {
   CLI_VAULT_PROVIDERS,
   CLI_VAULT_SUGGESTED_DAILY_LIMIT,
   isCliVaultAccessMode,
@@ -25,6 +29,7 @@ import {
   customFormToConfig,
   type CustomCliFormState
 } from './CliVaultCustomFields'
+import { VaultScopeSelector } from '../secrets-vault/VaultScopeSelector'
 
 const PROVIDER_LABELS: Record<CliVaultProviderId, string> = {
   aws: 'AWS CLI',
@@ -67,6 +72,7 @@ export function CliVaultAddDialog({
   const [accountLabel, setAccountLabel] = useState('')
   const [defaultArgsText, setDefaultArgsText] = useState('')
   const [accessMode, setAccessMode] = useState<CliVaultAccessMode>('allow-readonly')
+  const [scope, setScope] = useState<VaultScope>(GLOBAL_VAULT_SCOPE)
   const [unlimited, setUnlimited] = useState(true)
   const [dailyLimitText, setDailyLimitText] = useState(String(CLI_VAULT_SUGGESTED_DAILY_LIMIT))
   const [customForm, setCustomForm] = useState<CustomCliFormState>(EMPTY_CUSTOM_FORM)
@@ -108,6 +114,7 @@ export function CliVaultAddDialog({
         defaultArgs: parseDefaultArgs(),
         accessMode,
         dailyLimit: limit.value,
+        scope,
         ...(provider === 'custom' ? { customConfig: customFormToConfig(customForm) } : {}),
         removeSourceAfterImport: removeSource
       })
@@ -153,7 +160,8 @@ export function CliVaultAddDialog({
         accountLabel: accountLabel.trim() || undefined,
         defaultArgs: parseDefaultArgs(),
         accessMode,
-        dailyLimit: limit.value
+        dailyLimit: limit.value,
+        scope
       })
       if (!result.ok) {
         toast.error(
@@ -283,6 +291,7 @@ export function CliVaultAddDialog({
               </SelectContent>
             </Select>
           </div>
+          <VaultScopeSelector value={scope} onChange={setScope} disabled={busyMode !== null} />
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
               {t('settings.cliVault.dailyLimitLabel', 'Daily call limit')}

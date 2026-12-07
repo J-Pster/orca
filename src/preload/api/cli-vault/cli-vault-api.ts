@@ -9,6 +9,7 @@ import type {
   CliVaultUpdateInput
 } from '../../../shared/cli-vault/cli-vault-types'
 import type { AgentSecretSandboxStatus } from '../../../shared/agent-secrets/agent-secret-sandbox'
+import type { VaultScope } from '../../../shared/agent-secrets/vault-scope'
 import type { ProjectSecretDeclaration } from '../../../shared/project/project-config-types'
 import type { ProjectSecretBindingSummary } from '../../../shared/project/secrets/project-secret-types'
 
@@ -36,6 +37,7 @@ export type CliVaultApi = {
     defaultArgs?: string[]
     accessMode?: CliVaultEntry['accessMode']
     dailyLimit?: number | null
+    scope?: VaultScope
   }) => Promise<CliVaultSaveResult>
   update: (args: CliVaultUpdateInput) => Promise<CliVaultSaveResult>
   resyncFromHost: (args: {

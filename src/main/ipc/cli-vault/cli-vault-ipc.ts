@@ -8,6 +8,7 @@ export const CLI_VAULT_IPC_CHANNELS = [
   'cliVault:getStatus',
   'cliVault:getShieldStatus',
   'cliVault:setShieldEnabled',
+  'cliVault:updateShieldConfig',
   'cliVault:pickDotenvFile',
   'cliVault:list',
   'cliVault:importFromHost',

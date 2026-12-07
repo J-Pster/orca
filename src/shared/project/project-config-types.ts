@@ -41,6 +41,8 @@ export type ProjectSecretDeclaration = {
   required?: boolean
   stage?: ProjectSecretStage
   agentExposure?: ProjectSecretAgentExposure
+  /** Optional relative folder/sub-repo path within the project (e.g. `bidchex-backend`). Omit for project-wide. */
+  pathScope?: string
 }
 
 export type ProjectMcpServerOverride = {
@@ -96,6 +98,8 @@ export type ProjectConfig = {
   instructionsPath?: string
   /** Plain, non-secret environment variables injected into worktrees, agents, and hooks. */
   envVars?: Record<string, string>
+  /** Folder/sub-repo-scoped plain environment variables (relative path -> key/value map). */
+  scopedEnvVars?: Record<string, Record<string, string>>
   /** Portable secret names required by this project (values live in host-scoped secret bindings). */
   secretDeclarations?: ProjectSecretDeclaration[]
   /** OIDC / vault connector metadata for resolving project secrets without static keys. */

@@ -6,6 +6,8 @@ export type ProjectSecretAgentItem = {
   required: boolean
   agentExposure: ProjectSecretAgentExposure
   bound: boolean
+  scope?: 'global' | 'project' | 'folder'
+  pathScope?: string
 }
 
 export type ProjectSecretsListResult =

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { History, Shield, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
+import { History, Pencil, Shield, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { Button } from '@/components/ui/button'
@@ -11,9 +11,8 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { getIntlLocale } from '@/i18n/i18n'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { AgentSecretSandboxStatus } from '../../../../../shared/agent-secrets/agent-secret-sandbox'
 import {
   isCliVaultAccessMode,
@@ -24,6 +23,8 @@ import {
 import { apiKeyUsesToday } from '../../../../../shared/api-keys/api-key-use-limits'
 import { SettingsBadge } from '../form-controls/SettingsFormControls'
 import { CliVaultAddDialog } from './CliVaultAddDialog'
+import { CliVaultEditDialog } from './CliVaultEditDialog'
+import { GlobalSecretsSection } from './GlobalSecretsSection'
 
 type Listing =
   | { ok: true; entries: CliVaultEntry[]; readAt: number }
@@ -31,10 +32,12 @@ type Listing =
 
 export function CliVaultPane(): React.JSX.Element {
   const t = useTranslate()
+  const locale = useIntlLocale()
   const confirm = useConfirmationDialog()
   const [listing, setListing] = useState<Listing | null>(null)
   const [shield, setShield] = useState<AgentSecretSandboxStatus | null>(null)
   const [importOpen, setImportOpen] = useState(false)
+  const [editEntry, setEditEntry] = useState<CliVaultEntry | null>(null)
   const [auditEntry, setAuditEntry] = useState<CliVaultEntry | null>(null)
   const [auditRecords, setAuditRecords] = useState<CliVaultAuditRecord[] | null>(null)
 
@@ -136,7 +139,7 @@ export function CliVaultPane(): React.JSX.Element {
                 )}
             </p>
             <p className="font-mono text-2xs text-muted-foreground">
-              {'orca sandbox run -- <agent-command>'}
+              {t('settings.cliVault.sandboxCommandHint', 'orca sandbox run -- <agent-command>')}
             </p>
           </div>
         </div>
@@ -191,9 +194,23 @@ export function CliVaultPane(): React.JSX.Element {
               <li key={entry.id} className="flex items-start gap-3 px-3 py-2.5">
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm">{entry.name}</span>
-                    <SettingsBadge tone="muted">{entry.provider}</SettingsBadge>
-                    <span className="text-xs text-muted-foreground">{entry.accountLabel}</span>
+                    <button
+                      type="button"
+                      className="font-mono text-sm text-foreground underline-offset-2 hover:underline"
+                      onClick={() => setEditEntry(entry)}
+                    >
+                      {entry.name}
+                    </button>
+                    <SettingsBadge tone="muted">
+                      {entry.provider === 'custom' && entry.customConfig?.binary
+                        ? t('settings.cliVault.customBadge', 'custom · {{binary}}', {
+                            binary: entry.customConfig.binary
+                          })
+                        : entry.provider}
+                    </SettingsBadge>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {entry.accountLabel}
+                    </span>
                   </div>
                   <div className="text-2xs text-muted-foreground">
                     {usageSummary}
@@ -210,7 +227,7 @@ export function CliVaultPane(): React.JSX.Element {
                       }
                     }}
                   >
-                    <SelectTrigger className="h-7 w-36">
+                    <SelectTrigger className="h-7 w-40">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -225,6 +242,14 @@ export function CliVaultPane(): React.JSX.Element {
                       </SelectItem>
                     </SelectContent>
                   </Select>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={t('settings.cliVault.edit', 'Edit profile')}
+                    onClick={() => setEditEntry(entry)}
+                  >
+                    <Pencil />
+                  </Button>
                   <Button
                     size="icon-sm"
                     variant="ghost"
@@ -248,7 +273,24 @@ export function CliVaultPane(): React.JSX.Element {
         </ul>
       )}
 
+      <GlobalSecretsSection />
+
       <CliVaultAddDialog open={importOpen} onOpenChange={setImportOpen} onSaved={reload} />
+
+      {editEntry ? (
+        <CliVaultEditDialog
+          key={`${editEntry.id}:${editEntry.updatedAt}`}
+          entry={editEntry}
+          readAt={listing?.ok ? listing.readAt : editEntry.updatedAt}
+          open
+          onOpenChange={(next) => {
+            if (!next) {
+              setEditEntry(null)
+            }
+          }}
+          onSaved={reload}
+        />
+      ) : null}
 
       <Dialog open={auditEntry !== null} onOpenChange={(open) => !open && setAuditEntry(null)}>
         <DialogContent surface="security" className="sm:max-w-lg">
@@ -282,7 +324,7 @@ export function CliVaultPane(): React.JSX.Element {
                   </div>
                   <div className="text-2xs text-muted-foreground">
                     {t('settings.cliVault.auditMeta', '{{when}} · approval: {{approval}}', {
-                      when: new Date(rec.at).toLocaleString(getIntlLocale()),
+                      when: new Date(rec.at).toLocaleString(locale),
                       approval: rec.approval
                     })}
                     {rec.classification ? ` · ${rec.classification}` : ''}

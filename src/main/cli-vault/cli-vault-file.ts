@@ -11,6 +11,8 @@ import {
   CLI_VAULT_DEFAULT_DAILY_LIMIT,
   isCliVaultAccessMode,
   isCliVaultProviderId,
+  validateCliVaultCustomConfig,
+  type CliVaultCustomConfig,
   type CliVaultEntry,
   type CliVaultStoreFailure,
   type CliVaultStoreResult
@@ -109,6 +111,41 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function readCustomConfig(value: unknown): CliVaultCustomConfig | undefined {
+  if (
+    !isRecord(value) ||
+    typeof value.binary !== 'string' ||
+    typeof value.nativePath !== 'string'
+  ) {
+    return undefined
+  }
+  const config: CliVaultCustomConfig = {
+    binary: value.binary,
+    nativePath: value.nativePath,
+    ...(typeof value.configEnvVar === 'string' && value.configEnvVar.trim()
+      ? { configEnvVar: value.configEnvVar.trim() }
+      : {}),
+    ...(typeof value.materializedSubdir === 'string' && value.materializedSubdir.trim()
+      ? { materializedSubdir: value.materializedSubdir.trim() }
+      : {}),
+    ...(Array.isArray(value.readonlySubcommands)
+      ? {
+          readonlySubcommands: value.readonlySubcommands.filter(
+            (item): item is string => typeof item === 'string' && item.trim().length > 0
+          )
+        }
+      : {}),
+    ...(Array.isArray(value.deniedSubcommands)
+      ? {
+          deniedSubcommands: value.deniedSubcommands.filter(
+            (item): item is string => typeof item === 'string' && item.trim().length > 0
+          )
+        }
+      : {})
+  }
+  return validateCliVaultCustomConfig(config) === null ? config : undefined
+}
+
 function readEntry(value: unknown): CliVaultEntry | null {
   if (
     !isRecord(value) ||
@@ -128,6 +165,11 @@ function readEntry(value: unknown): CliVaultEntry | null {
   }
   const accessMode = isCliVaultAccessMode(value.accessMode) ? value.accessMode : 'ask'
   const botAccess = readBrowserPasswordAgentAccess(value.botAccess)
+  const customConfig =
+    value.provider === 'custom' ? readCustomConfig(value.customConfig) : undefined
+  if (value.provider === 'custom' && !customConfig) {
+    return null
+  }
   return {
     id: value.id,
     name: value.name,
@@ -141,6 +183,7 @@ function readEntry(value: unknown): CliVaultEntry | null {
       : CLI_VAULT_DEFAULT_DAILY_LIMIT,
     usage: readApiKeyDayUsage(value.usage),
     fileNames: [...value.fileNames],
+    ...(customConfig ? { customConfig } : {}),
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
     lastUsedAt: value.lastUsedAt

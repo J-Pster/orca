@@ -24,7 +24,8 @@ export const ProjectSecretsList = lazyZodSchema(() =>
   z
     .object({
       projectId: z.string().min(1).max(256).optional(),
-      repoId: z.string().min(1).max(256).optional()
+      repoId: z.string().min(1).max(256).optional(),
+      cwd: z.string().min(1).max(4096).optional()
     })
     .strict()
 )

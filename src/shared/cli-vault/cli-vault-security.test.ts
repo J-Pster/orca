@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { classifyCliCommand, escapeForApprovalDisplay } from './cli-vault-policy'
+import { getCliVaultProviderSpec, materializedSubdirForProvider } from './cli-vault-providers'
 import { extractSecretsFromCredentialBytes } from './cli-vault-secret-extract'
+import { validateCliVaultCustomConfig } from './cli-vault-types'
 import {
   buildBubblewrapSandboxCommand,
   buildSeatbeltProfile
 } from '../agent-secrets/agent-secret-sandbox'
+import {
+  isLikelySecretEnvKey,
+  matchSecretPathScopeSpecificity,
+  scopedSecretBindingKey
+} from '../project/secrets/secret-scope-matching'
 
 describe('cli-vault security policy', () => {
   it('blocks secret-exfiltration commands and debug flags across every provider', () => {
@@ -24,7 +31,13 @@ describe('cli-vault security policy', () => {
       ['sentry', ['issue', 'list', '--log-level', 'trace']],
       ['twilio', ['profiles:list']],
       ['twilio', ['api:core:messages:list', '-l', 'debug']],
-      ['stripe', ['config', '--list']]
+      ['stripe', ['config', '--list']],
+      ['eas', ['credentials']],
+      ['vercel', ['env', 'pull']],
+      ['fly', ['auth', 'token']],
+      ['kubectl', ['get', 'secret', 'db-creds']],
+      ['kubectl', ['config', 'view']],
+      ['docker', ['login']]
     ]
 
     for (const [provider, args] of blocked) {
@@ -136,5 +149,75 @@ describe('cli-vault security policy', () => {
     const seatbelt = buildSeatbeltProfile(['/Users/alice/.aws', '/Users/alice/dir "quoted"'])
     expect(seatbelt).toContain('(deny file-read* (subpath "/Users/alice/.aws"))')
     expect(seatbelt).toContain('(deny file-read* (subpath "/Users/alice/dir \\"quoted\\""))')
+  })
+
+  it('places AWS CLI v2 SSO cache under $HOME/.aws inside ephemeral materialized root', () => {
+    expect(materializedSubdirForProvider('aws')).toBe('.aws')
+    const env = getCliVaultProviderSpec('aws').buildIsolatedEnv('/dev/shm/orca-test', 'linux')
+    expect(env.HOME).toBe('/dev/shm/orca-test')
+    expect(env.AWS_CONFIG_FILE).toBe('/dev/shm/orca-test/.aws/config')
+    expect(env.AWS_SSO_CACHE_DIR).toBe('/dev/shm/orca-test/.aws/sso/cache')
+  })
+
+  it('rejects shell/utility binaries and path traversal in custom CLI configs', () => {
+    expect(
+      validateCliVaultCustomConfig({ binary: 'bash', nativePath: '.config/foo' })
+    ).not.toBeNull()
+    expect(
+      validateCliVaultCustomConfig({ binary: 'python3', nativePath: '.config/foo' })
+    ).not.toBeNull()
+    expect(
+      validateCliVaultCustomConfig({ binary: '/usr/bin/doppler', nativePath: '.config/doppler' })
+    ).not.toBeNull()
+    expect(
+      validateCliVaultCustomConfig({ binary: 'doppler', nativePath: '../etc/passwd' })
+    ).not.toBeNull()
+    expect(
+      validateCliVaultCustomConfig({
+        binary: 'doppler',
+        nativePath: '.config/doppler',
+        configEnvVar: 'DOPPLER_CONFIG_DIR',
+        readonlySubcommands: ['projects', 'configs'],
+        deniedSubcommands: ['secrets download']
+      })
+    ).toBeNull()
+
+    const customCfg = {
+      binary: 'doppler',
+      nativePath: '.config/doppler',
+      readonlySubcommands: ['projects'],
+      deniedSubcommands: ['secrets download']
+    }
+    expect(classifyCliCommand('custom', ['secrets', 'download'], customCfg).kind).toBe('denied')
+    expect(classifyCliCommand('custom', ['token'], customCfg).kind).toBe('denied')
+    expect(classifyCliCommand('custom', ['projects'], customCfg).kind).toBe('readonly')
+    expect(classifyCliCommand('custom', ['run', '--', 'npm', 'start'], customCfg).kind).toBe(
+      'mutating'
+    )
+  })
+
+  it('matches folder secret scopes by path specificity and classifies secret keys', () => {
+    expect(scopedSecretBindingKey('DATABASE_URL')).toBe('DATABASE_URL')
+    expect(scopedSecretBindingKey('DATABASE_URL', './bidchex-backend/')).toBe(
+      'bidchex-backend::DATABASE_URL'
+    )
+    expect(
+      matchSecretPathScopeSpecificity(
+        '/home/jpster/repos/bidchex-repos/bidchex-backend/src',
+        'bidchex-backend',
+        ['/home/jpster/repos/bidchex-repos']
+      )
+    ).toBe(1)
+    expect(
+      matchSecretPathScopeSpecificity(
+        '/home/jpster/repos/bidchex-repos/bidchex-frontend',
+        'bidchex-backend',
+        ['/home/jpster/repos/bidchex-repos']
+      )
+    ).toBe(-1)
+    expect(isLikelySecretEnvKey('DATABASE_URL')).toBe(true)
+    expect(isLikelySecretEnvKey('STRIPE_SECRET_KEY')).toBe(true)
+    expect(isLikelySecretEnvKey('PORT')).toBe(false)
+    expect(isLikelySecretEnvKey('NODE_ENV')).toBe(false)
   })
 })

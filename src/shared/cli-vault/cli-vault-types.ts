@@ -4,8 +4,38 @@ import type {
 } from '../browser/passwords/browser-password-agent-access'
 import type { ApiKeyDayUsage } from '../api-keys/api-key-use-limits'
 
-export const CLI_VAULT_PROVIDERS = ['aws', 'gh', 'gcloud', 'sentry', 'twilio', 'stripe'] as const
+export const CLI_VAULT_PROVIDERS = [
+  'aws',
+  'gh',
+  'gcloud',
+  'sentry',
+  'twilio',
+  'stripe',
+  'eas',
+  'vercel',
+  'fly',
+  'supabase',
+  'kubectl',
+  'docker',
+  'custom'
+] as const
 export type CliVaultProviderId = (typeof CLI_VAULT_PROVIDERS)[number]
+
+/** Configuration for a user-defined (`custom`) vaulted CLI profile. */
+export type CliVaultCustomConfig = {
+  /** Executable name on PATH (never a path or shell interpreter, e.g. `doppler`, `wrangler`, `npm`). */
+  binary: string
+  /** Relative path under `$HOME` where credentials live (dir or single file, e.g. `.config/doppler` or `.npmrc`). */
+  nativePath: string
+  /** Optional env var pointing the CLI to the materialized dir (e.g. `DOPPLER_CONFIG_DIR`). Defaults to `HOME` + `XDG_CONFIG_HOME`. */
+  configEnvVar?: string
+  /** Optional relative subdirectory inside the materialized dir where sealed files should be placed. */
+  materializedSubdir?: string
+  /** Subcommand prefixes treated as read-only when accessMode is `allow-readonly` (e.g. `['list', 'get', 'whoami']`). */
+  readonlySubcommands?: string[]
+  /** Subcommand prefixes unconditionally blocked to prevent token exfiltration (e.g. `['token', 'configure']`). */
+  deniedSubcommands?: string[]
+}
 
 export type CliVaultAccessMode = 'never' | 'ask' | 'allow-readonly'
 
@@ -34,6 +64,8 @@ export type CliVaultEntry = {
   usage: ApiKeyDayUsage | null
   /** Relative file names stored sealed inside this profile's vault bundle (never contents). */
   fileNames: string[]
+  /** Present only when `provider === 'custom'`. */
+  customConfig?: CliVaultCustomConfig
   createdAt: number
   updatedAt: number
   lastUsedAt: number | null
@@ -68,6 +100,7 @@ export type CliVaultImportInput = {
   defaultArgs?: string[]
   accessMode?: CliVaultAccessMode
   dailyLimit?: number | null
+  customConfig?: CliVaultCustomConfig
   /** When true, securely deletes the plaintext source files from the user's home after sealing. */
   removeSourceAfterImport?: boolean
 }
@@ -80,6 +113,7 @@ export type CliVaultUpdateInput = {
   accessMode: CliVaultAccessMode
   botAccess?: BrowserPasswordAgentAccess
   dailyLimit: number | null
+  customConfig?: CliVaultCustomConfig
 }
 
 export type CliVaultListResult =
@@ -152,6 +186,89 @@ export function validateCliVaultProfileName(name: string): string | null {
   }
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(trimmed)) {
     return 'Profile name may only contain letters, digits, dots, hyphens, and underscores.'
+  }
+  return null
+}
+
+const DISALLOWED_CUSTOM_BINARIES = new Set([
+  'sh',
+  'bash',
+  'zsh',
+  'fish',
+  'dash',
+  'ksh',
+  'csh',
+  'pwsh',
+  'powershell',
+  'cmd',
+  'cmd.exe',
+  'env',
+  'printenv',
+  'cat',
+  'head',
+  'tail',
+  'less',
+  'more',
+  'cp',
+  'mv',
+  'tar',
+  'zip',
+  'base64',
+  'xxd',
+  'strings',
+  'grep',
+  'awk',
+  'sed',
+  'find',
+  'python',
+  'python3',
+  'node',
+  'ruby',
+  'perl',
+  'php',
+  'lua',
+  'curl',
+  'wget'
+])
+
+const CUSTOM_ENV_VAR_RE = /^[A-Z_][A-Z0-9_]{0,63}$/
+const CUSTOM_BINARY_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/
+
+function isSafeRelativeHomePath(relPath: string): boolean {
+  if (!relPath || relPath.length > 256 || relPath.includes('\0') || relPath.includes('\\')) {
+    return false
+  }
+  if (relPath.startsWith('/')) {
+    return false
+  }
+  return relPath.split('/').every((seg) => seg.length > 0 && seg !== '.' && seg !== '..')
+}
+
+export function validateCliVaultCustomConfig(
+  config: CliVaultCustomConfig | undefined
+): string | null {
+  if (!config) {
+    return 'Custom CLI configuration is required.'
+  }
+  const binary = config.binary.trim()
+  if (!CUSTOM_BINARY_RE.test(binary)) {
+    return 'Binary must be a single executable name (letters, digits, dots, hyphens, underscores).'
+  }
+  if (DISALLOWED_CUSTOM_BINARIES.has(binary.toLowerCase())) {
+    return `Binary "${binary}" is a shell or general utility and cannot be registered as a vaulted CLI.`
+  }
+  const nativePath = config.nativePath.trim()
+  if (!isSafeRelativeHomePath(nativePath)) {
+    return 'Credential path must be a safe relative path under your home folder (e.g. .config/doppler or .npmrc).'
+  }
+  if (config.configEnvVar?.trim() && !CUSTOM_ENV_VAR_RE.test(config.configEnvVar.trim())) {
+    return 'Config environment variable must use uppercase letters, digits, and underscores.'
+  }
+  if (
+    config.materializedSubdir?.trim() &&
+    !isSafeRelativeHomePath(config.materializedSubdir.trim())
+  ) {
+    return 'Materialized subdirectory must be a safe relative path.'
   }
   return null
 }

@@ -19,6 +19,11 @@ import {
   type CliVaultAccessMode,
   type CliVaultProviderId
 } from '../../../../../shared/cli-vault/cli-vault-types'
+import {
+  CliVaultCustomFields,
+  customFormToConfig,
+  type CustomCliFormState
+} from './CliVaultCustomFields'
 
 const PROVIDER_LABELS: Record<CliVaultProviderId, string> = {
   aws: 'AWS CLI',
@@ -26,7 +31,22 @@ const PROVIDER_LABELS: Record<CliVaultProviderId, string> = {
   gcloud: 'Google Cloud (gcloud)',
   sentry: 'Sentry CLI',
   twilio: 'Twilio CLI',
-  stripe: 'Stripe CLI'
+  stripe: 'Stripe CLI',
+  eas: 'Expo / EAS CLI',
+  vercel: 'Vercel CLI',
+  fly: 'Fly.io CLI (flyctl)',
+  supabase: 'Supabase CLI',
+  kubectl: 'Kubernetes (kubectl)',
+  docker: 'Docker CLI',
+  custom: 'Custom CLI…'
+}
+
+const EMPTY_CUSTOM_FORM: CustomCliFormState = {
+  binary: '',
+  nativePath: '',
+  configEnvVar: '',
+  readonlyText: 'list, get, status, whoami',
+  deniedText: 'token, configure'
 }
 
 type CliVaultAddDialogProps = {
@@ -46,12 +66,13 @@ export function CliVaultAddDialog({
   const [accountLabel, setAccountLabel] = useState('')
   const [defaultArgsText, setDefaultArgsText] = useState('')
   const [accessMode, setAccessMode] = useState<CliVaultAccessMode>('allow-readonly')
+  const [customForm, setCustomForm] = useState<CustomCliFormState>(EMPTY_CUSTOM_FORM)
   const [removeSource, setRemoveSource] = useState(false)
   const [busyMode, setBusyMode] = useState<'import' | 'signin' | null>(null)
 
   const handleProviderChange = (next: CliVaultProviderId): void => {
     setProvider(next)
-    setName(`${next}-default`)
+    setName(next === 'custom' ? 'my-cli' : `${next}-default`)
   }
 
   const parseDefaultArgs = (): string[] => defaultArgsText.trim().split(/\s+/).filter(Boolean)
@@ -65,6 +86,7 @@ export function CliVaultAddDialog({
         accountLabel: accountLabel.trim() || undefined,
         defaultArgs: parseDefaultArgs(),
         accessMode,
+        ...(provider === 'custom' ? { customConfig: customFormToConfig(customForm) } : {}),
         removeSourceAfterImport: removeSource
       })
       if (!result.ok) {
@@ -73,6 +95,7 @@ export function CliVaultAddDialog({
             ? result.message
             : t('settings.cliVault.importFailed', 'Could not import CLI credentials.')
         )
+        setBusyMode(null)
         return
       }
       toast.success(
@@ -88,8 +111,10 @@ export function CliVaultAddDialog({
       )
       onOpenChange(false)
       await onSaved()
-    } finally {
       setBusyMode(null)
+    } catch (error) {
+      setBusyMode(null)
+      toast.error(error instanceof Error ? error.message : String(error))
     }
   }
 
@@ -109,6 +134,7 @@ export function CliVaultAddDialog({
             ? result.message
             : t('settings.cliVault.signInFailed', 'CLI sign-in failed.')
         )
+        setBusyMode(null)
         return
       }
       toast.success(
@@ -118,8 +144,10 @@ export function CliVaultAddDialog({
       )
       onOpenChange(false)
       await onSaved()
-    } finally {
       setBusyMode(null)
+    } catch (error) {
+      setBusyMode(null)
+      toast.error(error instanceof Error ? error.message : String(error))
     }
   }
 
@@ -129,7 +157,7 @@ export function CliVaultAddDialog({
         <DialogHeader>
           <DialogTitle>{t('settings.cliVault.modalTitle', 'Add vaulted CLI profile')}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-3 text-sm">
+        <div className="scrollbar-sleek max-h-[75vh] space-y-3 overflow-y-auto pr-1 text-sm">
           <div className="space-y-1">
             <label className="text-xs font-medium text-muted-foreground">
               {t('settings.cliVault.providerLabel', 'CLI provider')}
@@ -154,6 +182,13 @@ export function CliVaultAddDialog({
               </SelectContent>
             </Select>
           </div>
+          {provider === 'custom' ? (
+            <CliVaultCustomFields
+              value={customForm}
+              onChange={setCustomForm}
+              disabled={busyMode !== null}
+            />
+          ) : null}
           <div className="space-y-1">
             <label className="text-xs font-medium text-muted-foreground">
               {t('settings.cliVault.profileNameLabel', 'Profile name')}
@@ -242,20 +277,27 @@ export function CliVaultAddDialog({
             >
               {t('common.cancel', 'Cancel')}
             </Button>
+            {provider !== 'custom' ? (
+              <Button
+                variant="secondary"
+                disabled={busyMode !== null || !name.trim()}
+                onClick={() => void submitSignIn()}
+              >
+                {busyMode === 'signin' ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <LogIn className="size-3.5" />
+                )}
+                {t('settings.cliVault.signInOauth', 'Sign in (OAuth)')}
+              </Button>
+            ) : null}
             <Button
-              variant="secondary"
-              disabled={busyMode !== null || !name.trim()}
-              onClick={() => void submitSignIn()}
-            >
-              {busyMode === 'signin' ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <LogIn className="size-3.5" />
-              )}
-              {t('settings.cliVault.signInOauth', 'Sign in (OAuth)')}
-            </Button>
-            <Button
-              disabled={busyMode !== null || !name.trim()}
+              disabled={
+                busyMode !== null ||
+                !name.trim() ||
+                (provider === 'custom' &&
+                  (!customForm.binary.trim() || !customForm.nativePath.trim()))
+              }
               onClick={() => void submitImport()}
             >
               {busyMode === 'import' ? (

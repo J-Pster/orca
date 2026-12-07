@@ -33,6 +33,7 @@ type ProjectSecretRowProps = {
   hasChecked: boolean
   isYamlDeclared: boolean
   agentExposure?: ProjectSecretAgentExposure
+  pathScope?: string
   isRemoteHost: boolean
   activeHostLabel: string
   connectors?: ProjectSecretConnectorsConfig
@@ -49,6 +50,7 @@ export function ProjectSecretRow({
   hasChecked,
   isYamlDeclared,
   agentExposure = 'direct',
+  pathScope,
   isRemoteHost,
   activeHostLabel,
   connectors,
@@ -151,6 +153,13 @@ export function ProjectSecretRow({
             <SettingsBadge tone="muted">
               <ShieldCheck className="mr-1 inline size-3" />
               {t('settings.project.secrets.sealedBadge', 'Shielded from agents')}
+            </SettingsBadge>
+          ) : null}
+          {pathScope ? (
+            <SettingsBadge tone="muted">
+              {t('settings.project.secrets.folderScopeBadge', 'folder: {{path}}', {
+                path: pathScope
+              })}
             </SettingsBadge>
           ) : null}
         </div>

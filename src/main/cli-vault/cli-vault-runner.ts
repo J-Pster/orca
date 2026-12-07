@@ -139,7 +139,7 @@ export async function runCliProfileForAgent(
   }
 
   const fullArgs = [...entry.defaultArgs, ...input.args]
-  const classification = classifyCliCommand(entry.provider, fullArgs)
+  const classification = classifyCliCommand(entry.provider, fullArgs, entry.customConfig)
   if (classification.kind === 'denied') {
     await deps.audit.append({
       at: deps.now(),
@@ -155,7 +155,7 @@ export async function runCliProfileForAgent(
     return { status: 'blocked_secret_exfil', detail: classification.reason }
   }
 
-  const spec = getCliVaultProviderSpec(entry.provider)
+  const spec = getCliVaultProviderSpec(entry.provider, entry.customConfig)
   const botRule = decideBrowserPasswordAgentAccess(entry.botAccess, audited)
   let approval: CliVaultAuditApproval = 'none'
   let enforceLimit = true
@@ -249,7 +249,11 @@ export async function runCliProfileForAgent(
             return { status: execResult.status, detail: execResult.detail }
           }
           const postSecrets = new Set(ctx.secretValues)
-          const postFiles = await collectCredentialFilesFromDir(ctx.configDir, entry.provider)
+          const postFiles = await collectCredentialFilesFromDir(
+            ctx.configDir,
+            entry.provider,
+            entry.customConfig
+          )
           for (const secret of extractAllSecretsFromBundle(postFiles)) {
             postSecrets.add(secret)
             deps.rememberSecret(secret)
@@ -266,7 +270,8 @@ export async function runCliProfileForAgent(
         },
         async (updatedFiles) => {
           await deps.store.refreshBundle(entry.id, updatedFiles)
-        }
+        },
+        entry.customConfig
       )
     }
   )

@@ -1,5 +1,10 @@
 import path from 'node:path'
-import type { CliVaultProviderId } from './cli-vault-types'
+import type { CliVaultCustomConfig, CliVaultProviderId } from './cli-vault-types'
+import {
+  buildCustomProviderSpec,
+  EXTRA_CLI_VAULT_PROVIDER_SPECS,
+  extraMaterializedSubdir
+} from './cli-vault-providers-extra'
 
 export type CliVaultProviderSpec = {
   id: CliVaultProviderId
@@ -56,27 +61,20 @@ export const CLI_VAULT_PROVIDER_SPECS: Record<CliVaultProviderId, CliVaultProvid
     binary: 'aws',
     resolveNativeConfigDir: (homeDir) => path.join(homeDir, '.aws'),
     buildIsolatedEnv: (dir) => ({
-      AWS_CONFIG_FILE: path.join(dir, 'config'),
-      AWS_SHARED_CREDENTIALS_FILE: path.join(dir, 'credentials'),
-      AWS_SSO_CACHE_DIR: path.join(dir, 'sso', 'cache'),
+      AWS_CONFIG_FILE: path.join(dir, '.aws', 'config'),
+      AWS_SHARED_CREDENTIALS_FILE: path.join(dir, '.aws', 'credentials'),
+      AWS_SSO_CACHE_DIR: path.join(dir, '.aws', 'sso', 'cache'),
       AWS_CLI_AUTO_PROMPT: 'off',
       AWS_PAGER: '',
       HOME: dir
     }),
     loginArgs: ['sso', 'login'],
     statusArgs: ['sts', 'get-caller-identity'],
-    shouldSealRelativePath: (rel) => {
-      if (rel === 'config' || rel === 'credentials') {
-        return true
-      }
-      if (rel.startsWith('sso/cache/') && rel.endsWith('.json')) {
-        return true
-      }
-      if (rel.startsWith('cli/cache/') && rel.endsWith('.json')) {
-        return true
-      }
-      return false
-    },
+    shouldSealRelativePath: (rel) =>
+      rel === 'config' ||
+      rel === 'credentials' ||
+      (rel.startsWith('sso/cache/') && rel.endsWith('.json')) ||
+      (rel.startsWith('cli/cache/') && rel.endsWith('.json')),
     homeCredentialSubpaths: ['.aws']
   },
   gh: {
@@ -182,24 +180,41 @@ export const CLI_VAULT_PROVIDER_SPECS: Record<CliVaultProviderId, CliVaultProvid
     shouldSealRelativePath: (rel) =>
       defaultFilter(rel) && (rel.endsWith('.toml') || rel.endsWith('.json')),
     homeCredentialSubpaths: ['.config/stripe']
-  }
+  },
+  ...EXTRA_CLI_VAULT_PROVIDER_SPECS
 }
 
-export function getCliVaultProviderSpec(provider: CliVaultProviderId): CliVaultProviderSpec {
-  return CLI_VAULT_PROVIDER_SPECS[provider]
+export function getCliVaultProviderSpec(
+  provider: CliVaultProviderId,
+  customConfig?: CliVaultCustomConfig
+): CliVaultProviderSpec {
+  const base = CLI_VAULT_PROVIDER_SPECS[provider]
+  if (provider !== 'custom' || !customConfig) {
+    return base
+  }
+  return buildCustomProviderSpec(
+    base,
+    customConfig,
+    materializedSubdirForProvider(provider, customConfig)
+  )
 }
 
 /**
- * Some CLIs (like `sentry` and `stripe`) resolve `<XDG_CONFIG_HOME>/<provider>/...` rather than
- * reading files directly from `XDG_CONFIG_HOME`. Returns the relative subdirectory inside the
- * ephemeral materialized root where sealed files should be placed.
+ * Returns the relative subdirectory inside the ephemeral materialized root where sealed files
+ * should be placed (e.g. `.aws` for AWS CLI v2 SSO cache, `sentry` under `XDG_CONFIG_HOME`).
  */
-export function materializedSubdirForProvider(provider: CliVaultProviderId): string {
+export function materializedSubdirForProvider(
+  provider: CliVaultProviderId,
+  customConfig?: CliVaultCustomConfig
+): string {
+  if (provider === 'aws') {
+    return '.aws'
+  }
   if (provider === 'sentry') {
     return 'sentry'
   }
   if (provider === 'stripe') {
     return 'stripe'
   }
-  return ''
+  return extraMaterializedSubdir(provider, customConfig)
 }

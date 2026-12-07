@@ -9,8 +9,14 @@ export const CLI_VAULT_IPC_CHANNELS = [
   'cliVault:importFromHost',
   'cliVault:signIn',
   'cliVault:update',
+  'cliVault:resyncFromHost',
   'cliVault:delete',
-  'cliVault:listAudit'
+  'cliVault:listAudit',
+  'cliVault:getGlobalSecrets',
+  'cliVault:saveGlobalEnvVars',
+  'cliVault:saveGlobalSecretDeclarations',
+  'cliVault:setGlobalSecretBinding',
+  'cliVault:deleteGlobalSecretBinding'
 ] as const
 
 async function loadLiveCliVaultHost() {
@@ -62,7 +68,12 @@ export function registerLazyCliVaultHandlers(): void {
     ipcMain.removeHandler(channel)
   }
   registerLazyIpcHandleGroup(CLI_VAULT_IPC_CHANNELS, async (ipc) => {
-    const { registerCliVaultIpcHandlers } = await import('./cli-vault-ipc-handlers')
+    const [{ registerCliVaultIpcHandlers }, { registerGlobalSecretsIpcHandlers }] =
+      await Promise.all([
+        import('./cli-vault-ipc-handlers'),
+        import('./global-secrets-ipc-handlers')
+      ])
     registerCliVaultIpcHandlers(ipc)
+    registerGlobalSecretsIpcHandlers(ipc)
   })
 }

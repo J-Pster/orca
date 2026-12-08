@@ -244,4 +244,24 @@ describe('WorkspaceSleepCoordinator admission', () => {
     expect(outcomes[0]?.chatFailed).toBe(true)
     expect(log).toEqual([`stop ${A}`, `wake ${A}`])
   })
+
+  it('refuses queued sleep via admitWorkspace before stopping terminals', async () => {
+    const { sleeps, log, holdQueue } = await coordinator({ ownsVm: true })
+    const releaseA = holdQueue(A)
+    let busy = false
+    const pending = sleeps
+      .sleepOwnWorktree(A, {
+        admitWorkspace: () => (busy ? `Cannot sleep workspace ${A} while busy` : null)
+      })
+      .then(
+        () => null,
+        (error: unknown) => error
+      )
+    busy = true
+    releaseA()
+    load.resolve()
+    const error = await pending
+    expect(error).toMatchObject({ code: 'workspace_busy' })
+    expect(log).toEqual([])
+  })
 })

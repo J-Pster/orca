@@ -45,6 +45,8 @@ export type FolderWorkspaceDeleteOptions = {
   allowFailedArchiveHook?: boolean
   /** Multi-repo workspace: the user chose Force Delete, discarding its checkouts' unmerged work. */
   force?: boolean
+  /** Custom retry callback when the Archive script fails (e.g. serialized through the trash queue). */
+  onDeleteAnyway?: () => Promise<void>
   /** The host call that removes the workspace, when its owner (a bot) must remove it; defaults to folder delete. */
   remove?: () => Promise<boolean>
 }

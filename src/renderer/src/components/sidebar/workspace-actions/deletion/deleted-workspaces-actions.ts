@@ -62,9 +62,19 @@ export function getDeletedWorkspaceEntriesFromState(): DeletedWorkspaceEntry[] {
   })
 }
 
+function showPermanentDeleteFailedToast(description?: string): void {
+  toast.error(
+    translate(
+      'auto.components.sidebar.deletedWorkspaces.permanentDeleteFailed',
+      'Failed to permanently delete workspace'
+    ),
+    { description }
+  )
+}
+
 async function permanentlyDeleteTrashedWorkspaceNow(
   entry: DeletedWorkspaceEntry,
-  options: { silent?: boolean } = {}
+  options: { silent?: boolean; allowFailedArchiveHook?: boolean } = {}
 ): Promise<PermanentDeleteOutcome> {
   const state = useAppStore.getState()
   if (entry.kind === 'folder') {
@@ -78,13 +88,7 @@ async function permanentlyDeleteTrashedWorkspaceNow(
     }
     if (matchingFolders.length > 1) {
       if (!options.silent) {
-        toast.error(
-          translate(
-            'auto.components.sidebar.deletedWorkspaces.permanentDeleteFailed',
-            'Failed to permanently delete workspace'
-          ),
-          { description: entry.displayName }
-        )
+        showPermanentDeleteFailedToast(entry.displayName)
       }
       return 'failed'
     }
@@ -93,16 +97,14 @@ async function permanentlyDeleteTrashedWorkspaceNow(
     }
     const deleted = await state.deleteFolderWorkspace(entry.folderWorkspaceId, {
       executionHostId: entry.hostId,
-      force: true
+      force: true,
+      ...(options.allowFailedArchiveHook ? { allowFailedArchiveHook: true } : {}),
+      onDeleteAnyway: async () => {
+        await permanentlyDeleteTrashedWorkspace(entry, { allowFailedArchiveHook: true })
+      }
     })
     if (!deleted && !options.silent) {
-      toast.error(
-        translate(
-          'auto.components.sidebar.deletedWorkspaces.permanentDeleteFailed',
-          'Failed to permanently delete workspace'
-        ),
-        { description: entry.displayName }
-      )
+      showPermanentDeleteFailedToast(entry.displayName)
     }
     return deleted ? 'deleted' : 'failed'
   }
@@ -116,13 +118,7 @@ async function permanentlyDeleteTrashedWorkspaceNow(
   const worktree = getWorktreeOnHostFromState(state, entry.id, entry.hostId)
   if (!worktree) {
     if (!options.silent) {
-      toast.error(
-        translate(
-          'auto.components.sidebar.deletedWorkspaces.permanentDeleteFailed',
-          'Failed to permanently delete workspace'
-        ),
-        { description: entry.displayName }
-      )
+      showPermanentDeleteFailedToast(entry.displayName)
     }
     return 'failed'
   }
@@ -134,13 +130,7 @@ async function permanentlyDeleteTrashedWorkspaceNow(
   })
   if (!result.ok) {
     if (!options.silent) {
-      toast.error(
-        translate(
-          'auto.components.sidebar.deletedWorkspaces.permanentDeleteFailed',
-          'Failed to permanently delete workspace'
-        ),
-        { description: result.error }
-      )
+      showPermanentDeleteFailedToast(result.error)
     }
     return 'failed'
   }
@@ -149,7 +139,7 @@ async function permanentlyDeleteTrashedWorkspaceNow(
 
 export async function permanentlyDeleteTrashedWorkspace(
   entry: DeletedWorkspaceEntry,
-  options: { silent?: boolean } = {}
+  options: { silent?: boolean; allowFailedArchiveHook?: boolean } = {}
 ): Promise<boolean> {
   const outcome = await enqueueTrashMutation(() =>
     permanentlyDeleteTrashedWorkspaceNow(entry, options)
@@ -192,15 +182,25 @@ export async function restoreDeletedWorkspaces(
     return false
   }
   return enqueueTrashMutation(async () => {
-    const state = useAppStore.getState()
     const now = Date.now()
     let restoredFirst: RestorableWorkspaceRef | null = null
     let anyFailed = false
 
     for (const ref of refs) {
+      const currentState = useAppStore.getState()
       const hostOptions = ref.hostId ? { executionHostId: ref.hostId } : undefined
       if (ref.kind === 'folder') {
-        const ok = await state.updateFolderWorkspace(
+        const matchingFolders = selectFolderWorkspaces(currentState).filter(
+          (folder) =>
+            folder.id === ref.folderWorkspaceId &&
+            (!ref.hostId ||
+              getFolderWorkspaceHostId(folder, currentState.projectGroups) === ref.hostId)
+        )
+        if (matchingFolders.length !== 1 || !isSoftDeletedWorkspace(matchingFolders[0])) {
+          anyFailed = true
+          continue
+        }
+        const ok = await currentState.updateFolderWorkspace(
           ref.folderWorkspaceId,
           { isArchived: false, deletedAt: null, lastActivityAt: now },
           hostOptions
@@ -211,7 +211,12 @@ export async function restoreDeletedWorkspaces(
           anyFailed = true
         }
       } else {
-        const result = await state.updateWorktreeMeta(
+        const worktree = getWorktreeOnHostFromState(currentState, ref.id, ref.hostId)
+        if (!worktree || !isSoftDeletedWorkspace(worktree)) {
+          anyFailed = true
+          continue
+        }
+        const result = await currentState.updateWorktreeMeta(
           ref.id,
           { isArchived: false, deletedAt: null, lastActivityAt: now },
           hostOptions
